@@ -1,0 +1,278 @@
+class_name UIKit
+extends RefCounted
+## Builders for the studio's responsive UI components. Screens are composed
+## in code from these so every game shares the same look and touch sizes.
+
+
+## Large touch button. variant: Button | PrimaryButton | SecondaryButton |
+## AccentButton | GhostButton | DangerButton | CardButton
+static func button(text: String, variant := "PrimaryButton", icon := "", cb := Callable(), height := Tokens.BUTTON_H) -> Button:
+	var b := Button.new()
+	b.theme_type_variation = variant
+	b.custom_minimum_size = Vector2(0, height)
+	b.focus_mode = Control.FOCUS_NONE
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var fg := Tokens.TEXT_ON_ACCENT if variant == "AccentButton" else Tokens.TEXT
+	if icon != "":
+		row.add_child(ArcadeIcon.make(icon, height * 0.4, fg))
+	if text != "":
+		var l := Label.new()
+		l.text = text
+		l.add_theme_font_size_override("font_size", Tokens.fs(Tokens.FS_BODY if height >= Tokens.BUTTON_H else Tokens.FS_SMALL))
+		l.add_theme_color_override("font_color", fg)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(l)
+	b.add_child(row)
+	b.set_meta("label_row", row)
+	juice(b, "click")
+	if cb.is_valid():
+		b.pressed.connect(cb)
+	return b
+
+
+## Square/round icon-only button (pause, back, settings...).
+static func icon_button(icon: String, cb: Callable, variant := "IconButton", side := 84, sfx := "click") -> Button:
+	var b := Button.new()
+	b.theme_type_variation = variant
+	b.custom_minimum_size = Vector2(side, side)
+	b.focus_mode = Control.FOCUS_NONE
+	b.tooltip_text = icon.capitalize()
+	var ic := ArcadeIcon.make(icon, side * 0.42, Tokens.TEXT)
+	ic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var m := side * 0.27
+	ic.offset_left = m
+	ic.offset_top = m
+	ic.offset_right = -m
+	ic.offset_bottom = -m
+	b.add_child(ic)
+	juice(b, sfx)
+	if cb.is_valid():
+		b.pressed.connect(cb)
+	return b
+
+
+## Press feedback: squash on press, sound, light haptic.
+static func juice(b: BaseButton, sfx := "click") -> void:
+	b.resized.connect(func(): b.pivot_offset = b.size * 0.5)
+	b.button_down.connect(func():
+		if not Settings.reduced_motion:
+			b.create_tween().tween_property(b, "scale", Vector2(0.95, 0.95), 0.06))
+	b.button_up.connect(func():
+		b.create_tween().tween_property(b, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
+	b.pressed.connect(func():
+		Audio.play(sfx)
+		UI.haptic(12))
+
+
+static func label(text: String, variation := "", align := HORIZONTAL_ALIGNMENT_LEFT, wrap := false) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.theme_type_variation = variation
+	l.horizontal_alignment = align
+	if wrap:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return l
+
+
+static func card(variation := "Card") -> PanelContainer:
+	var p := PanelContainer.new()
+	p.theme_type_variation = variation
+	return p
+
+
+static func vbox(gap := Tokens.GAP) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", gap)
+	return v
+
+
+static func hbox(gap := Tokens.GAP) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", gap)
+	return h
+
+
+static func spacer(h := 0.0, expand := false) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(0, h)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if expand:
+		c.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return c
+
+
+static func badge(text: String, col := Tokens.ACCENT, fg := Tokens.TEXT_ON_ACCENT) -> PanelContainer:
+	var p := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = col
+	sb.set_corner_radius_all(999)
+	sb.content_margin_left = 14
+	sb.content_margin_right = 14
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 4
+	p.add_theme_stylebox_override("panel", sb)
+	var l := label(text, "Small")
+	l.add_theme_color_override("font_color", fg)
+	p.add_child(l)
+	p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return p
+
+
+## Live coin counter pill.
+static func coin_pill() -> PanelContainer:
+	var p := card("Pill")
+	var row := hbox(8)
+	row.add_child(ArcadeIcon.make("coin", 32, Tokens.ACCENT))
+	var l := label(str(Economy.coins), "Heading")
+	l.add_theme_font_size_override("font_size", Tokens.fs(Tokens.FS_BODY))
+	row.add_child(l)
+	p.add_child(row)
+	var on_change := func(total: int, delta: int):
+		l.text = str(total)
+		if delta > 0 and not Settings.reduced_motion and p.is_inside_tree():
+			p.pivot_offset = p.size * 0.5
+			var t := p.create_tween()
+			t.tween_property(p, "scale", Vector2(1.15, 1.15), 0.08)
+			t.tween_property(p, "scale", Vector2.ONE, 0.15)
+	Economy.coins_changed.connect(on_change)
+	p.tree_exiting.connect(func(): Economy.coins_changed.disconnect(on_change))
+	return p
+
+
+## A settings row with a large ON/OFF switch bound to a Settings key.
+static func toggle_row(title: String, key: String, icon := "", desc := "") -> Control:
+	var row := hbox(16)
+	row.custom_minimum_size = Vector2(0, Tokens.BUTTON_H_SM)
+	if icon != "":
+		row.add_child(ArcadeIcon.make(icon, 34, Tokens.TEXT_MUTED))
+	var texts := vbox(2)
+	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	texts.alignment = BoxContainer.ALIGNMENT_CENTER
+	texts.add_child(label(title))
+	if desc != "":
+		texts.add_child(label(desc, "Muted", HORIZONTAL_ALIGNMENT_LEFT, true))
+	row.add_child(texts)
+	var sw := SwitchButton.new()
+	sw.set_pressed_no_signal(bool(Settings.get_value(key)))
+	sw.toggled.connect(func(on: bool): Settings.set_value(key, on))
+	sw.name = "Switch_" + key
+	row.add_child(sw)
+	return row
+
+
+## A row cycling through fixed choices (text size, game speed...).
+static func choice_row(title: String, key: String, values: Array, names: Array, icon := "") -> Control:
+	var row := hbox(16)
+	row.custom_minimum_size = Vector2(0, Tokens.BUTTON_H_SM)
+	if icon != "":
+		row.add_child(ArcadeIcon.make(icon, 34, Tokens.TEXT_MUTED))
+	var l := label(title)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(l)
+	var idx := values.find(Settings.get_value(key))
+	var b := button(str(names[max(0, idx)]), "Button", "", Callable(), Tokens.BUTTON_H_SM)
+	b.custom_minimum_size.x = 190
+	b.size_flags_horizontal = Control.SIZE_SHRINK_END
+	b.name = "Choice_" + key
+	b.pressed.connect(func():
+		var i := (values.find(Settings.get_value(key)) + 1) % values.size()
+		Settings.set_value(key, values[i])
+		var lab: Label = b.get_meta("label_row").get_child(0)
+		lab.text = str(names[i]))
+	row.add_child(b)
+	return row
+
+
+## Volume row: - [segments] + with big targets (sliders are fiddly on phones).
+static func volume_row(title: String, key: String, icon := "") -> Control:
+	var row := hbox(12)
+	row.custom_minimum_size = Vector2(0, Tokens.BUTTON_H_SM)
+	if icon != "":
+		row.add_child(ArcadeIcon.make(icon, 34, Tokens.TEXT_MUTED))
+	var l := label(title)
+	l.custom_minimum_size.x = 120
+	row.add_child(l)
+	var bar := SegmentBar.new()
+	bar.value = float(Settings.get_value(key))
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var set_v := func(v: float):
+		v = clampf(snappedf(v, 0.1), 0.0, 1.0)
+		Settings.set_value(key, v)
+		bar.value = v
+	var minus := icon_button("left", func(): set_v.call(float(Settings.get_value(key)) - 0.1), "IconButton", 64)
+	var plus := icon_button("right", func(): set_v.call(float(Settings.get_value(key)) + 0.1), "IconButton", 64)
+	minus.name = "Minus_" + key
+	plus.name = "Plus_" + key
+	bar.changed_by_touch.connect(func(v: float): set_v.call(v))
+	row.add_child(minus)
+	row.add_child(bar)
+	row.add_child(plus)
+	return row
+
+
+## Small horizontal segmented meter (also tappable).
+class SegmentBar:
+	extends Control
+	signal changed_by_touch(v: float)
+	var value := 0.5:
+		set(v):
+			value = v
+			queue_redraw()
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(160, 44)
+
+	func _draw() -> void:
+		var n := 10
+		var gap := 4.0
+		var w := (size.x - gap * (n - 1)) / n
+		for i in n:
+			var on := i < int(round(value * n))
+			var r := Rect2(Vector2(i * (w + gap), size.y * 0.2), Vector2(w, size.y * 0.6))
+			draw_rect(r, Tokens.SECONDARY if on else Color(1, 1, 1, 0.12))
+
+	func _gui_input(e: InputEvent) -> void:
+		if (e is InputEventMouseButton and e.pressed) or (e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT):
+			changed_by_touch.emit(clampf(ceilf(e.position.x / size.x * 10.0) / 10.0, 0.0, 1.0))
+			accept_event()
+
+
+## Big pill switch.
+class SwitchButton:
+	extends Button
+	var _knob := 0.0
+
+	func _init() -> void:
+		toggle_mode = true
+		focus_mode = Control.FOCUS_NONE
+		flat = true
+		custom_minimum_size = Vector2(104, 60)
+		toggled.connect(func(on: bool):
+			Audio.play("click")
+			UI.haptic(10)
+			var t := create_tween()
+			t.tween_method(_set_knob, _knob, 1.0 if on else 0.0, 0.12))
+
+	func _set_knob(v: float) -> void:
+		_knob = v
+		queue_redraw()
+
+	func _ready() -> void:
+		_knob = 1.0 if button_pressed else 0.0
+
+	func _draw() -> void:
+		var r := Rect2(Vector2(4, (size.y - 48) * 0.5), Vector2(size.x - 8, 48))
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Tokens.SECONDARY.lerp(Color(1, 1, 1, 0.16), 1.0 - _knob)
+		sb.set_corner_radius_all(24)
+		draw_style_box(sb, r)
+		var x := lerpf(r.position.x + 24, r.end.x - 24, _knob)
+		draw_circle(Vector2(x, r.get_center().y), 19, Tokens.TEXT)

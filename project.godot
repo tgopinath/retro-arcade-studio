@@ -1,0 +1,59 @@
+; Engine configuration file.
+; Retro Arcade Studio — shared framework + game portfolio (Godot 4.7).
+
+config_version=5
+
+[application]
+
+config/name="Retro Arcade Studio"
+config/description="A portfolio of original arcade games built on one shared framework."
+config/version="0.1.0"
+run/main_scene="res://framework/app/boot.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://icon.svg"
+config/quit_on_go_back=false
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.067, 0.082, 0.18, 1)
+
+[autoload]
+
+SaveManager="*res://framework/autoload/save_manager.gd"
+Settings="*res://framework/autoload/settings.gd"
+Analytics="*res://framework/autoload/analytics.gd"
+Audio="*res://framework/autoload/audio.gd"
+Scores="*res://framework/autoload/scores.gd"
+Economy="*res://framework/autoload/economy.gd"
+Achievements="*res://framework/autoload/achievements.gd"
+Daily="*res://framework/autoload/daily.gd"
+Progression="*res://framework/autoload/progression.gd"
+Missions="*res://framework/autoload/missions.gd"
+Monetization="*res://framework/autoload/monetization.gd"
+Games="*res://framework/autoload/games.gd"
+UI="*res://framework/autoload/ui.gd"
+Router="*res://framework/autoload/router.gd"
+
+[display]
+
+window/size/viewport_width=720
+window/size/viewport_height=1280
+window/size/window_width_override=405
+window/size/window_height_override=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=1
+window/energy_saving/keep_screen_on=true
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+
+[physics]
+
+common/physics_ticks_per_second=60
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.078, 0.098, 0.2, 1)
