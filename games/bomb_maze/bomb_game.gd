@@ -417,7 +417,7 @@ func _level_clear() -> void:
 
 
 func _update_info() -> void:
-	hud.set_info("Lives %d · %d:%02d" % [lives, int(time_left) / 60, int(time_left) % 60])
+	hud.set_info("x%d  %d:%02d" % [lives, int(time_left) / 60, int(time_left) % 60], "heart")
 
 
 func _result_lines() -> Array:

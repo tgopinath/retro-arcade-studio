@@ -481,7 +481,7 @@ func _lose_life() -> void:
 
 
 func _update_info() -> void:
-	hud.set_info("Lives %d" % lives)
+	hud.set_lives(lives, 3)
 
 
 func _result_lines() -> Array:

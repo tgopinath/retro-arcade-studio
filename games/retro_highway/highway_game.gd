@@ -346,7 +346,7 @@ func _player_rect() -> Rect2:
 
 
 func _update_info() -> void:
-	hud.set_info("%d m" % int(distance))
+	hud.set_info("%d m" % int(distance), "car")
 
 
 func _result_lines() -> Array:

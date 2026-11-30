@@ -284,9 +284,9 @@ func _result_lines() -> Array:
 
 func _update_info() -> void:
 	if mode == "time":
-		hud.set_info("%ds" % ceili(time_left))
+		hud.set_timer(time_left)
 	else:
-		hud.set_info("Len %d" % snake.size())
+		hud.set_info("%d" % snake.size(), "snake")
 
 
 # --- rendering ---------------------------------------------------------------

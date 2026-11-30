@@ -142,9 +142,9 @@ func _lose_life() -> void:
 
 func _update_info() -> void:
 	if mode == "time":
-		hud.set_info("%ds" % ceili(_time_left))
+		hud.set_timer(_time_left)
 	else:
-		hud.set_info("Lives %d" % lives)
+		hud.set_lives(lives, 3)
 
 
 func _result_lines() -> Array:

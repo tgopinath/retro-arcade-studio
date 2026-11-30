@@ -11,6 +11,7 @@ static func make() -> Dictionary:
 		"color2": "#ffc93c",
 		"icon": "star",
 		"orientation": "portrait",
+		"theme": {"pattern": "tent"},
 		"scene": "res://games/circus_jump/circus_game.gd",
 		"coins_per_points": 40,
 		"level_count": 40,

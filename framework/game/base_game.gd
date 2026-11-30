@@ -123,7 +123,22 @@ func _process(delta: float) -> void:
 
 func _set_state(s: State) -> void:
 	state = s
+	_power_owner = self
+	_set_power_mode(s == State.PLAYING or s == State.COUNTDOWN)
 	state_changed.emit(s)
+
+
+## Battery: during play render every frame (capped at 60) and keep the screen
+## on. Everywhere else (pause, game over, menus) only redraw when something
+## changes and let the screen sleep normally.
+## The run that last changed the power mode. On "Play again" the new run
+## starts before the old one leaves the tree, so only the owner may reset it.
+static var _power_owner: BaseGame = null
+
+
+static func _set_power_mode(active: bool) -> void:
+	OS.low_processor_usage_mode = not active
+	DisplayServer.screen_set_keep_on(active)
 
 
 func is_playing() -> bool:
@@ -278,6 +293,9 @@ func _notification(what: int) -> void:
 				pause_game()
 			SaveManager.flush()
 		NOTIFICATION_EXIT_TREE:
+			if _power_owner == self or not is_instance_valid(_power_owner):
+				_power_owner = null
+				_set_power_mode(false)
 			get_tree().paused = false
 			Engine.time_scale = 1.0
 			Monetization.gameplay_active = false

@@ -16,6 +16,8 @@ func _init() -> void:
 	game = Games.get_game(str(Router.params.get("game_id", "")))
 	if game:
 		tint = game.color
+		theme_game = game
+	wide = true
 
 
 func _build() -> void:
@@ -24,62 +26,167 @@ func _build() -> void:
 		return
 	if not game.music.is_empty():
 		Audio.play_music(game.music)
-	var gear := UIKit.icon_button("gear", func(): Router.goto(SETTINGS), "IconButton", 80)
+	var th := Tokens.game_theme(game)
+	var gear := UIKit.icon_button("gear", func(): Router.goto(SETTINGS))
 	gear.name = "SettingsButton"
 	add_header(game.title, true, true, [gear])
+	# Two columns on tablets / landscape, one stacked column on phones.
+	var left := UIKit.vbox(Tokens.GAP)
+	var right := UIKit.vbox(Tokens.GAP)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if is_wide():
+		var cols := UIKit.hbox(24)
+		cols.add_child(left)
+		cols.add_child(right)
+		body.add_child(cols)
+	else:
+		body.add_child(left)
+		body.add_child(right)
 
-	var hero := UIKit.card()
-	var hv := UIKit.vbox(12)
-	var art := GameArt.make(game, 220)
-	art.custom_minimum_size = Vector2(0, 220)
-	art.icon_scale = 0.42
-	art.animate = true
-	hv.add_child(art)
-	hv.add_child(UIKit.label(game.tagline, "", HORIZONTAL_ALIGNMENT_CENTER, true))
-	var best := UIKit.hbox(8)
-	best.alignment = BoxContainer.ALIGNMENT_CENTER
-	best.add_child(ArcadeIcon.make("trophy", 30, Tokens.ACCENT))
-	best.add_child(UIKit.label("Best  %d" % Scores.best(game.id), "Heading"))
-	hv.add_child(best)
-	hero.add_child(hv)
-	body.add_child(hero)
+	left.add_child(_hero(th))
+	left.add_child(_stats_row())
 
-	# Play modes (first is the hero action).
+	# Play: the first mode is the hero CTA in the game's own colour.
 	var first := true
+	var modes := UIKit.vbox(12)
 	for m in game.modes:
 		if m.id == "daily":
 			continue
-		var b := UIKit.button(("PLAY  " if first else "") + str(m.title).to_upper(), "PrimaryButton" if first else "Button", m.get("icon", "play"),
-			_start.bind(m.id))
-		b.name = "Mode_" + m.id
-		body.add_child(b)
-		if m.has("desc") and not first:
-			var d := UIKit.label(m.desc, "Muted", HORIZONTAL_ALIGNMENT_CENTER, true)
-			body.add_child(d)
-		first = false
+		if first:
+			var b := UIKit.button("PLAY  " + str(m.title).to_upper(), "PrimaryButton", m.get("icon", "play"), _start.bind(m.id), 112, th.primary)
+			b.name = "Mode_" + m.id
+			(b as ArcadeButton).pulse = true
+			left.add_child(b)
+			first = false
+		else:
+			modes.add_child(_mode_card(m, th))
 	if game.level_count > 0:
-		var lv := UIKit.button("LEVELS  (%d★)" % Progression.total_stars(game.id), "SecondaryButton", "grid", func(): Router.goto(LEVELS, {"game_id": game.id}))
+		var lv := _mode_card({"id": "levels_btn", "title": "Level select", "icon": "grid",
+			"desc": "%d / %d stars collected" % [Progression.total_stars(game.id), game.level_count * 3]}, th, func(): Router.goto(LEVELS, {"game_id": game.id}))
 		lv.name = "LevelsButton"
-		body.add_child(lv)
-
+		modes.add_child(lv)
+	if modes.get_child_count() > 0:
+		right.add_child(section_title("Modes"))
+		right.add_child(modes)
 	if not game.daily.is_empty():
-		body.add_child(_daily_card())
+		right.add_child(_daily_card())
 	if not game.missions.is_empty():
-		body.add_child(_missions_card())
+		right.add_child(_missions_card())
 
+	right.add_child(section_title("More"))
 	var grid := GridContainer.new()
-	grid.columns = 2
+	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 12)
-	for spec in [["How to play", "help", _how_to], ["High scores", "list", func(): Router.goto(SCORES, {"game_id": game.id})],
-			["Skins", "palette", func(): Router.goto(SKINS, {"game_id": game.id})],
-			["Achievements", "trophy", func(): Router.goto(ACHIEVEMENTS, {"game_id": game.id})]] \
-			+ ([["Upgrades", "bolt", func(): Router.goto(UPGRADES, {"game_id": game.id})]] if not game.upgrades.is_empty() else []):
-		var b := UIKit.button(spec[0], "Button", spec[1], spec[2], Tokens.BUTTON_H)
-		b.name = "Hub_" + str(spec[0]).replace(" ", "")
-		grid.add_child(b)
-	body.add_child(grid)
-	body.add_child(UIKit.spacer(12))
+	var specs := [["How to play", "help", _how_to], ["High scores", "list", func(): Router.goto(SCORES, {"game_id": game.id})],
+		["Skins", "palette", func(): Router.goto(SKINS, {"game_id": game.id})],
+		["Achievements", "trophy", func(): Router.goto(ACHIEVEMENTS, {"game_id": game.id})]]
+	if not game.upgrades.is_empty():
+		specs.append(["Upgrades", "bolt", func(): Router.goto(UPGRADES, {"game_id": game.id})])
+	for spec in specs:
+		var t := _icon_tile(spec[0], spec[1], spec[2], th)
+		t.name = "Hub_" + str(spec[0]).replace(" ", "")
+		grid.add_child(t)
+	right.add_child(grid)
+	body.add_child(UIKit.spacer(16))
+	UIKit.stagger_in(left.get_children(), 0.05)
+	UIKit.stagger_in(right.get_children(), 0.15)
+
+
+func _hero(th: Dictionary) -> Control:
+	var holder := Control.new()
+	holder.custom_minimum_size = Vector2(0, 300)
+	var art := GameArt.make(game, 0)
+	art.animate = true
+	art.radius = Tokens.RADIUS_LG
+	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	holder.add_child(art)
+	var info := UIKit.vbox(4)
+	info.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	info.offset_left = 26
+	info.offset_right = -26
+	info.offset_bottom = -22
+	info.alignment = BoxContainer.ALIGNMENT_END
+	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tag := UIKit.label(game.tagline, "Small", HORIZONTAL_ALIGNMENT_LEFT, true)
+	tag.add_theme_color_override("font_color", Color(1, 1, 1, 0.92))
+	info.add_child(tag)
+	holder.add_child(info)
+	return holder
+
+
+func _stats_row() -> Control:
+	var row := UIKit.hbox(10)
+	row.add_child(_chip("trophy", "Best", str(Scores.best(game.id))))
+	if game.level_count > 0:
+		row.add_child(_chip("star", "Stars", "%d" % Progression.total_stars(game.id)))
+	row.add_child(_chip("medal", "Awards", "%d/%d" % [Achievements.unlocked_count(game.id), Achievements.defs(game.id).size()]))
+	return row
+
+
+func _chip(icon: String, label_text: String, value: String) -> Control:
+	var p := UIKit.card("Inset")
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var h := UIKit.hbox(10)
+	h.add_child(ArcadeIcon.make(icon, 30, Tokens.ACCENT))
+	var v := UIKit.vbox(0)
+	v.add_child(UIKit.caption(label_text))
+	var val := UIKit.label(value, "Heading")
+	val.add_theme_font_size_override("font_size", Tokens.fs(28))
+	v.add_child(val)
+	h.add_child(v)
+	p.add_child(h)
+	return p
+
+
+func _mode_card(m: Dictionary, th: Dictionary, cb := Callable()) -> Control:
+	var b := UIKit.tile(136, th.primary)
+	b.name = "Mode_" + str(m.id)
+	var h := UIKit.hbox(16)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var badge := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(th.primary, 0.22)
+	sb.set_corner_radius_all(999)
+	sb.set_content_margin_all(14)
+	badge.add_theme_stylebox_override("panel", sb)
+	badge.add_child(ArcadeIcon.make(m.get("icon", "play"), 34, Color(th.primary).lightened(0.3)))
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(badge)
+	var v := UIKit.vbox(2)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(UIKit.label(str(m.title), "Heading"))
+	if m.has("desc"):
+		var d := UIKit.label(str(m.desc), "Muted", HORIZONTAL_ALIGNMENT_LEFT, true)
+		d.max_lines_visible = 2
+		d.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		v.add_child(d)
+	h.add_child(v)
+	h.add_child(ArcadeIcon.make("right", 26, Tokens.TEXT_MUTED))
+	b.content.add_child(h)
+	b.pressed.connect(cb if cb.is_valid() else _start.bind(str(m.id)))
+	return b
+
+
+func _icon_tile(text: String, icon: String, cb: Callable, th: Dictionary) -> Control:
+	var b := UIKit.tile(128, th.primary)
+	var v := UIKit.vbox(6)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ic := ArcadeIcon.make(icon, 42, Color(th.primary).lightened(0.35))
+	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(ic)
+	var l := UIKit.label(text, "Small", HORIZONTAL_ALIGNMENT_CENTER)
+	l.clip_text = true
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(l)
+	b.content.add_child(v)
+	b.pressed.connect(cb)
+	return b
 
 
 func _daily_card() -> Control:
@@ -93,7 +200,7 @@ func _daily_card() -> Control:
 	var sub := "Completed today. Back tomorrow!" if c.done else "Score %d  ·  reward %d coins · streak %d" % [c.target, c.reward, Daily.streak]
 	txt.add_child(UIKit.label(sub, "Muted", HORIZONTAL_ALIGNMENT_LEFT, true))
 	row.add_child(txt)
-	var play := UIKit.button("Play", "AccentButton", "", _start.bind("daily"), Tokens.BUTTON_H_SM)
+	var play := UIKit.button("Play", "AccentButton", "play", _start.bind("daily"), Tokens.BUTTON_H_SM)
 	play.name = "Mode_daily"
 	play.custom_minimum_size.x = 130
 	play.size_flags_horizontal = Control.SIZE_SHRINK_END

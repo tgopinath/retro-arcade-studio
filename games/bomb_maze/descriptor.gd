@@ -11,6 +11,7 @@ static func make() -> Dictionary:
 		"color2": "#3ad1c8",
 		"icon": "bomb",
 		"orientation": "portrait",
+		"theme": {"pattern": "dots"},
 		"scene": "res://games/bomb_maze/bomb_game.gd",
 		"coins_per_points": 60,
 		"level_count": 75,

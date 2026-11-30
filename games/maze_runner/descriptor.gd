@@ -11,6 +11,7 @@ static func make() -> Dictionary:
 		"color2": "#ffc93c",
 		"icon": "grid",
 		"orientation": "portrait",
+		"theme": {"pattern": "maze"},
 		"scene": "res://games/maze_runner/maze_game.gd",
 		"coins_per_points": 40,
 		"level_count": 100,

@@ -6,7 +6,7 @@ effect and music loop is original and generated in code. The project ships no th
 audio or level layouts.
 
 > **Status: Batch 1 and Batch 2 complete.** Ten playable games plus **Pop Lab**, a framework test
-> game that only appears in debug builds. Latest automated run: **405 checks passed, 0 failed**.
+> game that only appears in debug builds. Latest automated run: **445 checks passed, 0 failed**.
 > All ten games were also played on the Android emulator. See [TESTING.md](TESTING.md).
 
 ## Games
@@ -157,12 +157,22 @@ The **"Android"** preset (`export_presets.cfg`):
 - builds arm64-v8a and armeabi-v7a
 - sets orientation per game at runtime
 - runs in immersive mode
-- asks for the VIBRATE permission only (no INTERNET)
+- uses a **Gradle build** (`android/build/`, the Godot 4.7.2 template). The AdMob and Play Billing
+  plugins need it
+- asks for VIBRATE, INTERNET and ACCESS_NETWORK_STATE. The AdMob SDK adds `AD_ID`
 
 One-time editor setup (already done here): **Editor Settings → Export → Android**
 - SDK: `~/Library/Android/sdk`
-- JDK: Android Studio JBR
+- JDK: **JDK 17** (`~/.gradle/jdks/eclipse_adoptium-17-…`). The template's Gradle 8.14 can't run on
+  Android Studio's JBR 25
 - Debug keystore: `~/.android/debug.keystore`
+
+Build-template tweaks, which must be re-applied if the template is reinstalled:
+- `android/build/gradle/wrapper/gradle-wrapper.properties` uses Gradle 8.14.3, the version cached
+  locally
+- `settings.gradle` and `build.gradle` list Google's Maven Central mirror
+  (`maven-central.storage-download.googleapis.com`) before `mavenCentral()`, because repo1.maven.org
+  is blocked on this network
 
 ```bash
 cd ~/Documents/Practice/retro-arcade-studio
@@ -174,21 +184,47 @@ cd ~/Documents/Practice/retro-arcade-studio
 1. Create an upload keystore once and keep it out of git:
    `keytool -genkeypair -v -keystore ~/keys/retroarcade-upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000`
 2. Set *Keystore → Release* in the preset, or use the `GODOT_ANDROID_KEYSTORE_RELEASE_*` env vars.
-3. Enable *Gradle Build* (Project → Install Android Build Template) and set *Export Format* to AAB.
+3. Set *Export Format* to AAB. Gradle Build is already on.
 4. Bump `version/code`, then run
    `Godot --headless --path . --export-release "Android" build/RetroArcadeStudio.aab`.
 
-Release builds hide Pop Lab. Ad and store buttons stay hidden until a real provider is plugged in.
+Release builds hide Pop Lab. Ad and store buttons are shown only when an ad is loaded or the store is connected.
 
-## 8. Monetization integration points
+## 8. Ads, purchases and privacy
 
-`Monetization` is the single gate:
-- `show_rewarded()` grants optional bonuses only and is never offered during play.
-- `maybe_show_interstitial()` runs only between runs, at most once every 4 runs and 3 minutes, and
-  never after Remove Ads.
-- `purchase()` and `restore_purchases()` cover `remove_ads`, `coins_small` and `cosmetic_bundle`.
-- To go live, implement the `_StubProvider` methods on top of the AdMob / Play Billing plugins and
-  call `Monetization.set_provider()`.
+`Monetization` (framework/autoload/monetization.gd) is the single gate for every ad and purchase.
+
+- **Rewarded ads** (`show_rewarded()`) are optional bonuses only: double coins after a run and
+  bonus coins on the Skins screen. They are never offered during play.
+- **Interstitials** (`maybe_show_interstitial()`) run only between runs, when the player leaves the
+  result screen. They are capped: none in a player's first 5 runs, at most once every 4 runs, at
+  least 3 minutes apart, at most 3 per session, and never after Remove Ads.
+- **Remove Ads** is the one product, `remove_ads`, a one-time non-consumable purchase. Purchases
+  are acknowledged, and pending purchases are granted only once they complete. Owned purchases
+  are restored silently on every launch, and **Restore purchases** in Settings does the same on
+  demand. A refunded purchase is revoked. A failed store query never revokes anything.
+- **Consent** comes first. The Google UMP form is shown where required (EEA/UK), and ads initialise
+  only after consent is resolved. Content is capped at rating G.
+  Settings → Privacy offers **Privacy choices** (re-opens the form) and **Privacy policy**. Debug
+  builds also show the consent status, **Reset consent** and **Simulate EEA consent**.
+
+Providers (framework/monetization/):
+
+| File | Used when | Purpose |
+|---|---|---|
+| `admob_provider.gd` | `AdmobPlugin` singleton present (Android export) | Google Mobile Ads + UMP via addons/AdmobPlugin v7.0 |
+| `billing_provider.gd` | `GodotGooglePlayBilling` singleton present | Play Billing 9 via addons/GodotGooglePlayBilling v3.3.0 |
+| stub (in monetization.gd) | desktop, tests | simulates in debug, "not available" in release |
+| `ads_config.gd` | always | ad unit IDs. `USE_TEST_ADS = true` serves Google's public test ads |
+
+**Going live:**
+1. Create each app in AdMob.
+2. Put its app ID and ad unit IDs in `ads_config.gd` (`REAL`), set `USE_TEST_ADS = false`, and set
+   `is_real=true` and the real `app_id` in `addons/AdmobPlugin/android_export.cfg`.
+3. Create the `remove_ads` in-app product in Play Console for each app.
+
+Billing can only be tested end to end from a Play Console testing track, with a licence-tester
+account.
 
 No progression needs ads or purchases. Every cosmetic and upgrade can be earned with coins from play.
 

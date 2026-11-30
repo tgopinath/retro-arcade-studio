@@ -11,6 +11,7 @@ static func make() -> Dictionary:
 		"color2": "#ff8f4a",
 		"icon": "blocks",
 		"orientation": "portrait",
+		"theme": {"pattern": "grid"},
 		"scene": "res://games/block_master/block_game.gd",
 		"coins_per_points": 150,
 		"modes": [

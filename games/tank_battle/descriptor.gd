@@ -11,6 +11,7 @@ static func make() -> Dictionary:
 		"color2": "#ffc93c",
 		"icon": "tank",
 		"orientation": "portrait",
+		"theme": {"pattern": "diamonds"},
 		"scene": "res://games/tank_battle/tank_game.gd",
 		"coins_per_points": 100,
 		"level_count": 50,

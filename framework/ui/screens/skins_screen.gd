@@ -12,6 +12,7 @@ func _init() -> void:
 	game = Games.get_game(str(Router.params.get("game_id", "")))
 	if game:
 		tint = game.color
+		theme_game = game
 
 
 func _build() -> void:
@@ -83,18 +84,11 @@ func _item_card(slot: String, it: Dictionary) -> Control:
 	var owned := Economy.owns(game.id, it.id)
 	var equipped: bool = game.equipped_item(slot).get("id", "") == it.id
 	var price := int(it.get("price", 0))
-	var b := Button.new()
-	b.theme_type_variation = "CardButton"
-	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(0, 250)
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var b := UIKit.tile(262, game.color)
+	if equipped:
+		b.face = Tokens.SURFACE.lerp(game.color, 0.38)
 	b.name = "Item_" + it.id
 	var v := UIKit.vbox(8)
-	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	v.offset_left = 14
-	v.offset_right = -14
-	v.offset_top = 14
-	v.offset_bottom = -18
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sw := _Swatch.new()
 	sw.colors = it.get("colors", [game.color])
@@ -119,8 +113,7 @@ func _item_card(slot: String, it: Dictionary) -> Control:
 			pl.add_theme_color_override("font_color", Tokens.TEXT_MUTED)
 		status.add_child(pl)
 	v.add_child(status)
-	b.add_child(v)
-	UIKit.juice(b)
+	b.content.add_child(v)
 	b.pressed.connect(func(): _on_item(slot, it))
 	return b
 

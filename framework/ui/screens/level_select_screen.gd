@@ -8,6 +8,7 @@ func _init() -> void:
 	game = Games.get_game(str(Router.params.get("game_id", "")))
 	if game:
 		tint = game.color
+		theme_game = game
 
 
 func _build() -> void:
@@ -27,14 +28,13 @@ func _build() -> void:
 
 func _cell(level: int) -> Control:
 	var open := Progression.is_unlocked(game.id, level)
-	var b := Button.new()
-	b.theme_type_variation = "Button" if open else "CardButton"
-	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(0, 128)
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var b := UIKit.tile(132, game.color if open else Color(0, 0, 0, 0))
+	if open:
+		b.face = Tokens.SURFACE_3.lerp(game.color, 0.35)
+	if open and level == Progression.unlocked(game.id):
+		b.pulse = true     # the next level to play glows
 	b.name = "Level_%d" % level
 	var v := UIKit.vbox(4)
-	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if open:
@@ -49,8 +49,7 @@ func _cell(level: int) -> Control:
 		var ic := ArcadeIcon.make("lock", 40, Tokens.TEXT_MUTED)
 		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(ic)
-	b.add_child(v)
-	UIKit.juice(b, "click" if open else "error")
+	b.content.add_child(v)
 	b.pressed.connect(func():
 		if open:
 			Router.goto(game.scene, {"game_id": game.id, "mode": "levels", "level": level})

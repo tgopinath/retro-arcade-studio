@@ -26,6 +26,16 @@ var _sfx_bus := -1
 var _tasks: Dictionary = {}        # name -> WorkerThreadPool task id
 
 
+## Silence everything while the app is in the background (home button, call,
+## notification shade); restore the user's volumes when it returns.
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:
+			AudioServer.set_bus_mute(0, true)
+		NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN:
+			AudioServer.set_bus_mute(0, false)
+
+
 func _exit_tree() -> void:
 	for id in _tasks.values():
 		WorkerThreadPool.wait_for_task_completion(id)
@@ -46,6 +56,7 @@ func _ready() -> void:
 	add_child(_music)
 	_register_defaults()
 	_apply_volumes()
+	prewarm_sfx()
 	Settings.changed.connect(func(_k, _v): _apply_volumes())
 
 
@@ -101,6 +112,48 @@ func play_varied(sfx_name: String, spread := 0.08) -> void:
 
 
 func synth(segments: Array, rate: int) -> AudioStreamWAV:
+	return _wav(_synth_pcm(segments, rate, RandomNumberGenerator.new()), rate)
+
+
+## Renders every registered effect on a worker thread so the first explosion
+## of a run doesn't stall a frame (GDScript synthesis of a 0.45 s noise burst
+## takes tens of ms on a phone). play() still synthesises on demand if an
+## effect is needed before the worker finishes.
+func prewarm_sfx() -> void:
+	var todo := {}
+	for n in _sfx_defs:
+		if not _sfx.has(n):
+			todo[n] = _sfx_defs[n].duplicate(true)
+	if todo.is_empty() or _tasks.has("__sfx"):
+		return
+	_tasks["__sfx"] = WorkerThreadPool.add_task(func():
+		var rng := RandomNumberGenerator.new()
+		var out := {}
+		for n in todo:
+			out[n] = _synth_pcm(todo[n], RATE, rng)
+		call_deferred("_on_sfx_ready", out))
+
+
+func _on_sfx_ready(pcm: Dictionary) -> void:
+	if _tasks.has("__sfx"):
+		WorkerThreadPool.wait_for_task_completion(_tasks["__sfx"])
+		_tasks.erase("__sfx")
+	for n in pcm:
+		if not _sfx.has(n) and _sfx_defs.has(n):
+			_sfx[n] = _wav(pcm[n], RATE)
+
+
+func _wav(bytes: PackedByteArray, rate: int) -> AudioStreamWAV:
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = rate
+	w.stereo = false
+	w.data = bytes
+	return w
+
+
+## Pure function of its inputs: safe to run on a worker thread.
+func _synth_pcm(segments: Array, rate: int, rng: RandomNumberGenerator) -> PackedByteArray:
 	var total := 0
 	for s in segments:
 		total += int(float(s.get("dur", 0.1)) * rate)
@@ -123,7 +176,7 @@ func synth(segments: Array, rate: int) -> AudioStreamWAV:
 			phase += f / rate
 			if phase >= 1.0:
 				phase -= floor(phase)
-				noise_val = randf() * 2.0 - 1.0
+				noise_val = rng.randf() * 2.0 - 1.0
 			var v := 0.0
 			match wave:
 				"square": v = 1.0 if phase < duty else -1.0
@@ -134,12 +187,7 @@ func synth(segments: Array, rate: int) -> AudioStreamWAV:
 			var env := minf(1.0, j / attack) * pow(1.0 - t, 1.6)
 			bytes.encode_s16(i * 2, int(clampf(v * env * vol, -1.0, 1.0) * 32000.0))
 			i += 1
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = rate
-	w.stereo = false
-	w.data = bytes
-	return w
+	return bytes
 
 
 func _register_defaults() -> void:

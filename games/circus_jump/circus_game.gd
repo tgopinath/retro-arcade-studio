@@ -470,11 +470,11 @@ func _act_complete() -> void:
 
 func _update_info() -> void:
 	if act == 4:
-		hud.set_info("%ds" % ceili(maxf(dodge_left, 0.0)))
+		hud.set_timer(maxf(dodge_left, 0.0))
 	elif mode == "time":
-		hud.set_info("%ds" % int(total_time))
+		hud.set_info("%ds" % int(total_time), "restart")
 	else:
-		hud.set_info("Lives %d" % lives)
+		hud.set_lives(lives, 3)
 
 
 func _result_lines() -> Array:

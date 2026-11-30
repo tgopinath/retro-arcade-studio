@@ -283,9 +283,9 @@ func _hit(what: String) -> void:
 
 func _update_info() -> void:
 	if mode == "rush":
-		hud.set_info("%ds" % ceili(time_left))
+		hud.set_timer(time_left)
 	else:
-		hud.set_info("%d m" % int(distance))
+		hud.set_info("%d m" % int(distance), "balloon")
 
 
 func _result_lines() -> Array:

@@ -11,6 +11,7 @@ static func make() -> Dictionary:
 		"color2": "#b46cff",
 		"icon": "brick",
 		"orientation": "portrait",
+		"theme": {"pattern": "bricks"},
 		"scene": "res://games/brick_breaker/brick_game.gd",
 		"coins_per_points": 100,
 		"level_count": 50,

@@ -11,6 +11,7 @@ func _init() -> void:
 	game = Games.get_game(str(Router.params.get("game_id", "")))
 	if game:
 		tint = game.color
+		theme_game = game
 
 
 func _build() -> void:
@@ -35,7 +36,9 @@ func _build() -> void:
 func _select(mode_id: String) -> void:
 	_mode = mode_id
 	for b in _tabs.get_children():
-		b.theme_type_variation = "SecondaryButton" if b.get_meta("mode") == mode_id else "Button"
+		var on: bool = b.get_meta("mode") == mode_id
+		b.theme_type_variation = "SecondaryButton" if on else "Button"
+		(b as ArcadeButton).face = game.color if on else Tokens.SURFACE_3
 	for c in _list.get_children():
 		c.queue_free()
 	var rows := Scores.top(game.id, mode_id)

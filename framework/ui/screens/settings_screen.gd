@@ -45,7 +45,7 @@ func _render() -> void:
 		if Monetization.ads_removed:
 			rows.append(UIKit.label("Ads removed — thank you!", "Muted"))
 		else:
-			var b := UIKit.button("Remove ads  ·  " + str(Monetization.PRODUCTS.remove_ads.price), "AccentButton", "cart", func():
+			var b := UIKit.button("Remove ads  ·  " + Monetization.price("remove_ads"), "AccentButton", "cart", func():
 				Monetization.purchase("remove_ads", func(ok: bool):
 					if ok:
 						UI.toast("Ads removed", "check", Tokens.SUCCESS)
@@ -59,6 +59,34 @@ func _render() -> void:
 		r.name = "RestorePurchases"
 		rows.append(r)
 		body.add_child(_section("Purchases", rows))
+
+	var priv: Array = []
+	priv.append(UIKit.label("Ads are rated for general audiences. Ad partners may use a device identifier only as allowed by your consent choices.", "Muted", HORIZONTAL_ALIGNMENT_LEFT, true))
+	if Monetization.privacy_options_available():
+		var pc := UIKit.button("Privacy choices", "Button", "info", func(): Monetization.show_privacy_options(), Tokens.BUTTON_H_SM)
+		pc.name = "PrivacyChoices"
+		priv.append(pc)
+	var pp := UIKit.button("Privacy policy", "GhostButton", "help", func(): OS.shell_open(Monetization.PRIVACY_POLICY_URL), Tokens.BUTTON_H_SM)
+	pp.name = "PrivacyPolicy"
+	priv.append(pp)
+	if OS.is_debug_build() and Monetization.privacy_options_available():
+		priv.append(UIKit.label("Consent status: " + Monetization.consent_status(), "Small"))
+		var rc := UIKit.button("Reset consent (debug)", "GhostButton", "restart", func():
+			Monetization.reset_consent()
+			UI.toast("Consent reset — restart the app", "restart"), Tokens.BUTTON_H_SM)
+		rc.name = "ResetConsent"
+		priv.append(rc)
+		var m := SaveManager.section("monetization")
+		var eea := UIKit.button("Simulate EEA consent: " + ("on" if m.get("debug_eea", false) else "off"), "GhostButton", "info", func():
+			m["debug_eea"] = not bool(m.get("debug_eea", false))
+			SaveManager.mark_dirty()
+			SaveManager.flush()
+			Monetization.reset_consent()
+			UI.toast("Restart the app to see the consent form", "restart")
+			_render(), Tokens.BUTTON_H_SM)
+		eea.name = "SimulateEEA"
+		priv.append(eea)
+	body.add_child(_section("Privacy", priv))
 
 	var reset_tut := UIKit.button("Show tutorials again", "Button", "help", func():
 		SaveManager.section("tutorials").clear()

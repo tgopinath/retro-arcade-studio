@@ -9,13 +9,16 @@ static func create(g: BaseGame) -> PauseModal:
 	var m := PauseModal.new()
 	m.game = g
 	m.title = "Paused"
+	m.icon = "pause"
+	m.accent = g.game.color if g.game else Tokens.PRIMARY
 	m.dismissable = false
 	m.on_back = func(): g.resume_game()
 	return m
 
 
 func _build() -> void:
-	var resume := UIKit.button("Resume", "PrimaryButton", "play", func(): game.resume_game())
+	var resume := UIKit.button("Resume", "PrimaryButton", "play", func(): game.resume_game(), Tokens.BUTTON_H, accent)
+	(resume as ArcadeButton).pulse = true
 	resume.name = "Resume"
 	content.add_child(resume)
 	var restart := UIKit.button("Restart", "Button", "restart", func():

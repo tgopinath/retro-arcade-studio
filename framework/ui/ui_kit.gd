@@ -4,30 +4,54 @@ extends RefCounted
 ## in code from these so every game shares the same look and touch sizes.
 
 
+## Colour for a button variant (optionally tinted by a game theme colour).
+static func variant_color(variant: String, tint := Color(0, 0, 0, 0)) -> Color:
+	match variant:
+		"PrimaryButton":
+			return tint if tint.a > 0.0 else Tokens.PRIMARY
+		"SecondaryButton":
+			return Tokens.SECONDARY_DARK
+		"AccentButton":
+			return Tokens.ACCENT
+		"DangerButton":
+			return Tokens.DANGER
+		"CardButton":
+			return Tokens.SURFACE.lerp(tint, 0.18) if tint.a > 0.0 else Tokens.SURFACE
+	return Tokens.SURFACE_3
+
+
 ## Large touch button. variant: Button | PrimaryButton | SecondaryButton |
-## AccentButton | GhostButton | DangerButton | CardButton
-static func button(text: String, variant := "PrimaryButton", icon := "", cb := Callable(), height := Tokens.BUTTON_H) -> Button:
-	var b := Button.new()
+## AccentButton | GhostButton | DangerButton | CardButton. `tint` re-colours
+## primary/card buttons with a game's own colour.
+static func button(text: String, variant := "PrimaryButton", icon := "", cb := Callable(), height := Tokens.BUTTON_H, tint := Color(0, 0, 0, 0)) -> Button:
+	var b := ArcadeButton.new()
 	b.theme_type_variation = variant
+	b.face = variant_color(variant, tint)
+	b.ghost = variant == "GhostButton"
 	b.custom_minimum_size = Vector2(0, height)
-	b.focus_mode = Control.FOCUS_NONE
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if height < Tokens.BUTTON_H:
+		b.lip = 6.0
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 12)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var fg := Tokens.TEXT_ON_ACCENT if variant == "AccentButton" else Tokens.TEXT
+	var fg := Tokens.on_color(b.face) if not b.ghost else Tokens.TEXT
 	if icon != "":
-		row.add_child(ArcadeIcon.make(icon, height * 0.4, fg))
+		row.add_child(ArcadeIcon.make(icon, height * 0.36, fg))
 	if text != "":
 		var l := Label.new()
 		l.text = text
-		l.add_theme_font_size_override("font_size", Tokens.fs(Tokens.FS_BODY if height >= Tokens.BUTTON_H else Tokens.FS_SMALL))
+		l.add_theme_font_override("font", UI.display_font)
+		l.add_theme_font_size_override("font_size", Tokens.fs(Tokens.FS_BODY + 2 if height >= Tokens.BUTTON_H else Tokens.FS_SMALL + 1))
 		l.add_theme_color_override("font_color", fg)
+		if variant != "GhostButton" and variant != "AccentButton":
+			l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.25))
+			l.add_theme_constant_override("shadow_offset_y", 2)
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(l)
 	b.add_child(row)
+	b.content = row
 	b.set_meta("label_row", row)
 	juice(b, "click")
 	if cb.is_valid():
@@ -35,38 +59,84 @@ static func button(text: String, variant := "PrimaryButton", icon := "", cb := C
 	return b
 
 
-## Square/round icon-only button (pause, back, settings...).
-static func icon_button(icon: String, cb: Callable, variant := "IconButton", side := 84, sfx := "click") -> Button:
-	var b := Button.new()
+## Round icon-only button (pause, back, settings...). 88 px by default.
+static func icon_button(icon: String, cb: Callable, variant := "IconButton", side := Tokens.ICON_BTN, sfx := "click") -> Button:
+	var b := ArcadeButton.new()
 	b.theme_type_variation = variant
+	b.shape = ArcadeButton.Shape.ROUND
+	b.glass = variant == "IconButton"
+	b.face = variant_color(variant)
 	b.custom_minimum_size = Vector2(side, side)
-	b.focus_mode = Control.FOCUS_NONE
 	b.tooltip_text = icon.capitalize()
-	var ic := ArcadeIcon.make(icon, side * 0.42, Tokens.TEXT)
+	var holder := Control.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ic := ArcadeIcon.make(icon, side * 0.4, Tokens.TEXT)
 	ic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var m := side * 0.27
+	var m := side * 0.29
 	ic.offset_left = m
 	ic.offset_top = m
 	ic.offset_right = -m
 	ic.offset_bottom = -m
-	b.add_child(ic)
+	holder.add_child(ic)
+	b.add_child(holder)
+	b.content = holder
 	juice(b, sfx)
 	if cb.is_valid():
 		b.pressed.connect(cb)
 	return b
 
 
-## Press feedback: squash on press, sound, light haptic.
+## Card-shaped tappable container; add your layout to the returned `content`.
+static func tile(height: float, tint := Color(0, 0, 0, 0)) -> ArcadeButton:
+	var b := ArcadeButton.new()
+	b.theme_type_variation = "CardButton"
+	b.shape = ArcadeButton.Shape.CARD
+	b.lip = 6.0
+	b.face = variant_color("CardButton", tint)
+	b.custom_minimum_size = Vector2(0, height)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var holder := MarginContainer.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side in ["left", "right", "top", "bottom"]:
+		holder.add_theme_constant_override("margin_" + side, 16)
+	b.add_child(holder)
+	b.content = holder
+	juice(b, "click")
+	return b
+
+
+## Press feedback: a tiny squash (the lip does the rest), sound and haptic.
 static func juice(b: BaseButton, sfx := "click") -> void:
 	b.resized.connect(func(): b.pivot_offset = b.size * 0.5)
 	b.button_down.connect(func():
 		if not Settings.reduced_motion:
-			b.create_tween().tween_property(b, "scale", Vector2(0.95, 0.95), 0.06))
+			b.create_tween().tween_property(b, "scale", Vector2(0.97, 0.97), 0.06))
 	b.button_up.connect(func():
-		b.create_tween().tween_property(b, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
+		b.create_tween().tween_property(b, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
 	b.pressed.connect(func():
 		Audio.play(sfx)
 		UI.haptic(12))
+
+
+## Fades/slides a list of controls in one after another (menus, cards).
+static func stagger_in(items: Array, delay := 0.05) -> void:
+	if Settings.reduced_motion:
+		return
+	var i := 0
+	for c in items:
+		if not (c is CanvasItem):
+			continue
+		c.modulate.a = 0.0
+		var t: Tween = c.create_tween()
+		t.tween_interval(delay + i * Tokens.STAGGER)
+		t.tween_property(c, "modulate:a", 1.0, Tokens.T_MED).set_ease(Tween.EASE_OUT)
+		i += 1
+
+
+## Section caption: small, wide-tracked, muted.
+static func caption(text: String) -> Label:
+	var l := label(text.to_upper(), "Caption")
+	return l
 
 
 static func label(text: String, variation := "", align := HORIZONTAL_ALIGNMENT_LEFT, wrap := false) -> Label:

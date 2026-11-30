@@ -11,6 +11,7 @@ static func make() -> Dictionary:
 		"color2": "#ff5a7a",
 		"icon": "car",
 		"orientation": "portrait",
+		"theme": {"pattern": "stripes"},
 		"scene": "res://games/retro_highway/highway_game.gd",
 		"coins_per_points": 200,
 		"modes": [

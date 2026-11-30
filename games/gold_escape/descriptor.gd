@@ -11,6 +11,7 @@ static func make() -> Dictionary:
 		"color2": "#c98f4a",
 		"icon": "coin",
 		"orientation": "portrait",
+		"theme": {"pattern": "stars"},
 		"scene": "res://games/gold_escape/gold_game.gd",
 		"coins_per_points": 80,
 		"level_count": 75,

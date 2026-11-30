@@ -1,8 +1,27 @@
+# Godot
 .godot/
+export_credentials.cfg
+
+# Build output
 /build/
-/android/
 *.apk
 *.aab
-*.keystore
+*.idsig
+
+# Android build template: keep the template and its tweaks, drop generated output
+android/build/build/
+android/build/.gradle/
+# Godot engine binaries (>100 MB). Restore with Project > Install Android Build Template (Godot 4.7.2)
+android/build/libs/debug/*.aar
+android/build/libs/release/*.aar
+
+# Test output
 tests/screenshots/
-export_credentials.cfg
+
+# Signing keys
+*.jks
+*.keystore
+keystore.properties
+
+# OS
+.DS_Store

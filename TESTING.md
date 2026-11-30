@@ -9,13 +9,23 @@ $G --headless --path . --import                                       # refresh 
 $G --headless --path . res://tests/test_runner.tscn                   # all suites
 $G --headless --path . res://tests/test_runner.tscn -- --only=tank    # unit tests + one game
 $G --path . res://tests/test_runner.tscn -- --screens                 # windowed, saves tests/screenshots/
+$G --path . res://tests/perf_probe.tscn -- --secs=15 --uncapped       # performance probe, all games
+$G --path . res://tests/perf_probe.tscn -- --layouts                  # 4 screen sizes, contact sheets
+```
+
+Performance probe on a device (debug build exported with `tests/` included):
+
+```bash
+adb shell run-as com.retroarcadestudio.arcade sh -c 'echo --secs=15 > files/perf_probe.flag'
+adb shell am start -n com.retroarcadestudio.arcade/com.godot.game.GodotAppLauncher
+adb logcat -s godot:V | grep "fps "
 ```
 
 The process exit code is the number of failed checks. A 15-minute watchdog stops a hung run.
 
 ## Latest result
 
-**405 checks passed, 0 failed** (headless, Godot 4.7.2, macOS).
+**448 checks passed, 0 failed** (headless, Godot 4.7.2, macOS).
 
 Headless runs use a wide landscape viewport, while windowed runs use the portrait 405×720 phone
 window. Every game is therefore exercised at two very different aspect ratios.
@@ -23,8 +33,9 @@ window. Every game is therefore exercised at two very different aspect ratios.
 | Suite | What it verifies |
 |---|---|
 | All scripts compile | Every `.gd` under `framework/` and `games/` loads |
-| Framework units | Save/load/corruption/cloud merge, score tables, coins, shop, equip, upgrades, achievements, daily seeds, payouts and streaks, level unlocks, missions, monetization rules, audio synthesis |
+| Framework units | Save/load/corruption/cloud merge, score tables, coins, shop, equip, upgrades, achievements, daily seeds, payouts and streaks, level unlocks, missions, monetization rules and caps (new-player grace, 3-minute gap, per-session cap, Remove Ads, safe restore), audio synthesis |
 | Screens | Every visible button on every screen is wired to an action. The suite claims the bonus, buys and equips a skin, takes a rewarded ad, flips settings toggles and choices, adjusts volume and opens the reset confirm |
+| Touch drag scrolling | A finger drag that starts on a button scrolls the list and doesn't press the button, even at the end of the list. A plain tap still presses it |
 | Framework gameplay (Pop Lab) | Tutorial on first run, countdown, touch scoring, back button → pause, resume, auto-pause when backgrounded, game over, saved score, play again, quit, levels, next level, daily payout, interstitial only between runs |
 | 01 Snake | Turning, no reversing, eating and growth, wall death, wrap-around in Endless, tail rules, obstacle layout, clock food, time-up, deterministic daily, d-pad on/off |
 | 02 Blocks | Gravity, moving, walls, rotation with kicks, hard drop, line clear, combos, quads, on-screen buttons, top-out, time mode, daily garbage and piece order |
@@ -82,6 +93,64 @@ long-press holds and joystick drags):
 
 ## Not covered yet
 
-- Real low-end hardware frame rate (the emulator uses a software GPU).
+- Real phone frame rate. The emulator renders with SwiftShader (a CPU-only GPU) and only has 2 GB of RAM, so its numbers are not representative. Run the device probe above on a real low-end phone before release.
 - Real ad and billing SDKs (stub provider only).
 - Mini Tank Battle local two-player (listed as a later feature).
+
+## On-device ad and consent verification (emulator, Gradle debug build, Google test ads)
+
+Run on 27 Nov 2026 on the Medium Phone API 36.1 emulator:
+
+| Check | Result |
+|---|---|
+| Plugins load | `GodotGooglePlayBilling` and `AdmobPlugin` initialise |
+| Consent, non-EEA | UMP status NOT_REQUIRED → SDK initialises → test interstitial and rewarded ads load |
+| Consent, EEA (Simulate EEA) | Consent form shown at launch. "Do not consent" → OBTAINED → ads still load (non-personalised) |
+| Privacy choices | Re-opens the consent form from Settings |
+| Rewarded ad | Skins → Watch → Google test ad plays → reward callback → +40 coins → next ad preloads |
+| Interstitial | Google test interstitial shown after a finished run (Play again), never mid-run. Closing it returns to the next run's countdown. Caps are unit-tested with a fake provider |
+| Play Billing | Emulator has no Play account: "API not supported". Store reports unavailable and the purchase buttons stay hidden. **A real purchase and restore must be tested from a Play Console internal-testing track.** |
+| Finger scrolling | Main menu and Settings scroll by drag. Drags never press buttons |
+
+## Performance audit (27 Nov 2026)
+
+`tests/perf_probe.gd` plays each game for 12–15 s with random taps and swipes, restarting on game over, and records frame times, draw calls, memory and leaks.
+
+**Desktop (M1 Pro, windowed 405×720, vsync and FPS cap off)**
+
+| Game | FPS | Avg frame | p99 | Draw calls avg/max |
+|---|---|---|---|---|
+| Snake Evolution | 637 | 1.6 ms | 4.2 ms | 58 / 59 |
+| Block Master | 556 | 1.8 ms | 4.2 ms | 53 / 102 |
+| Brick Breaker | 555 | 1.8 ms | 3.0 ms | 40 / 75 |
+| Retro Highway | 538 | 1.9 ms | 3.7 ms | 58 / 103 |
+| Balloon Pop | 489 | 2.0 ms | 3.0 ms | 124 / 124 |
+| Maze Runner | 318 | 3.1 ms | 4.2 ms | 129 / 134 |
+| Mini Tank Battle | 410 | 2.4 ms | 3.7 ms | 131 / 143 |
+| Circus Jump | 457 | 2.2 ms | 3.1 ms | 80 / 87 |
+| Bomb Maze | 448 | 2.2 ms | 3.7 ms | 144 / 159 |
+| Gold Escape | 375 | 2.7 ms | 3.3 ms | 111 / 148 |
+
+- **Memory:** about 47 MB at the menu and 60–72 MB after all 10 games, then flat. Music is generated once per track and cached.
+- **Leaks:** 0 nodes leaked and 0 orphan nodes after every game, on desktop and on the emulator. The object count stays within ±50, which is cached resources.
+- **Load time:** 170–210 ms per game on desktop, 220–1360 ms on the emulator (the first game includes compiling shaders).
+- **Emulator** (API 36, SwiftShader, 1080×2400): 14–20 fps for every game, no matter how many draw calls it makes. That shows the software renderer is the limit, not the games. No crashes over 10 games plus restarts.
+
+**Resolutions and aspect ratios** (`--layouts`, 360×800 20:9, 405×720 16:9, 480×640 4:3, 560×620 foldable): every HUD button and label stays on screen, no board runs under the top bar, and safe-area insets are applied. Block Master's 10×20 well and Maze Runner's tall mazes are limited by height on wide screens, which is expected. Contact sheets are saved in `tests/screenshots/layouts/`.
+
+**Fixed during the audit**
+
+| Issue | Fix |
+|---|---|
+| No FPS cap, so 90/120 Hz phones rendered up to 120 fps | `application/run/max_fps=60` |
+| Screen kept awake on every screen, including menus | Kept awake only during countdown and play (`DisplayServer.screen_set_keep_on`) |
+| Menus and pause redrew every frame | `OS.low_processor_usage_mode` outside play: the engine only redraws when something changes. Full rate during play |
+| "Play again" or Restart turned the power mode back off, because the old run leaves after the new one starts | Only the run that set the power mode may reset it. Tests added, and checked on the emulator with `dumpsys window` |
+| Audio could keep playing in the background | Master bus muted on app pause or focus loss, restored on resume |
+| Sound effects synthesised on the main thread on first use, a stall of tens of ms on a phone at the first explosion | All effects are rendered on a worker thread at startup |
+| Mini Tank Battle: "triangulation failed" error every frame while an enemy spawns (zero-size star) | `ArcadeIcon.paint` skips shapes smaller than 1 px |
+| Maze Runner redrew about 600 wall rectangles every frame | Walls are on a cached layer, redrawn only when the maze or the layout changes |
+
+**Pause and resume on the emulator:** pressing Home mid-run pauses the game and Android shows its audio stream as paused. Returning shows the Pause menu with the run intact. Resume runs the 3-2-1 countdown and continues. `KEEP_SCREEN_ON` is set during the countdown and play, and cleared on pause, game over and menus.
+
+**Input:** handled in the same frame as the event, with no input queue or polling delay. Taps are 60 px or larger everywhere (unit-tested), and drags scroll lists without pressing buttons.

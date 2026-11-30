@@ -11,6 +11,7 @@ static func make() -> Dictionary:
 		"color2": "#7fe7ff",
 		"icon": "balloon",
 		"orientation": "portrait",
+		"theme": {"pattern": "clouds"},
 		"scene": "res://games/balloon_pop/balloon_game.gd",
 		"coins_per_points": 25,
 		"modes": [

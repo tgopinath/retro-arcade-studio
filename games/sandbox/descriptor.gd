@@ -13,6 +13,7 @@ static func make() -> Dictionary:
 		"color2": "#3ad1c8",
 		"icon": "bolt",
 		"orientation": "portrait",
+		"theme": {"pattern": "dots"},
 		"scene": "res://games/sandbox/sandbox_game.gd",
 		"dev_only": true,
 		"coins_per_points": 20,

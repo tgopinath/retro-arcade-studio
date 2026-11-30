@@ -31,6 +31,7 @@ var cell := 40.0
 var origin := Vector2.ZERO
 var _world: Dictionary
 var _action: TouchControls.ActionButton
+var _tiles: Node2D   # cached floor + walls layer
 var _dpad: Control
 var _t := 0.0
 var _colors: Array = []
@@ -41,6 +42,10 @@ var _rebuild := 0
 # --- setup -------------------------------------------------------------------
 
 func _game_setup() -> void:
+	_tiles = _TileLayer.new()
+	_tiles.game = self
+	_tiles.show_behind_parent = true
+	add_child(_tiles)
 	_colors = equipped("runner").get("colors", ["#ffc93c", "#8a5a3a"])
 	input.swiped.connect(_on_dir)
 	input.min_swipe_px = 30.0
@@ -116,6 +121,8 @@ func _layout() -> void:
 	var avail := Vector2(view_size.x - 24.0, view_size.y - top - bottom)
 	cell = floorf(minf(avail.x / gw, avail.y / gh))
 	origin = Vector2((view_size.x - cell * gw) * 0.5, top + (avail.y - cell * gh) * 0.5)
+	if _tiles:
+		_tiles.queue_redraw()
 
 
 func _on_resize() -> void:
@@ -295,9 +302,9 @@ func _escape() -> void:
 
 func _update_info() -> void:
 	if mode == "time":
-		hud.set_info("%ds" % ceili(time_left))
+		hud.set_timer(time_left)
 	else:
-		hud.set_info("Lives %d" % lives)
+		hud.set_lives(lives, 3)
 	_action.icon = "bolt" if held == "" else {"freeze": "pause", "ghost": "heart", "boots": "bolt"}[held]
 	_action.color = Color(POWER_COLORS[held]) if held != "" else Color(0.4, 0.4, 0.5)
 	_action.queue_redraw()
@@ -318,29 +325,9 @@ func _px(c: Vector2) -> Vector2:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, view_size), Color(_world.floor).darkened(0.35) if _world else Tokens.BG_BOTTOM)
 	if grid.is_empty():
 		return
-	var gw := (grid[0] as PackedInt32Array).size()
-	var gh := grid.size()
-	draw_rect(Rect2(origin, Vector2(gw, gh) * cell), Color(_world.floor))
-	var wall_c := Color(_world.wall)
-	var top_c := Color(_world.top)
-	for y in gh:
-		var row: PackedInt32Array = grid[y]
-		for x in gw:
-			var t := row[x]
-			if t == MazeLevels.FLOOR:
-				continue
-			var r := Rect2(origin + Vector2(x, y) * cell, Vector2(cell, cell))
-			draw_rect(r, wall_c)
-			draw_rect(Rect2(r.position, Vector2(cell, cell * 0.28)), top_c)
-			if t == MazeLevels.SECRET:
-				# Cracks: a readable hint for observant players.
-				var c := r.get_center()
-				draw_line(c + Vector2(-cell * 0.3, -cell * 0.1), c + Vector2(0, cell * 0.1), Color(0, 0, 0, 0.55), 2)
-				draw_line(c + Vector2(0, cell * 0.1), c + Vector2(cell * 0.25, cell * 0.32), Color(0, 0, 0, 0.55), 2)
-				draw_line(c + Vector2(0, cell * 0.1), c + Vector2(cell * 0.2, -cell * 0.2), Color(0, 0, 0, 0.45), 2)
+	# Floor and walls are on _tiles (drawn behind, cached until the maze changes).
 	for c in coins:
 		draw_circle(_px(Vector2(c)), cell * 0.1, Color(_world.accent, 0.85))
 	for c in stars_left:
@@ -413,3 +400,39 @@ func _draw_enemy(e: Dictionary) -> void:
 	if chasing:
 		var font := ThemeDB.fallback_font
 		draw_string(font, p + Vector2(-8, -r * 1.25), "!", HORIZONTAL_ALIGNMENT_CENTER, 16, int(cell * 0.6), Tokens.ACCENT)
+
+
+## Static floor and walls, redrawn only when the maze or the layout changes
+## (the maze never changes mid-level). Saves ~600 draw commands per frame.
+func draw_tiles(ci: CanvasItem) -> void:
+	ci.draw_rect(Rect2(Vector2.ZERO, view_size), Color(_world.floor).darkened(0.35) if _world else Tokens.BG_BOTTOM)
+	if grid.is_empty():
+		return
+	var gw := (grid[0] as PackedInt32Array).size()
+	var gh := grid.size()
+	ci.draw_rect(Rect2(origin, Vector2(gw, gh) * cell), Color(_world.floor))
+	var wall_c := Color(_world.wall)
+	var top_c := Color(_world.top)
+	for y in gh:
+		var row: PackedInt32Array = grid[y]
+		for x in gw:
+			var t := row[x]
+			if t == MazeLevels.FLOOR:
+				continue
+			var r := Rect2(origin + Vector2(x, y) * cell, Vector2(cell, cell))
+			ci.draw_rect(r, wall_c)
+			ci.draw_rect(Rect2(r.position, Vector2(cell, cell * 0.28)), top_c)
+			if t == MazeLevels.SECRET:
+				# Cracks: a readable hint for observant players.
+				var c := r.get_center()
+				ci.draw_line(c + Vector2(-cell * 0.3, -cell * 0.1), c + Vector2(0, cell * 0.1), Color(0, 0, 0, 0.55), 2)
+				ci.draw_line(c + Vector2(0, cell * 0.1), c + Vector2(cell * 0.25, cell * 0.32), Color(0, 0, 0, 0.55), 2)
+				ci.draw_line(c + Vector2(0, cell * 0.1), c + Vector2(cell * 0.2, -cell * 0.2), Color(0, 0, 0, 0.45), 2)
+
+
+class _TileLayer:
+	extends Node2D
+	var game
+
+	func _draw() -> void:
+		game.draw_tiles(self)

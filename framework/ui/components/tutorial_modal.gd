@@ -22,6 +22,7 @@ static func create(g: GameDescriptor, is_first_run: bool) -> TutorialModal:
 	m.game = g
 	m.first_run = is_first_run
 	m.title = "How to play"
+	m.accent = g.color
 	m.dismissable = not is_first_run
 	return m
 

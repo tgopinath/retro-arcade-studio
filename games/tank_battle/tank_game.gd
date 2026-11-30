@@ -570,7 +570,7 @@ func _stage_clear() -> void:
 
 func _update_info() -> void:
 	var left := roster.size() + enemies.size()
-	hud.set_info(("Wave %d" % wave) if mode == "survival" else ("%d left" % left))
+	hud.set_info(("Wave %d" % wave) if mode == "survival" else ("%d" % left), "tank")
 
 
 func _result_lines() -> Array:

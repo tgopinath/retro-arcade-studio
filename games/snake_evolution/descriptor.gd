@@ -11,6 +11,7 @@ static func make() -> Dictionary:
 		"color2": "#ffc93c",
 		"icon": "snake",
 		"orientation": "portrait",
+		"theme": {"pattern": "dots"},
 		"scene": "res://games/snake_evolution/snake_game.gd",
 		"coins_per_points": 10,
 		"modes": [

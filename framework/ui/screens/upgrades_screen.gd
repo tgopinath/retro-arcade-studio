@@ -10,6 +10,7 @@ func _init() -> void:
 	game = Games.get_game(str(Router.params.get("game_id", "")))
 	if game:
 		tint = game.color
+		theme_game = game
 
 
 func _build() -> void:

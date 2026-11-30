@@ -376,9 +376,9 @@ func _stop_hold(d: int) -> void:
 
 func _update_info() -> void:
 	if mode == "time":
-		hud.set_info("%d:%02d" % [int(time_left) / 60, int(time_left) % 60])
+		hud.set_timer(time_left)
 	else:
-		hud.set_info("Lv %d" % speed_level)
+		hud.set_info("Lv %d" % speed_level, "bolt")
 
 
 func _result_lines() -> Array:

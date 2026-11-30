@@ -33,6 +33,8 @@ func _draw() -> void:
 ## Draws icon `icon_name` into rect `r` on any CanvasItem.
 static func paint(canvas: CanvasItem, icon_name: String, r: Rect2, c: Color) -> void:
 	var s := minf(r.size.x, r.size.y)
+	if s < 1.0:
+		return   # too small to see; degenerate polygons also fail to triangulate
 	var o := r.position + (r.size - Vector2(s, s)) * 0.5
 	var w := maxf(2.0, s * 0.11)
 	var P := func(x: float, y: float) -> Vector2: return o + Vector2(x, y) * s

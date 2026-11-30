@@ -55,6 +55,7 @@ func _run() -> void:
 		await _test_screens()
 		await _test_gameplay()
 		await _test_levels_and_daily_flow()
+		await _test_drag_scroll()
 	var games := {"snake": _test_snake, "blocks": _test_blocks, "bricks": _test_bricks, "highway": _test_highway,
 		"balloon": _test_balloon, "maze": _test_maze, "tank": _test_tank, "circus": _test_circus, "bomb": _test_bomb, "gold": _test_gold}
 	for key in games:
@@ -132,6 +133,13 @@ func check_buttons_wired(root: Node, where: String) -> void:
 		if n < 2:
 			bad.append(str(b.name))
 	check(bad.is_empty(), "%s: all %d buttons wired %s" % [where, buttons(root).size(), "" if bad.is_empty() else str(bad)])
+	# Touch targets: every visible button at least 60x60 px at the 720 base (~33dp+, ours aim for 48dp+).
+	var small: Array = []
+	for b in buttons(root):
+		var sz: Vector2 = b.get_global_rect().size
+		if sz.x > 0.0 and (sz.x < 60.0 or sz.y < 60.0):
+			small.append("%s %dx%d" % [b.name, int(sz.x), int(sz.y)])
+	check(small.is_empty(), "%s: touch targets >= 60px %s" % [where, "" if small.is_empty() else str(small)])
 
 
 func press(b: Node) -> void:
@@ -164,6 +172,9 @@ func shot(img_name: String) -> void:
 		t += get_process_delta_time()
 	var img := get_viewport().get_texture().get_image()
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://tests/screenshots"))
+	var gi := ProjectSettings.globalize_path("res://tests/screenshots/.gdignore")
+	if not FileAccess.file_exists(gi):
+		FileAccess.open(gi, FileAccess.WRITE).close()   # keep Godot from importing screenshots
 	img.save_png(ProjectSettings.globalize_path("res://tests/screenshots/%s.png" % img_name))
 
 
@@ -291,6 +302,73 @@ func _test_progression() -> void:
 	check(Progression.unlocked("t") <= 5, "never unlocks past last level")
 
 
+func _test_drag_scroll() -> void:
+	section("Touch drag scrolling")
+	var st := await goto_and_wait("res://framework/ui/screens/settings_screen.gd")
+	await wait(0.6)
+	var sc: ScrollContainer = st.find_children("*", "ScrollContainer", true, false)[0]
+	var r := sc.get_global_rect()
+	var p := Vector2(r.get_center().x, r.position.y + r.size.y * 0.75)
+	var fired := [0]
+	for b: Node in st.find_children("*", "BaseButton", true, false):
+		var bb := b as BaseButton
+		if bb.get_global_rect().has_point(p):
+			bb.pressed.connect(func(): fired[0] += 1)
+	var xf := get_viewport().get_screen_transform()
+	var before := sc.scroll_vertical
+	_touch(xf * p, true)
+	await wait(0.05)
+	for k in 12:
+		_drag(xf * (p - Vector2(0, 30.0 * (k + 1))))
+		await wait(0.016)
+	_touch(xf * (p - Vector2(0, 360)), false)
+	await wait(0.2)
+	check(sc.scroll_vertical > before + 150, "a finger drag that starts on a button scrolls the list")
+	check(fired[0] == 0, "the button under the finger does not fire")
+	# At the end of the list the content can't move, so the finger stays on the
+	# same button for the whole drag — it still must not fire.
+	await wait(0.6)
+	sc.scroll_vertical = int(sc.get_v_scroll_bar().max_value)
+	await wait(0.1)
+	var target: BaseButton = null
+	for b: Node in st.find_children("*", "BaseButton", true, false):
+		if b.name == "ResetTutorials":
+			target = b
+	var q := target.get_global_rect().get_center()
+	var fired2 := [0]
+	target.pressed.connect(func(): fired2[0] += 1)
+	_touch(xf * q, true)
+	await wait(0.05)
+	for k in 6:
+		_drag(xf * (q - Vector2(0, 6.0 * (k + 1))))
+		await wait(0.016)
+	_touch(xf * (q - Vector2(0, 36)), false)
+	await wait(0.2)
+	check(fired2[0] == 0, "dragging on a button at the end of the list doesn't press it")
+	_touch(xf * q, true)
+	await wait(0.05)
+	_touch(xf * q, false)
+	await wait(0.2)
+	check(fired2[0] == 1, "a plain tap still presses the button")
+	Router.reset_to(Router.MAIN_MENU)
+	await wait(0.4)
+
+
+func _touch(at: Vector2, down: bool) -> void:
+	var t := InputEventScreenTouch.new()
+	t.index = 0
+	t.pressed = down
+	t.position = at
+	Input.parse_input_event(t)
+
+
+func _drag(at: Vector2) -> void:
+	var d := InputEventScreenDrag.new()
+	d.index = 0
+	d.position = at
+	Input.parse_input_event(d)
+
+
 func _test_monetization_rules() -> void:
 	section("Monetization rules")
 	Monetization.gameplay_active = true
@@ -302,6 +380,49 @@ func _test_monetization_rules() -> void:
 	Monetization.maybe_show_interstitial("t", func(): calls[0] += 1)
 	check(calls[0] == 1, "interstitial callback still runs when capped")
 	check(Monetization.rewarded_available() == OS.is_debug_build(), "stub rewarded only in debug builds")
+	# Caps, checked with a fake provider that is always ready.
+	var fake := _FakeAds.new()
+	var real_ads: Object = Monetization.ads
+	var saved_runs: int = int(Monetization._m["runs"])
+	var saved_since := Monetization._games_since_interstitial
+	var saved_last := Monetization._last_interstitial
+	Monetization.ads = fake
+	Monetization._m["runs"] = 0
+	Monetization._games_since_interstitial = 99
+	Monetization._last_interstitial = -1e9
+	check(not Monetization.maybe_show_interstitial("t"), "no interstitial for a brand-new player")
+	Monetization._m["runs"] = Monetization.INTERSTITIAL_GRACE_RUNS
+	check(Monetization.maybe_show_interstitial("t"), "interstitial allowed once grace runs are over")
+	Monetization._games_since_interstitial = 99
+	check(not Monetization.maybe_show_interstitial("t"), "min seconds between interstitials")
+	Monetization._session_interstitials = Monetization.INTERSTITIAL_SESSION_CAP
+	Monetization._games_since_interstitial = 99
+	Monetization._last_interstitial = -1e9
+	check(not Monetization.maybe_show_interstitial("t"), "per-session interstitial cap")
+	Monetization._session_interstitials = 0
+	Monetization._m["owned"]["remove_ads"] = true
+	Monetization._games_since_interstitial = 99
+	check(not Monetization.maybe_show_interstitial("t"), "no interstitials after Remove Ads")
+	Monetization._m["owned"].erase("remove_ads")
+	check(fake.shown == 1, "exactly one fake interstitial shown")
+	Monetization.restore_purchases(func(_ids): pass)
+	check(not Monetization.ads_removed, "restore with no purchases grants nothing")
+	Monetization.ads = real_ads
+	Monetization._m["runs"] = saved_runs
+	Monetization._games_since_interstitial = saved_since
+	Monetization._last_interstitial = saved_last
+	Monetization._session_interstitials = 0
+
+
+class _FakeAds:
+	extends RefCounted
+	var shown := 0
+	func is_rewarded_ready() -> bool: return true
+	func is_interstitial_ready() -> bool: return true
+	func show_rewarded(cb: Callable) -> void: cb.call(true)
+	func show_interstitial(cb: Callable) -> void:
+		shown += 1
+		cb.call()
 
 
 func _test_audio() -> void:
@@ -500,6 +621,7 @@ func _test_gameplay() -> void:
 
 func _test_levels_and_daily_flow() -> void:
 	section("Levels & daily flow")
+	Monetization._m["runs"] = Monetization.INTERSTITIAL_GRACE_RUNS   # past the new-player grace
 	var g: GameDescriptor = Games.get_game(SANDBOX)
 	var lv := await goto_and_wait("res://framework/ui/screens/level_select_screen.gd", {"game_id": SANDBOX})
 	press(find(lv, "Level_2"))
@@ -589,6 +711,15 @@ func _test_snake() -> void:
 
 	var g = await start_game(ID, "classic")
 	check(g.state == BaseGame.State.PLAYING, "classic starts")
+	check(not OS.low_processor_usage_mode and (DisplayServer.screen_is_kept_on() or DisplayServer.get_name() == "headless"), "battery: full-rate rendering and screen kept on while playing")
+	g.restart()
+	await until(func(): return scene() is BaseGame and scene() != g and (scene() as BaseGame).state == BaseGame.State.PLAYING, 5.0)
+	check(not OS.low_processor_usage_mode and (DisplayServer.screen_is_kept_on() or DisplayServer.get_name() == "headless"), "battery: power mode survives a restart (old run leaving)")
+	g = scene()
+	g.pause_game()
+	check(OS.low_processor_usage_mode and not DisplayServer.screen_is_kept_on(), "battery: low-power redraw and screen may sleep while paused")
+	g.resume_game()
+	await until(func(): return g.state == BaseGame.State.PLAYING, 5.0)
 	check(g.snake.size() == 4 and g.dir == Vector2i.RIGHT, "starts as 4 segments heading right")
 	g._turn(Vector2i.LEFT)
 	check(g.queue.is_empty(), "cannot reverse into itself")
@@ -1108,7 +1239,7 @@ func _test_balloon() -> void:
 	await leave_game()
 
 	g = await start_game(ID, "rush")
-	check(g.hud.info_label.text.ends_with("s"), "pop rush shows a timer")
+	check(g.hud._info_icon.visible and g.hud.info_label.text.contains(":"), "pop rush shows a timer")
 	g.time_left = 0.02
 	await until(func(): return g.state == BaseGame.State.OVER, 2.0)
 	check(g.state == BaseGame.State.OVER, "pop rush ends on time")

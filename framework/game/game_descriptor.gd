@@ -22,6 +22,7 @@ var daily: Dictionary = {}          # see Daily
 var music: Dictionary = {}          # see Audio.play_music
 var upgrades: Array = []            # [{id, name, desc, icon, prices: [int...]}] (levels = prices.size())
 var missions: Array = []            # [{id, desc, stat, goal, per_run, coins}] see Missions
+var theme: Dictionary = {}         # optional per-game skin: {pattern, bg_top, bg_bottom, surface, glow}
 var coins_per_points := 10          # points needed for 1 coin at game over
 var dev_only := false               # only shown in debug builds
 
