@@ -80,6 +80,8 @@ func back() -> void:
 	if scr and scr.has_method("handle_back") and scr.handle_back():
 		return
 	if _history.is_empty():
+		if OS.has_feature("web"):
+			return   # a browser tab can't quit; the root screen just stays put
 		UI.confirm("Leave the arcade?", "Your progress is saved.", "Quit", func(): get_tree().quit())
 		return
 	Audio.play("back")
