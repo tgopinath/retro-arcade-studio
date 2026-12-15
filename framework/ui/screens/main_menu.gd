@@ -8,6 +8,8 @@ const SETTINGS := "res://framework/ui/screens/settings_screen.gd"
 const ACHIEVEMENTS := "res://framework/ui/screens/achievements_screen.gd"
 
 var _grid: GridContainer
+## Web build: the ?game=<id> page link is followed once per visit.
+static var _link_checked := false
 
 
 func _init() -> void:
@@ -16,6 +18,11 @@ func _init() -> void:
 
 func _build() -> void:
 	Audio.play_music(Audio.MENU_THEME)
+	if not _link_checked:
+		_link_checked = true
+		var linked := _linked_game()
+		if linked != "":
+			_open_linked.call_deferred(linked)
 	_header()
 	if Economy.daily_bonus_available():
 		body.add_child(_bonus_card())
@@ -216,3 +223,20 @@ func _stat(icon: String, text: String) -> Control:
 		l.add_theme_color_override("font_color", Tokens.TEXT_MUTED)
 		h.add_child(l)
 	return h
+
+
+## The game named in the page URL (?game=<id>) on the web build, or "".
+## games.baniantreee.com links each game this way so Play opens that game.
+static func _linked_game() -> String:
+	if not OS.has_feature("web"):
+		return ""
+	var id = JavaScriptBridge.eval("new URLSearchParams(window.location.search).get('game') || ''", true)
+	if typeof(id) != TYPE_STRING or id == "" or Games.get_game(id) == null:
+		return ""
+	return id
+
+
+func _open_linked(game_id: String) -> void:
+	await get_tree().create_timer(0.25).timeout
+	if is_inside_tree() and Router.current_path == Router.MAIN_MENU:
+		Router.goto(HUB, {"game_id": game_id})
