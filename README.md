@@ -5,28 +5,44 @@ A portfolio of **ten original Android arcade games** inspired by 8-bit console g
 effect and music loop is original and generated in code. The project ships no third-party art,
 audio or level layouts.
 
-> **Status: Batch 1 and Batch 2 complete.** Ten playable games plus **Pop Lab**, a framework test
-> game that only appears in debug builds. Latest automated run: **445 checks passed, 0 failed**.
-> All ten games were also played on the Android emulator. See [TESTING.md](TESTING.md).
+> **Status: v1.1 (feature-gap pass) on top of Batch 1 and Batch 2.** Ten playable games plus **Pop Lab**, a framework test
+> game that only appears in debug builds. Latest automated run: **762 checks passed, 0 failed**.
+> The v1.0 games were played on the Android emulator; v1.1 features are tested headless. See [TESTING.md](TESTING.md).
 
 ## Games
 
 | # | Game | Modes | Controls | Highlights |
 |---|---|---|---|---|
-| 01 | **Snake Evolution** | Classic, Endless (wrap), Obstacles, Time challenge, Daily | Swipe / d-pad | Interpolated movement, 6 food types (golden star, ice slow-mo, clock), 5 skins, rising speed |
-| 02 | **Block Master** | Classic, Time challenge, Daily puzzle | Swipe ←/→, tap rotate, ↓ soft / ↑ hard drop, buttons | 7 core + 3 original shapes, 7-bag, wall kicks, ghost, combos, preview, 4 block themes + 4 backgrounds |
-| 03 | **Brick Breaker** | Continue, Endless, Daily · 50 levels | Drag paddle, tap launch, optional tilt | Hand-made + generated levels, 1–3-hit/steel/explosive/moving bricks, 5 power-ups incl. multi-ball and laser, boss every 10 |
-| 04 | **Retro Highway** | Endless, Night drive, Daily | Swipe lanes, hold to boost, optional tilt | 5 traffic types, near misses, 5 vehicles, 4 upgrades, 4 environments × day/night, 7 rotating missions |
-| 05 | **Balloon Pop** | Endless, Pop rush, Daily | Hold to rise, release to fall | Vine gates, pinwheels, birds, combo targets, gold/rainbow bonus balloons, 4 environments, 6 skins |
-| 06 | **Maze Runner** | Continue, Time trial, Daily · 100 mazes | Swipe / d-pad, action button | Patrol→chase AI (line of sight + BFS), 3 enemy types, stored power-ups (freeze/ghost/boots), secret passages, treasure, 5 worlds |
-| 07 | **Mini Tank Battle** | Continue, Survival waves, Daily · 50 stages | Joystick + fire button | Destructible bricks, steel, water, bushes, chain barrels, base defence, 5 tank types incl. boss, 6 power-ups, 4 upgrades |
-| 08 | **Circus Jump** | Continue, Grand show, Daily · 40 levels | Tap / hold jump, swipe duck, hold sides to balance | 5 acts: trampoline, tightrope, hoops, moving platforms, dodge; 4 performers + 4 costumes; 4 circus environments |
-| 09 | **Bomb Maze** | Continue, Endless, Daily · 75 levels | Joystick / swipe + bomb button | Fizz bombs with blast preview, chain reactions, hidden exit and power-ups, 4 enemy types, boss every 15, 3 upgrades |
-| 10 | **Gold Escape** | Continue, Timer challenge, Daily · 75 levels | Joystick / swipe + dig button | Ladders, ropes, temporary digging, crumbling and spike traps, hidden gems, path-finding guards, star rating, 5 worlds |
+| 01 | **Snake Evolution** | Classic, Endless (wrap), Obstacles, Time challenge, Rivals, Challenge tower · 30 floors, 2 players, Daily | Swipe / d-pad (one swipe half or d-pad per player in 2P) | Interpolated movement, 6 food types, AI rival snakes you trap and eat, boss snake with hearts (every 20 bites in Rivals, every 5th tower floor), tower floors with eat/length/survive/boss goals, 5 skins |
+| 02 | **Block Master** | Classic, Time challenge, Puzzles · 32 levels, Daily puzzle | Swipe ←/→, tap rotate, ↓ soft / ↑ hard drop, buttons | 7 core + 3 original shapes, 7-bag, wall kicks, ghost, combos, preview, 32 hand-designed puzzles (set board, fixed pieces, one goal; each ships with a solution the tests replay), 4 block themes + 4 backgrounds |
+| 03 | **Brick Breaker** | Continue, Endless, Level editor, Daily · 100 levels | Drag paddle, tap launch, optional tilt | Hand-made + generated levels, 1–3-hit/steel/explosive/moving bricks, 5 power-ups incl. multi-ball and laser, boss every 10, level editor with 6 save slots and copy/paste share codes (`BB1-…`, checksummed) |
+| 04 | **Retro Highway** | Endless, Night drive, Time trial, Police chase, Daily | Swipe lanes, hold to boost, optional tilt | 5 traffic types, near misses, 5 vehicles × 7 paints × 5 wheel styles, 4 upgrades, 4 environments × day/night, 9 rotating missions, 3 km time trial with checkpoints |
+| 05 | **Balloon Pop** | Endless, Pop rush, Sky courses · 40 levels, Daily | Hold to rise, release to fall | Vine gates, pinwheels, birds, combo targets, gold/rainbow bonus balloons, shield and magnet power-ups, 8 missions and ranks, 4 environments, 6 skins |
+| 06 | **Maze Runner** | Continue, Time trial, Endless lava run, Daily · 100 mazes | Swipe / d-pad, action button | Patrol→chase AI (line of sight + BFS), 3 enemy types, stored power-ups (freeze/ghost/boots/magnet), spike traps, rising lava in Endless, coin combos up to x5, secret passages, treasure, 5 worlds |
+| 07 | **Mini Tank Battle** | Continue, Survival waves, Co-op (2 players), Daily · 100 stages | Joystick + fire button (one set per player in co-op) | Destructible bricks, steel, water, bushes, chain barrels, base defence, 5 tank types incl. boss, 6 power-ups, 6 weapons (cannon, spread, rapid, rockets, ricochet, mines), 4 upgrades |
+| 08 | **Circus Jump** | Continue, Grand show, Practice, Daily · 40 levels | Tap / hold jump, swipe duck, hold sides or tilt to balance | 5 acts: trampoline, tightrope, hoops, moving platforms, dodge; 4 power-ups (spring shoes, safety net, slow time, star magnet); 6 missions; checkpoints in Practice; 4 performers + 4 costumes |
+| 09 | **Bomb Maze** | Continue, Endless, Battle, 2 players, Crate rush, Gem dash, Daily · 75 levels | Joystick / swipe + bomb button (one set per player in 2P), gamepad | Fizz bombs with blast preview, chain reactions, hidden exit and power-ups, 4 enemy types, boss every 15, 3 upgrades, best-of-3 bomber battles vs 1–3 CPU bombers (by difficulty) or a second player, two 60 s mini-games |
+| 10 | **Gold Escape** | Continue, Timer challenge, Daily · 150 levels, all open in level select | Joystick / swipe + dig button, zoom button (1x/1.5x/2x) | Ladders, ropes, temporary digging, crumbling and spike traps, hidden gems, path-finding guards that pick up and carry gold, star rating, 5 worlds |
 
 Every game has a first-run tutorial, pause and resume (with countdown), restart, game over, high
 scores per mode, coins, achievements, skins and a daily challenge. All of these come from the
 shared framework.
+
+**Added in v1.1 (all offline, on one phone):**
+- **Difficulty modes.** Every game has Easy / Normal / Hard on its hub, remembered per game
+  (`framework/game/difficulty.gd`). Normal plays exactly as before. Easy and Hard keep their own
+  high-score tables (`classic@hard`), so existing scores stay where they were. Coins are ×0.75 on
+  Easy and ×1.35 on Hard. Daily challenges and two-player matches always play on Normal.
+- **Seasonal events** (`framework/game/seasons.gd`): Winter Festival (1 Dec–15 Jan), Spring Bloom
+  (1 Mar–15 Apr), Summer Splash (1 Jun–15 Jul) and Festival of Lights (15 Oct–20 Nov), from the
+  phone's date. Each game shows an event card on its hub. Points from every run fill three reward
+  tiers (60 / 120 / 250 coins, scaled to the game), and the top tier earns that event's badge.
+- **Local two-player** on one phone: Snake (2 players, one swipe half each), Mini Tank Battle
+  (Co-op, one joystick and fire button each) and Bomb Maze (2 players, best of 3). Keyboard: WASD + Space vs
+  arrows + Enter. Matches aren't recorded in high scores.
+- **Game controllers.** Any gamepad drives every game (d-pad / left stick, A or X = action,
+  Start = pause, B = back). A second gamepad drives player 2. With a controller connected, menu
+  buttons take focus and show a ring, so menus work without touch.
 
 ## Asset list
 
@@ -46,12 +62,15 @@ generated at runtime.
 
 | Game | Levels | Data | Test level |
 |---|---|---|---|
-| Brick Breaker | 50 | `games/brick_breaker/brick_levels.gd` (10 hand-made, 40 generated) | `BrickLevels.test_level()` |
+| Brick Breaker | 100 | `games/brick_breaker/brick_levels.gd` (10 hand-made, 90 generated) | `BrickLevels.test_level()` |
 | Maze Runner | 100 | `games/maze_runner/maze_levels.gd` (seeded maze + braiding, secrets, treasure nooks) | `MazeLevels.test_level()` |
-| Mini Tank Battle | 50 | `games/tank_battle/tank_levels.gd` (mirrored arenas, enemy rosters) | `TankLevels.test_stage()` |
+| Mini Tank Battle | 100 | `games/tank_battle/tank_levels.gd` (mirrored arenas, enemy rosters) | `TankLevels.test_stage()` |
 | Circus Jump | 40 | `games/circus_jump/circus_game.gd` `_build_act()` (5 acts × 8 rounds) | `mode: "test", act: 0-4` |
 | Bomb Maze | 75 | `games/bomb_maze/bomb_levels.gd` | `BombLevels.test_level()` |
-| Gold Escape | 75 | `games/gold_escape/gold_levels.gd` (validated with the same movement rules the player uses) | `GoldLevels.test_level()` |
+| Snake Evolution | 30 | `games/snake_evolution/snake_tower.gd` (Challenge tower floors: goal, rocks, rivals, boss every 5th) | — |
+| Block Master | 32 | `games/block_master/block_puzzles.gd` (hand-designed, each with a stored solution) | — |
+| Balloon Pop | 40 | `games/balloon_pop/balloon_game.gd` (Sky courses, fixed length, deterministic) | — |
+| Gold Escape | 150 | `games/gold_escape/gold_levels.gd` (validated with the same movement rules the player uses) | `GoldLevels.test_level()` |
 
 Levels are generated deterministically from the level number, so level *n* is identical on every
 device. Automated tests check every level for solvability (see TESTING.md). Daily modes reuse the
@@ -114,7 +133,7 @@ retro-arcade-studio/
 │   ├── snake_evolution/  block_master/  brick_breaker/  retro_highway/  balloon_pop/
 │   ├── maze_runner/  tank_battle/  circus_jump/  bomb_maze/  gold_escape/
 │   └── sandbox/                 # Pop Lab (debug builds only)
-├── tests/test_runner.gd         # 400+ automated checks (excluded from exports)
+├── tests/test_runner.gd         # 760+ automated checks with tests/extra/*.gd (excluded from exports)
 ├── README.md / TESTING.md
 └── build/                       # APK output (git-ignored)
 ```
@@ -242,7 +261,12 @@ No progression needs ads or purchases. Every cosmetic and upgrade can be earned 
 
 - **The ad and IAP providers are stubs.** Debug builds show a "simulated" sheet.
 - **Cloud sync** has hooks (`SaveManager.export_blob` / `import_blob`) but no backend.
-- **Local two-player** for Mini Tank Battle isn't built. The brief listed it as a later feature.
+- **Leaderboards are local only.** Scores, events and badges live on the phone. The Baniantree
+  account SDK on games.baniantreee.com is web-only (postMessage to the site), so the Android app
+  has no global leaderboard or online play yet.
+- **Not on a real device yet:** the v1.1 features were tested headless only (no emulator or phone run), including two-finger 2P play, tilt and physical gamepads.
+- **New levels are validated, not hand-tuned:** Tank stages 51–100, Gold Escape 76–150, Brick
+  Breaker 51–100, Balloon courses and Snake tower floors pass solvability checks only.
 - **System fonts.** A bundled display font would strengthen the identity.
 - **Device coverage:** Android API 36 emulator (1080×2400, software GPU) only. The emulator runs at a
   low frame rate, so 60 FPS on low-end phones is not yet measured on real hardware.

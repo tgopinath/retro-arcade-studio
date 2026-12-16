@@ -1,7 +1,8 @@
 class_name GoldLevels
 extends RefCounted
 ## Level data and movement rules for Gold Escape (side view, gravity).
-## 75 levels are generated deterministically: floors every 3 rows with gaps,
+## 150 levels are generated deterministically (76-150 run at full difficulty
+## with capped gold/trap counts and cycle through the worlds again): floors every 3 rows with gaps,
 ## ladders between floors, rope bars over some gaps, gold on the floors, plus
 ## traps (crumbling bricks, spikes) and gems hidden inside bricks. Every
 ## level is validated with the same movement rules the player and guards use,
@@ -16,7 +17,7 @@ const CRUMBLE := 5    # looks like brick, collapses after being stood on
 const SPIKES := 6     # deadly floor hazard (sits in an empty cell)
 const W := 14
 const H := 15
-const COUNT := 75
+const COUNT := 150
 const WORLDS := [
 	{"name": "Jungle ruins", "sky": "#1f3b2c", "brick": "#c98f4a", "stone": "#5a5f72", "accent": "#5ee38a"},
 	{"name": "Desert tomb", "sky": "#3b2a1f", "brick": "#e0b06a", "stone": "#7a6a5a", "accent": "#ffc93c"},
@@ -27,6 +28,8 @@ const WORLDS := [
 
 
 static func world(level: int) -> Dictionary:
+	if level > 75:
+		return WORLDS[((level - 76) / 15) % WORLDS.size()]
 	return WORLDS[clampi((level - 1) / 15, 0, WORLDS.size() - 1)]
 
 
@@ -130,12 +133,12 @@ static func build(level: int, salt := 0) -> Dictionary:
 	var spots: Array = r.dist.keys().filter(func(c): return GridKit.at(g, c) == EMPTY and supported(g, c) and c != start and c != exit)
 	spots = GridKit.shuffled(spots, rng)
 	var gold := {}
-	for i in mini(6 + level / 6, spots.size()):
+	for i in mini(6 + mini(level, 90) / 6, spots.size()):
 		gold[spots[i]] = true
 	# Traps: crumbling bricks and spikes, never under gold, the start or the exit,
 	# and only where reachability still holds.
 	var traps := 0
-	var target_traps := level / 8
+	var target_traps := mini(level, 120) / 8
 	for attempt in 60:
 		if traps >= target_traps:
 			break

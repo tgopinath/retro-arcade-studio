@@ -106,7 +106,7 @@ static func build(level: int, seed_offset := 0) -> Dictionary:
 
 	# Power-ups
 	var powers := {}
-	var kinds := ["freeze", "ghost", "boots"]
+	var kinds := ["freeze", "ghost", "boots", "magnet"]
 	var free: Array = reach.keys().filter(func(c): return c != start and c != exit and not stars.has(c) and reach[c] > 3)
 	for i in 1 + mini(2, level / 15):
 		if free.is_empty():
@@ -136,7 +136,48 @@ static func build(level: int, seed_offset := 0) -> Dictionary:
 	return {
 		"grid": g, "start": start, "exit": exit, "stars": stars, "coins": coins, "treasures": treasures,
 		"powers": powers, "enemies": enemies, "par": 25 + reach.size() / 6, "speed": 3.0 + d * 1.6,
+		"traps": traps(g, start, exit, stars, powers, reach, level, seed_offset),
 	}
+
+
+## Spike traps from maze 8 on: straight corridor cells whose spikes rise and
+## sink on a timer. They never block a route for good (they're down most of
+## the time and never sit next to the start, exit, stars or power-ups), and
+## they live outside the grid so solvability checks are unchanged.
+## Uses its own RNG so the rest of the layout matches older versions.
+## Returns [{cell, phase}].
+static func traps(g: Array, start: Vector2i, exit: Vector2i, stars: Array, powers: Dictionary, reach: Dictionary, level: int, seed_offset := 0) -> Array:
+	var out: Array = []
+	if level < 8:
+		return out
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7727 * level + 5 + seed_offset
+	var spots: Array = []
+	for c in reach:
+		if reach[c] < 4 or c == exit or stars.has(c) or powers.has(c):
+			continue
+		if (c - exit).length_squared() <= 1 or (c - start).length_squared() <= 4:
+			continue
+		var h: bool = GridKit.at(g, c + Vector2i.LEFT) == FLOOR and GridKit.at(g, c + Vector2i.RIGHT) == FLOOR
+		var v: bool = GridKit.at(g, c + Vector2i.UP) == FLOOR and GridKit.at(g, c + Vector2i.DOWN) == FLOOR
+		if h != v:
+			spots.append(c)
+	spots.sort()
+	var n := mini(1 + level / 15, 7)
+	while out.size() < n and not spots.is_empty():
+		var c2: Vector2i = spots.pop_at(rng.randi() % spots.size())
+		if out.any(func(t): return (t.cell - c2).length_squared() <= 2):
+			continue
+		out.append({"cell": c2, "phase": rng.randf() * TRAP_PERIOD})
+	return out
+
+
+const TRAP_PERIOD := 3.0
+const TRAP_UP := 1.1          # seconds per period the spikes are up
+
+
+static func trap_up(phase: float, t: float) -> bool:
+	return fmod(t + phase, TRAP_PERIOD) < TRAP_UP
 
 
 ## Small handcrafted test level (used by automated tests).

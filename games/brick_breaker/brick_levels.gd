@@ -7,12 +7,13 @@ extends RefCounted
 ##   B  boss marker (row content ignored; spawns the boss)
 ## A row starting with ">" slides side to side.
 ##
-## Levels 1-10 are hand-made. Levels 11-50 are generated deterministically
+## Levels 1-10 are hand-made. Levels 11-100 are generated deterministically
 ## from 12 original pattern masks with difficulty rising per level, so
-## the same level always has the same layout.
+## the same level always has the same layout. Levels 51-100 (added later)
+## keep 1-50 unchanged and add tougher bricks, more steel and more sliders.
 
 const COLS := 10
-const COUNT := 50
+const COUNT := 100
 
 const HANDMADE := {
 	1: ["..........", ".11111111.", ".11111111.", ".11111111.", ".........."],
@@ -47,6 +48,7 @@ static func _generate(level: int) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7919 * level + 17
 	var d := clampf((level - 10) / 40.0, 0.0, 1.0)  # 0 at level 11 → 1 at level 50
+	var d2 := clampf((level - 50) / 50.0, 0.0, 1.0) # 0 up to level 50 → 1 at level 100
 	var n_rows := clampi(6 + level / 8, 6, 11)
 	var pattern := level % 12
 	var out: Array = []
@@ -56,18 +58,18 @@ static func _generate(level: int) -> Array:
 		n_rows = 3 + int(d * 3)
 	for r in n_rows:
 		var row := ""
-		var moving := level >= 12 and rng.randf() < 0.15 + 0.3 * d and r % 2 == 1
+		var moving := level >= 12 and rng.randf() < 0.15 + 0.3 * d + 0.2 * d2 and r % 2 == 1
 		for c in COLS:
 			if not _mask(pattern, c, r, n_rows):
 				row += "."
 				continue
 			var roll := rng.randf()
-			if roll < 0.04 + 0.08 * d and not moving:
+			if roll < 0.04 + 0.08 * d + 0.04 * d2 and not moving:
 				row += "#"
-			elif roll < 0.1 + 0.1 * d:
+			elif roll < 0.1 + 0.1 * d + 0.04 * d2:
 				row += "x"
-			elif roll < 0.35 + 0.25 * d:
-				row += "3" if rng.randf() < 0.35 + 0.4 * d else "2"
+			elif roll < 0.35 + 0.25 * d + 0.15 * d2:
+				row += "3" if rng.randf() < 0.35 + 0.4 * d + 0.2 * d2 else "2"
 			else:
 				row += "1"
 		out.append((">" if moving else "") + row)

@@ -58,6 +58,8 @@ func _build() -> void:
 			b.name = "Mode_" + m.id
 			(b as ArcadeButton).pulse = true
 			left.add_child(b)
+			if game.difficulty_modes:
+				left.add_child(_difficulty_row(th))
 			first = false
 		else:
 			modes.add_child(_mode_card(m, th))
@@ -71,6 +73,7 @@ func _build() -> void:
 		right.add_child(modes)
 	if not game.daily.is_empty():
 		right.add_child(_daily_card())
+	right.add_child(_event_card())
 	if not game.missions.is_empty():
 		right.add_child(_missions_card())
 
@@ -206,6 +209,78 @@ func _daily_card() -> Control:
 	play.size_flags_horizontal = Control.SIZE_SHRINK_END
 	row.add_child(play)
 	card.add_child(row)
+	return card
+
+
+## Easy / Normal / Hard for this game. Remembered per game; daily and
+## two-player runs ignore it.
+func _difficulty_row(th: Dictionary) -> Control:
+	var row := UIKit.hbox(10)
+	row.name = "DifficultyRow"
+	var cur := Difficulty.get_for(game.id)
+	var btns: Array = []
+	for d in Difficulty.IDS:
+		var b := UIKit.button(Difficulty.label(d), "Button", Difficulty.ICONS[d], Callable(), Tokens.BUTTON_H_SM)
+		b.name = "Difficulty_" + d
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.set_meta("difficulty", d)
+		btns.append(b)
+		row.add_child(b)
+	var paint := func(sel: String):
+		for b in btns:
+			var on: bool = b.get_meta("difficulty") == sel
+			(b as ArcadeButton).face = Color(th.primary) if on else Tokens.SURFACE_3
+	for b in btns:
+		b.pressed.connect(func():
+			Difficulty.set_for(game.id, str(b.get_meta("difficulty")))
+			paint.call(str(b.get_meta("difficulty"))))
+	paint.call(cur)
+	return row
+
+
+## Seasonal event: progress toward three reward tiers, or the next event's date.
+func _event_card() -> Control:
+	var card := UIKit.card()
+	card.name = "EventCard"
+	var v := UIKit.vbox(8)
+	var pr := Seasons.progress(game.id)
+	if not pr.active:
+		var nx := Seasons.next_event()
+		var row := UIKit.hbox(14)
+		row.add_child(ArcadeIcon.make("calendar", 40, Tokens.TEXT_MUTED))
+		var l := UIKit.label("Next event: %s in %d days" % [nx.get("title", "?"), int(nx.get("days", 0))], "Muted", HORIZONTAL_ALIGNMENT_LEFT, true)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(l)
+		v.add_child(row)
+		card.add_child(v)
+		return card
+	var e: Dictionary = pr.event
+	var col := Color(e.color)
+	var head := UIKit.hbox(14)
+	head.add_child(ArcadeIcon.make(str(e.icon), 48, col))
+	var txt := UIKit.vbox(2)
+	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var t := UIKit.label(str(e.title), "Heading")
+	t.add_theme_color_override("font_color", col)
+	txt.add_child(t)
+	txt.add_child(UIKit.label("%s  ·  %d days left" % [str(e.desc), int(e.days_left)], "Muted", HORIZONTAL_ALIGNMENT_LEFT, true))
+	head.add_child(txt)
+	v.add_child(head)
+	var goals: Array = pr.goals
+	var tiers := UIKit.hbox(10)
+	for i in goals.size():
+		var got: bool = int(pr.tier) > i
+		var chip := UIKit.badge("%d  ·  +%d¢" % [int(goals[i]), Seasons.TIER_COINS[i]],
+			col if got else Tokens.SURFACE_3, Tokens.TEXT_ON_ACCENT if got else Tokens.TEXT)
+		chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tiers.add_child(chip)
+	v.add_child(tiers)
+	var bar := UIKit.SegmentBar.new()
+	bar.value = clampf(float(pr.pts) / float(goals.back()), 0.0, 1.0)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(bar)
+	v.add_child(UIKit.label("%d points%s" % [int(pr.pts), "  ·  Event badge earned!" if pr.badge else ""], "Small"))
+	card.add_child(v)
 	return card
 
 

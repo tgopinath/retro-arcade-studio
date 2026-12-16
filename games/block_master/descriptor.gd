@@ -14,9 +14,11 @@ static func make() -> Dictionary:
 		"theme": {"pattern": "grid"},
 		"scene": "res://games/block_master/block_game.gd",
 		"coins_per_points": 150,
+		"level_count": 32,
 		"modes": [
 			{"id": "classic", "title": "Classic", "icon": "play", "desc": "Endless. Every 10 lines the drop speed rises."},
 			{"id": "time", "title": "Time challenge", "icon": "bolt", "desc": "Score as much as you can in 2 minutes."},
+			{"id": "levels", "title": "Puzzles", "icon": "grid", "desc": "32 hand-made puzzles: a set board, a fixed piece list and one goal."},
 			{"id": "daily", "title": "Daily puzzle"},
 		],
 		"instructions": [
@@ -24,6 +26,7 @@ static func make() -> Dictionary:
 			{"title": "Rotate", "text": "Tap anywhere on the board to rotate. Blocks nudge off walls if they need to.", "icon": "rotate"},
 			{"title": "Drop", "text": "Swipe down for a fast drop. Swipe up to slam it instantly. The ghost outline shows where it lands.", "icon": "down"},
 			{"title": "Clear & combo", "text": "Fill a whole row to clear it. Clear rows on back-to-back drops to build a combo bonus.", "icon": "star"},
+			{"title": "Puzzles", "text": "Each puzzle gives you a board and a fixed list of blocks. Clear the board (or the lines asked for) before the blocks run out. Use fewer blocks for more stars.", "icon": "grid"},
 		],
 		"controls": "Swipe, tap, or on-screen buttons",
 		"skin_slots": [
@@ -45,6 +48,7 @@ static func make() -> Dictionary:
 			{"id": "lines_100", "title": "Line worker", "desc": "Clear 100 lines in total.", "coins": 40, "stat": "lines", "goal": 100},
 			{"id": "quad", "title": "Four in one", "desc": "Clear 4 rows with one block.", "coins": 40, "stat": "quads", "goal": 1},
 			{"id": "combo_5", "title": "Combo artist", "desc": "Reach a x5 combo.", "coins": 40, "stat": "best_combo", "goal": 5},
+			{"id": "puzzles_10", "title": "Puzzler", "desc": "Solve 10 puzzles.", "coins": 50, "stat": "puzzles", "goal": 10},
 			{"id": "score_20k", "title": "Block master", "desc": "Score 20,000 in one game.", "coins": 60, "stat": "best_score", "goal": 20000},
 		],
 		"daily": {"title": "Garbage day", "base_target": 3000, "step": 500, "variants": 5, "reward": 50},

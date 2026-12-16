@@ -1,6 +1,7 @@
 class_name TankLevels
 extends RefCounted
-## Stage data for Mini Tank Battle. 50 stages generated deterministically:
+## Stage data for Mini Tank Battle. 100 stages generated deterministically
+## (1-50 ramp up the terrain and AI; 51-100 run at full difficulty with new seeds):
 ## a left half is built from seeded terrain clusters and mirrored, so every
 ## arena is fair and symmetric. Bricks always guard the base. Each stage is
 ## validated so enemies can reach the base (bricks count as passable because
@@ -17,9 +18,10 @@ const BRICK_CRACKED := 7
 
 const W := 13
 const H := 13
-const COUNT := 50
+const COUNT := 100
 const BASE_CELL := Vector2i(6, 12)
 const PLAYER_SPAWN := Vector2i(4, 12)
+const PLAYER2_SPAWN := Vector2i(8, 12)   # co-op: player 2 starts right of the core
 const SPAWNS: Array[Vector2i] = [Vector2i(0, 0), Vector2i(6, 0), Vector2i(12, 0)]
 const KINDS := {
 	"scout":   {"hp": 1, "speed": 3.6, "shell": 8.0, "reload": 1.4, "score": 100, "color": "#5ee38a"},

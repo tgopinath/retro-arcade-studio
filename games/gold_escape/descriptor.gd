@@ -6,7 +6,7 @@ static func make() -> Dictionary:
 	return {
 		"id": "gold_escape",
 		"title": "Gold Escape",
-		"tagline": "Grab every nugget, dig traps for the guards and slip out the door. 75 levels.",
+		"tagline": "Grab every nugget, dig traps for the guards and slip out the door. 150 levels.",
 		"color": "#ffc93c",
 		"color2": "#c98f4a",
 		"icon": "coin",
@@ -14,7 +14,8 @@ static func make() -> Dictionary:
 		"theme": {"pattern": "stars"},
 		"scene": "res://games/gold_escape/gold_game.gd",
 		"coins_per_points": 80,
-		"level_count": 75,
+		"level_count": 150,
+		"free_levels": true,
 		"modes": [
 			{"id": "levels", "title": "Continue", "icon": "play", "desc": "Resume at your highest unlocked level."},
 			{"id": "time", "title": "Timer challenge", "icon": "bolt", "desc": "Escape level after level. Each exit adds 30 seconds."},
@@ -25,6 +26,8 @@ static func make() -> Dictionary:
 			{"title": "Collect the gold", "text": "Pick up every gold pile. Then the door unlocks, so head for it.", "icon": "coin"},
 			{"title": "Dig", "text": "Tap the dig button to open a hole in the brick in front of your feet. Holes refill after a few seconds, so don't get buried!", "icon": "down"},
 			{"title": "Guards", "text": "Guards chase you over ladders and ledges. Trap them in a hole to walk across them, or keep them there until it refills.", "icon": "help"},
+			{"title": "Gold thieves", "text": "Guards grab gold they walk over and carry it. Trap a guard in a hole to make it drop the gold. The door stays locked until every nugget is yours.", "icon": "coin"},
+			{"title": "Zoom", "text": "The zoom button (top right) cycles 1x, 1.5x and 2x and follows your hunter.", "icon": "grid"},
 			{"title": "Traps & secrets", "text": "Cracked bricks crumble under your feet and spikes are deadly. Some bricks glint because a gem is hidden inside.", "icon": "star"},
 		],
 		"controls": "Joystick or swipe + dig button",

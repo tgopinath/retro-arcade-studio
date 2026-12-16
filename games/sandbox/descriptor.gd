@@ -16,6 +16,7 @@ static func make() -> Dictionary:
 		"theme": {"pattern": "dots"},
 		"scene": "res://games/sandbox/sandbox_game.gd",
 		"dev_only": true,
+		"difficulty_modes": false,
 		"coins_per_points": 20,
 		"level_count": 6,
 		"modes": [

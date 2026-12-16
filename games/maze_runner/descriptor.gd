@@ -6,7 +6,7 @@ static func make() -> Dictionary:
 	return {
 		"id": "maze_runner",
 		"title": "Maze Runner",
-		"tagline": "Grab the loot, outwit the mazelings and dash for the exit. 100 mazes.",
+		"tagline": "Grab the loot, outwit the mazelings and dash for the exit. 100 mazes plus an endless lava run.",
 		"color": "#5ec27a",
 		"color2": "#ffc93c",
 		"icon": "grid",
@@ -18,13 +18,16 @@ static func make() -> Dictionary:
 		"modes": [
 			{"id": "levels", "title": "Continue", "icon": "play", "desc": "Resume at your highest unlocked maze."},
 			{"id": "time", "title": "Time trial", "icon": "bolt", "desc": "Escape as many mazes as you can. Each exit adds time."},
+			{"id": "endless", "title": "Endless lava run", "icon": "restart", "desc": "Never-ending fresh mazes while lava rises behind you. How many sections can you escape?"},
 			{"id": "daily", "title": "Daily"},
 		],
 		"instructions": [
 			{"title": "Move", "text": "Swipe to run. You keep running until a wall, and you can queue your next turn early.", "icon": "right"},
 			{"title": "Collect", "text": "Coins give points. Each maze hides 3 stars, which decide your rating. Chests are worth 250.", "icon": "star"},
 			{"title": "Mazelings", "text": "Calm mazelings patrol. When one spots you it turns red with a ! and chases. Break line of sight to lose it.", "icon": "help"},
-			{"title": "Power-ups", "text": "Pick one up, then tap the action button to use it: Freeze stops enemies, Ghost lets you pass through them, Boots make you fast.", "icon": "bolt"},
+			{"title": "Power-ups", "text": "Pick one up, then tap the action button to use it: Freeze stops enemies, Ghost lets you pass through them, Boots make you fast, Magnet pulls in nearby coins.", "icon": "bolt"},
+			{"title": "Combos & traps", "text": "Grab coins without stopping to build a combo (up to x5). Spikes rise and sink on a timer: they blink red just before rising.", "icon": "coin"},
+			{"title": "Endless lava run", "text": "Each exit opens a brand-new maze, but lava creeps along the path behind you. It's slower than you, so keep moving.", "icon": "restart"},
 			{"title": "Secrets", "text": "Cracked walls are secret passages. You can slip through but mazelings can't, and they often hide treasure.", "icon": "lock"},
 		],
 		"controls": "Swipe or d-pad, action button for power-ups",
@@ -43,6 +46,8 @@ static func make() -> Dictionary:
 			{"id": "maze_100", "title": "Minotaur's nightmare", "desc": "Clear all 100 mazes.", "coins": 200, "stat": "top_level", "goal": 100},
 			{"id": "treasure_25", "title": "Treasure hunter", "desc": "Open 25 secret chests.", "coins": 60, "stat": "treasures", "goal": 25},
 			{"id": "powers_20", "title": "Trickster", "desc": "Use 20 power-ups.", "coins": 40, "stat": "powers_used", "goal": 20},
+			{"id": "lava_5", "title": "Hot feet", "desc": "Escape 5 sections in one Endless lava run.", "coins": 50, "stat": "best_sections", "goal": 5},
+			{"id": "combo_30", "title": "Coin streak", "desc": "Chain 30 coins in a row.", "coins": 40, "stat": "best_combo", "goal": 30},
 		],
 		"daily": {"title": "Daily labyrinth", "base_target": 1500, "step": 250, "variants": 5, "reward": 50},
 		"music": {

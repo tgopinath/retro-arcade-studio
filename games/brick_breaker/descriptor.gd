@@ -6,7 +6,7 @@ static func make() -> Dictionary:
 	return {
 		"id": "brick_breaker",
 		"title": "Brick Breaker",
-		"tagline": "50 glowing stages, power-ups and a boss every 10 levels.",
+		"tagline": "100 glowing stages, a level editor with share codes and a boss every 10 levels.",
 		"color": "#ff8f4a",
 		"color2": "#b46cff",
 		"icon": "brick",
@@ -14,10 +14,11 @@ static func make() -> Dictionary:
 		"theme": {"pattern": "bricks"},
 		"scene": "res://games/brick_breaker/brick_game.gd",
 		"coins_per_points": 100,
-		"level_count": 50,
+		"level_count": 100,
 		"modes": [
 			{"id": "levels", "title": "Continue", "icon": "play", "desc": "Resume at your highest unlocked stage."},
 			{"id": "endless", "title": "Endless", "icon": "restart", "desc": "Stage after stage until your lives run out."},
+			{"id": "editor", "title": "Level editor", "icon": "grid", "practice": true, "desc": "Paint your own wall, test it, and share it as a code."},
 			{"id": "daily", "title": "Daily"},
 		],
 		"instructions": [
@@ -26,6 +27,7 @@ static func make() -> Dictionary:
 			{"title": "Bricks", "text": "Bright bricks take more hits. Steel never breaks. Red-cored bricks explode and break their neighbours.", "icon": "brick"},
 			{"title": "Power-ups", "text": "Catch capsules: W widens the paddle, M splits the ball, L fires lasers, S slows the ball, + gives a life.", "icon": "bolt"},
 			{"title": "Bosses", "text": "Every 10th stage has a boss. Hit it with the ball and dodge its orbs, which freeze your paddle.", "icon": "trophy"},
+			{"title": "Build & share", "text": "In the Level editor, tap or drag to paint bricks, keep up to 6 walls, test-play them and copy a code to share. Paste a friend's code to play their wall.", "icon": "grid"},
 		],
 		"controls": "Drag, tap to launch, optional tilt",
 		"skin_slots": [

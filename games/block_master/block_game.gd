@@ -1,6 +1,10 @@
 extends BaseGame
 ## Block Master. 10x20 board, 7-bag randomizer over the core shapes plus three
 ## original "bonus" shapes, wall kicks, lock delay, ghost piece, combos.
+## Puzzles mode ("levels") loads a hand-made board and a fixed piece list
+## from block_puzzles.gd. Difficulty changes gravity, preview and ghost.
+
+const BP := preload("res://games/block_master/block_puzzles.gd")
 
 const W := 10
 const H := 20
@@ -55,6 +59,13 @@ var _hold_dir := 0
 var _hold_t := 0.0
 var _buttons: Dictionary = {}
 var _anim := 0.0
+var puzzle: Dictionary = {}          # Puzzles mode: the loaded puzzle
+var pieces_used := 0
+var puzzle_result := ""              # "", "solved" or "failed"
+var auto_finish := true              # tests turn this off to replay solutions
+var preview_n := 3                   # next pieces shown (Hard shows 1)
+var show_ghost := true               # landing outline (off on Hard)
+var gravity_mult := 1.0              # drop interval multiplier by difficulty
 
 
 # --- setup -------------------------------------------------------------------
@@ -65,6 +76,10 @@ func _game_setup() -> void:
 	if Settings.colorblind:
 		_colors = Tokens.CB_SAFE
 	input.min_swipe_px = 40.0
+	if mode != "levels":
+		preview_n = diff(3, 3, 1)
+		show_ghost = diff(true, true, false)
+		gravity_mult = diff(1.4, 1.0, 0.7)
 	input.swiped.connect(_on_swipe)
 	input.tapped.connect(func(_p): _rotate())
 	if onscreen_controls_enabled():
@@ -124,8 +139,13 @@ func _game_reset() -> void:
 		_add_garbage(6)
 	bag.clear()
 	next_queue.clear()
-	for i in 3:
-		next_queue.append(_draw_from_bag())
+	pieces_used = 0
+	puzzle_result = ""
+	if mode == "levels":
+		load_puzzle(level)
+	else:
+		for i in 3:
+			next_queue.append(_draw_from_bag())
 	lines = 0
 	speed_level = 1
 	combo = -1
@@ -135,6 +155,86 @@ func _game_reset() -> void:
 	_spawn()
 	_update_info()
 	queue_redraw()
+
+
+## Puzzles mode: a hand-made board and its fixed piece list.
+func load_puzzle(n: int) -> void:
+	puzzle = BP.get_puzzle(maxi(1, n))
+	for y in H:
+		grid[y].fill(-1)
+	var rows: Array = puzzle.rows
+	for i in rows.size():
+		var y := H - rows.size() + i
+		for x in W:
+			if str(rows[i])[x] == "#":
+				grid[y][x] = (x * 3 + y) % 7
+	next_queue.clear()
+	for k in puzzle.pieces:
+		next_queue.append(str(k))
+	pieces_used = 0
+	puzzle_result = ""
+	lines = 0
+	piece = ""
+
+
+func _puzzle_goal_met() -> bool:
+	if str(puzzle.goal) == "empty":
+		for row in grid:
+			if row.any(func(v): return v != -1):
+				return false
+		return true
+	return lines >= int(puzzle.goal)
+
+
+## Test helper: places the current piece with `rot` clockwise turns at column
+## x (same rules a player uses: rotate, slide, drop) and settles any clear.
+func place_piece(rot: int, x: int) -> bool:
+	if piece == "":
+		return false
+	cells.assign(SHAPES[piece].cells)
+	var n := int(SHAPES[piece].size)
+	if piece != "square":
+		for r in rot:
+			var rotated: Array[Vector2i] = []
+			for q in cells:
+				rotated.append(Vector2i(n - 1 - q.y, q.x))
+			cells = rotated
+	pos = Vector2i(x, -4)
+	if not _fits(cells, pos):
+		return false
+	_hard_drop()
+	if clearing.size() > 0:
+		_collapse()
+	return true
+
+
+## After a block locks (and any rows collapse): next block, or in Puzzles
+## mode check the goal and the remaining pieces.
+func _after_settle() -> void:
+	if mode != "levels":
+		_spawn()
+		return
+	if _puzzle_goal_met():
+		_puzzle_solved()
+	elif next_queue.is_empty():
+		puzzle_result = "failed"
+		if auto_finish:
+			Audio.play("error")
+			end_game({"title": "Out of blocks!", "lines": [["Goal", BP.goal_text(puzzle)]]})
+	else:
+		_spawn()
+	_update_info()
+
+
+func _puzzle_solved() -> void:
+	puzzle_result = "solved"
+	var stars := BP.stars_for(puzzle, pieces_used)
+	if not auto_finish:
+		return
+	Achievements.add_stat(game_id, "puzzles")
+	add_score(500 * stars)
+	hud.banner("SOLVED!", Tokens.SUCCESS)
+	complete_level(stars, {"title": "Puzzle %d solved!" % level})
 
 
 ## Daily puzzle: seeded garbage rows with one gap each.
@@ -161,8 +261,15 @@ func _draw_from_bag() -> String:
 
 
 func _spawn() -> void:
-	piece = next_queue.pop_front()
-	next_queue.append(_draw_from_bag())
+	if mode == "levels":
+		if next_queue.is_empty():
+			piece = ""
+			return
+		piece = next_queue.pop_front()
+		pieces_used += 1
+	else:
+		piece = next_queue.pop_front()
+		next_queue.append(_draw_from_bag())
 	cells.assign(SHAPES[piece].cells)
 	pos = Vector2i((W - int(SHAPES[piece].size)) / 2, -1 if piece == "bar" else 0)
 	lock_timer = 0.0
@@ -255,7 +362,7 @@ func _lock() -> void:
 			full.append(y)
 	if full.is_empty():
 		combo = -1
-		_spawn()
+		_after_settle()
 		return
 	combo += 1
 	best_combo = maxi(best_combo, combo)
@@ -280,7 +387,7 @@ func _lock() -> void:
 	clearing = full
 	clear_t = CLEAR_ANIM
 	var new_level := lines / 10 + 1
-	if new_level > speed_level:
+	if new_level > speed_level and mode != "levels":
 		speed_level = new_level
 		hud.banner("LEVEL %d" % speed_level, Tokens.SUCCESS)
 		Audio.play("levelup")
@@ -296,7 +403,7 @@ func _collapse() -> void:
 		row.fill(-1)
 		grid.insert(0, row)
 	clearing.clear()
-	_spawn()
+	_after_settle()
 
 
 func _top_out() -> void:
@@ -307,7 +414,9 @@ func _top_out() -> void:
 
 
 func _fall_interval() -> float:
-	return maxf(0.05, 0.8 * pow(0.85, speed_level - 1))
+	if mode == "levels":
+		return 1.0
+	return maxf(0.05, 0.8 * pow(0.85, speed_level - 1)) * gravity_mult
 
 
 # --- loop --------------------------------------------------------------------
@@ -374,14 +483,23 @@ func _stop_hold(d: int) -> void:
 		_hold_dir = 0
 
 
+func _game_start() -> void:
+	if mode == "levels" and not puzzle.is_empty():
+		hud.banner(BP.goal_text(puzzle).to_upper(), Tokens.ACCENT, 1.2)
+
+
 func _update_info() -> void:
-	if mode == "time":
+	if mode == "levels":
+		hud.set_info("%d left" % (next_queue.size() + (1 if piece != "" else 0)), "blocks")
+	elif mode == "time":
 		hud.set_timer(time_left)
 	else:
 		hud.set_info("Lv %d" % speed_level, "bolt")
 
 
 func _result_lines() -> Array:
+	if mode == "levels":
+		return [["Puzzle", str(puzzle.get("name", ""))], ["Blocks used", "%d (par %d)" % [pieces_used, int(puzzle.get("par", 0))]]]
 	return [["Lines", lines], ["Level", speed_level], ["Best combo", "x%d" % maxi(0, best_combo)]]
 
 
@@ -428,7 +546,7 @@ func _draw() -> void:
 		var gy := pos.y
 		while _fits(cells, Vector2i(pos.x, gy + 1)):
 			gy += 1
-		for q in cells:
+		for q in (cells if show_ghost else ([] as Array[Vector2i])):
 			var gp := origin + Vector2(q + Vector2i(pos.x, gy)) * cell
 			if q.y + gy >= 0:
 				draw_rect(Rect2(gp + Vector2(3, 3), Vector2(cell - 6, cell - 6)), Color(col, 0.6), false, 3)
@@ -445,13 +563,15 @@ func _draw_next() -> void:
 	draw_string(font, Vector2(origin.x, y + 28), "NEXT", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Tokens.TEXT_MUTED)
 	var x := origin.x + 80.0
 	var s := 22.0
-	for i in next_queue.size():
+	for i in mini(preview_n, next_queue.size()):
 		var shp: Dictionary = SHAPES[next_queue[i]]
 		var a := 1.0 if i == 0 else 0.55
 		for q in shp.cells:
 			_block(Vector2(x, y) + Vector2(q) * s, Color(_colors[shp.color]), a, s)
 		x += s * 4.6
 	var info := "Lines %d" % lines
+	if mode == "levels" and not puzzle.is_empty():
+		info = "#%d  %s" % [level, BP.goal_text(puzzle)]
 	if combo > 0:
 		info += "   Combo x%d" % combo
 	draw_string(font, Vector2(origin.x + W * cell - 260, y + 28), info, HORIZONTAL_ALIGNMENT_RIGHT, 260, 22, Tokens.TEXT)

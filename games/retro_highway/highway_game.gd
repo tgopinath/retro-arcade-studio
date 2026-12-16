@@ -9,6 +9,10 @@ const BASE_SPEED := 560.0
 const MAX_SPEED := 1180.0
 const BOOST := 1.35
 const ENV_LEN := 1200.0           # metres per environment
+const TRIAL_LEN := 3000.0         # time trial distance (m)
+const TRIAL_CP := 600.0           # checkpoint gate spacing (m)
+const TRIAL_CRASH_PENALTY := 5.0
+const POLICE_MAX_GAP := 40.0      # metres
 const ENVS := [
 	{"name": "City", "side": "#2d3350", "road": "#30364f", "decor": "building"},
 	{"name": "Desert", "side": "#c9965a", "road": "#3a3442", "decor": "cactus"},
@@ -53,12 +57,21 @@ var _coin_mult := 1.0
 var _btns: Dictionary = {}
 var _t := 0.0
 var crashed := false
+var _paint: Dictionary = {}
+var _wheels: Dictionary = {}
+var time_left := 0.0              # time trial clock
+var next_cp := TRIAL_CP
+var trial_finished := false
+var police_gap := 30.0            # metres between you and the patrol car
+var busted := false
 
 
 # --- setup -------------------------------------------------------------------
 
 func _game_setup() -> void:
 	_vehicle = equipped("vehicle")
+	_paint = equipped("paint")
+	_wheels = equipped("wheels")
 	_handling = Economy.upgrade_level(game_id, "handling")
 	_magnet = Economy.upgrade_level(game_id, "magnet")
 	_coin_mult = 1.0 + 0.25 * Economy.upgrade_level(game_id, "coin_value")
@@ -121,6 +134,11 @@ func _game_reset() -> void:
 	pickups.clear()
 	decor.clear()
 	_scored_m = 0
+	time_left = diff(48.0, 40.0, 34.0)
+	next_cp = TRIAL_CP
+	trial_finished = false
+	police_gap = 30.0
+	busted = false
 	_spawn_gap = 300.0
 	_coin_gap = 500.0
 	lane_speed.clear()
@@ -133,7 +151,11 @@ func _game_reset() -> void:
 
 
 func _game_start() -> void:
-	if shield > 0:
+	if mode == "trial":
+		hud.banner("REACH %d m!" % int(TRIAL_LEN), Tokens.ACCENT, 0.8)
+	elif mode == "police":
+		hud.banner("LOSE THE POLICE!", Tokens.DANGER, 0.8)
+	elif shield > 0:
 		hud.banner("SHIELD x%d" % shield, Tokens.SECONDARY, 0.7)
 
 
@@ -173,7 +195,7 @@ func _game_update(delta: float) -> void:
 	var holding: bool = input.holding or (_btns.has("gas") and _btns.gas.is_down)
 	_hold_t = _hold_t + delta if holding else 0.0
 	boosting = _hold_t > 0.18
-	var target_speed := minf(BASE_SPEED + distance * 0.12, MAX_SPEED)
+	var target_speed := minf(BASE_SPEED + distance * 0.12, MAX_SPEED) * float(diff(0.92, 1.0, 1.08))
 	speed = lerpf(speed, target_speed * (BOOST if boosting else 1.0), minf(1.0, delta * 3.0))
 	# Steering: lanes, or free steering with tilt.
 	var tilt := SwipeInput.tilt()
@@ -189,9 +211,13 @@ func _game_update(delta: float) -> void:
 		night_distance += dm
 	var whole := int(distance)
 	if whole > _scored_m:
-		var pts := (whole - _scored_m) * (2 if boosting else 1)
-		add_score(int(pts * (1.5 if mode == "night" else 1.0)))
+		var pts := (whole - _scored_m) * (2 if boosting and mode != "trial" else 1)
+		add_score(int(pts * (1.5 if mode == "night" else (1.2 if mode == "police" else 1.0))))
 		_scored_m = whole
+	if mode == "trial" and _trial_update(delta):
+		return
+	if mode == "police" and _police_update(delta):
+		return
 	_dash = fmod(_dash + speed * delta, 120.0)
 	_step_decor(delta)
 	_step_traffic(delta)
@@ -214,7 +240,7 @@ func _step_traffic(delta: float) -> void:
 	if _spawn_gap <= 0.0:
 		_spawn_row()
 		var density := clampf(distance / 4000.0, 0.0, 1.0)
-		_spawn_gap = lerpf(520.0, 260.0, density) * rng.randf_range(0.8, 1.3)
+		_spawn_gap = lerpf(520.0, 260.0, density) * rng.randf_range(0.8, 1.3) * float(diff(1.3, 1.0, 0.8))
 	var pr := _player_rect()
 	for i in range(traffic.size() - 1, -1, -1):
 		var c: Dictionary = traffic[i]
@@ -238,6 +264,14 @@ func _step_traffic(delta: float) -> void:
 				traffic.remove_at(i)
 				hud.banner("SHIELD SAVED YOU!", Tokens.SECONDARY, 0.7)
 				continue
+			elif mode == "trial":
+				time_left -= TRIAL_CRASH_PENALTY
+				invuln = 1.4
+				speed *= 0.5
+				_smash(c, r)
+				traffic.remove_at(i)
+				hud.banner("CRASH  -%ds" % int(TRIAL_CRASH_PENALTY), Tokens.DANGER, 0.7)
+				continue
 			else:
 				_crash(c, r)
 				return
@@ -246,6 +280,8 @@ func _step_traffic(delta: float) -> void:
 			c.near_done = true
 			if absf(c.x - player_x) < lane_w * 1.15 and invuln <= 0.0:
 				near += 1
+				if mode == "police":
+					police_gap = minf(POLICE_MAX_GAP, police_gap + 6.0)
 				add_score(50, Vector2(player_x, player_y - 90), Tokens.SECONDARY)
 				fx.float_text(Vector2(player_x, player_y - 130), "NEAR MISS!", Tokens.SECONDARY, 30)
 				Audio.play("whoosh")
@@ -270,7 +306,7 @@ func _spawn_row() -> void:
 		lanes[i] = lanes[j]
 		lanes[j] = t
 	var count := 1 + (1 if rng.randf() < clampf(distance / 3000.0, 0.15, 0.7) else 0)
-	if distance > 2500 and rng.randf() < 0.25:
+	if distance > float(diff(3500.0, 2500.0, 1500.0)) and rng.randf() < 0.25:
 		count = 3            # never all four: there's always an escape lane
 	var placed := 0
 	for l in lanes:
@@ -317,6 +353,47 @@ func _step_pickups(delta: float) -> void:
 			pickups.remove_at(i)
 
 
+## Time trial clock, checkpoint gates and the finish. Returns true when the run ended.
+func _trial_update(delta: float) -> bool:
+	time_left -= delta
+	if distance >= next_cp and next_cp < TRIAL_LEN:
+		var add: float = diff(14.0, 12.0, 10.0)
+		time_left += add
+		next_cp += TRIAL_CP
+		hud.banner("CHECKPOINT  +%ds" % int(add), Tokens.SUCCESS, 0.6)
+		Audio.play("powerup")
+	if distance >= TRIAL_LEN:
+		trial_finished = true
+		var bonus := 2000 + int(maxf(time_left, 0.0) * 50.0)
+		add_score(bonus)
+		end_game({"title": "Finish!", "won": true, "lines": [["Time left", "%.1f s" % maxf(time_left, 0.0)], ["Finish bonus", bonus]]})
+		return true
+	if time_left <= 0.0:
+		time_left = 0.0
+		end_game({"title": "Time up!", "lines": [["Short by", "%d m" % int(TRIAL_LEN - distance)]]})
+		return true
+	return false
+
+
+## Police chase: the patrol car gains a little every second; boosting and near
+## misses buy distance. Caught = busted. Returns true when the run ended.
+func _police_update(delta: float) -> bool:
+	police_gap -= 2.2 * float(diff(0.75, 1.0, 1.3)) * delta
+	if boosting:
+		police_gap += 3.0 * delta
+	police_gap = minf(police_gap, POLICE_MAX_GAP)
+	if police_gap <= 0.0:
+		police_gap = 0.0
+		busted = true
+		crashed = true
+		Audio.play("hit")
+		shake(16)
+		UI.haptic(120)
+		end_game({"title": "Busted!"})
+		return true
+	return false
+
+
 func _crash(c: Dictionary, r: Rect2) -> void:
 	crashed = true
 	_smash(c, r)
@@ -346,7 +423,12 @@ func _player_rect() -> Rect2:
 
 
 func _update_info() -> void:
-	hud.set_info("%d m" % int(distance), "car")
+	if mode == "trial":
+		hud.set_timer(maxf(time_left, 0.0))
+	elif mode == "police":
+		hud.set_info("%d m" % int(police_gap), "heart")
+	else:
+		hud.set_info("%d m" % int(distance), "car")
 
 
 func _result_lines() -> Array:
@@ -359,7 +441,8 @@ func _run_stats() -> Dictionary:
 	Achievements.add_stat(game_id, "night_total", int(night_distance))
 	Achievements.set_stat_max(game_id, "best_distance", int(distance))
 	Achievements.set_stat_max(game_id, "best_near", near)
-	return {"distance": int(distance), "coins_run": coins_run, "near": near, "night_distance": int(night_distance)}
+	return {"distance": int(distance), "coins_run": coins_run, "near": near, "night_distance": int(night_distance),
+		"trial_finish": 1 if trial_finished else 0, "police_distance": int(distance) if mode == "police" else 0}
 
 
 # --- rendering -----------------------------------------------------------------
@@ -386,11 +469,17 @@ func _draw() -> void:
 		draw_circle(p + Vector2(0, 6), 18, Color(0, 0, 0, 0.25))
 		draw_circle(p + Vector2(0, bob), 18, Tokens.ACCENT)
 		draw_circle(p + Vector2(0, bob), 11, Tokens.ACCENT.darkened(0.2))
+	if mode == "trial":
+		_draw_gate(next_cp if next_cp < TRIAL_LEN else TRIAL_LEN, next_cp >= TRIAL_LEN)
+		if next_cp < TRIAL_LEN:
+			_draw_gate(TRIAL_LEN, true)
 	for c in traffic:
 		_draw_car(_car_rect(c), c.color, c.kind, false, night)
+	if mode == "police" and not busted:
+		_draw_police()
 	if not crashed:
 		var pr := _player_rect()
-		var cols: Array = _vehicle.get("colors", ["#ff5a7a", "#ffd6e0"])
+		var cols: Array = player_colors()
 		if invuln <= 0.0 or fmod(_t * 10.0, 2.0) < 1.2:
 			_draw_car(pr, Color(cols[0]), str(_vehicle.get("shape", "coupe")), true, night, Color(cols[1]))
 		if shield > 0:
@@ -412,13 +501,67 @@ func _draw() -> void:
 		draw_string(font, Vector2(0, view_size.y * 0.35), e.name.to_upper() + ("  ·  NIGHT" if night else ""), HORIZONTAL_ALIGNMENT_CENTER, view_size.x, 40, Color(1, 1, 1, 1.0 - into / 60.0))
 
 
+## Player colours: the vehicle's own unless a paint job is equipped.
+func player_colors() -> Array:
+	if not _paint.is_empty() and not _paint.get("factory", false):
+		return _paint.get("colors", ["#ff5a7a", "#ffd6e0"])
+	return _vehicle.get("colors", ["#ff5a7a", "#ffd6e0"])
+
+
+func _draw_gate(at_m: float, finish: bool) -> void:
+	var y := player_y - (at_m - distance) * PX_PER_M
+	if y < -60 or y > view_size.y + 60:
+		return
+	if finish:
+		var n := 12
+		var w := road.size.x / n
+		for k in n:
+			for row in 2:
+				var on := (k + row) % 2 == 0
+				draw_rect(Rect2(Vector2(road.position.x + k * w, y + row * 14), Vector2(w, 14)), Color.WHITE if on else Color("#1b1b2b"))
+	else:
+		draw_rect(Rect2(Vector2(road.position.x, y), Vector2(road.size.x, 10)), Color(Tokens.SUCCESS, 0.85))
+	for sx in [road.position.x - 14, road.end.x + 6]:
+		draw_rect(Rect2(Vector2(sx, y - 70), Vector2(8, 80)), Color("#f4f6ff"))
+	var font := ThemeDB.fallback_font
+	draw_string(font, Vector2(road.position.x, y - 14), ("FINISH" if finish else "CHECKPOINT"), HORIZONTAL_ALIGNMENT_CENTER, road.size.x, 26, Color.WHITE)
+
+
+func _draw_police() -> void:
+	var y := player_y + car_len * 0.9 + police_gap * 14.0
+	if y > view_size.y + car_len:
+		return
+	var size := Vector2(lane_w * 0.6, car_len)
+	var r := Rect2(Vector2(player_x, y) - size * 0.5, size)
+	_draw_car(r, Color("#f4f6ff"), "coupe", false, is_night())
+	draw_rect(Rect2(r.position + Vector2(0, r.size.y * 0.42), Vector2(r.size.x, 12)), Color("#1b1b2b"))
+	var blink := fmod(_t * 6.0, 2.0) < 1.0 or Settings.reduced_motion
+	var red := Color("#ff3d3d")
+	var blue := Color("#3d7bff") if not Settings.colorblind else Color("#ffc93c")
+	draw_rect(Rect2(r.position + Vector2(4, r.size.y * 0.3), Vector2(r.size.x * 0.5 - 4, 10)), red if blink else red.darkened(0.6))
+	draw_rect(Rect2(r.position + Vector2(r.size.x * 0.5, r.size.y * 0.3), Vector2(r.size.x * 0.5 - 4, 10)), blue.darkened(0.6) if blink else blue)
+
+
 func _draw_car(r: Rect2, col: Color, shape: String, is_player: bool, night: bool, trim := Color.WHITE) -> void:
 	draw_rect(Rect2(r.position + Vector2(6, 10), r.size), Color(0, 0, 0, 0.3))
 	var wheel := Color("#1b1b2b")
 	var wl := r.size.y * 0.18
+	var style := str(_wheels.get("style", "std")) if is_player else "std"
+	var hub := Color(_wheels.get("colors", ["#1b1b2b", "#5a6380"])[1]) if is_player else wheel
 	for wy in [0.18, 0.72]:
-		draw_rect(Rect2(r.position + Vector2(-5, r.size.y * wy), Vector2(8, wl)), wheel)
-		draw_rect(Rect2(r.position + Vector2(r.size.x - 3, r.size.y * wy), Vector2(8, wl)), wheel)
+		for wx in [-5.0, r.size.x - 3.0]:
+			var wr := Rect2(r.position + Vector2(wx, r.size.y * wy), Vector2(8, wl))
+			if style == "neon":
+				draw_rect(wr.grow(3), Color(hub, 0.35))
+			draw_rect(wr, wheel)
+			match style:
+				"rim":
+					draw_rect(wr.grow_individual(-2, -wl * 0.25, -2, -wl * 0.25), hub)
+				"white":
+					draw_rect(Rect2(wr.position + Vector2(0, wl * 0.15), Vector2(8, 3)), hub)
+					draw_rect(Rect2(wr.position + Vector2(0, wl * 0.85 - 3), Vector2(8, 3)), hub)
+				"neon":
+					draw_rect(wr.grow_individual(-2, -2, -2, -2), Color(hub, 0.8))
 	var body := r
 	if shape == "bike":
 		draw_rect(body, col)
@@ -441,6 +584,12 @@ func _draw_car(r: Rect2, col: Color, shape: String, is_player: bool, night: bool
 			draw_rect(Rect2(body.position + Vector2(7, body.size.y * 0.2), Vector2(body.size.x - 14, body.size.y * 0.2)), glass)
 			draw_rect(Rect2(body.position + Vector2(7, body.size.y * 0.66), Vector2(body.size.x - 14, body.size.y * 0.14)), glass)
 	if is_player:
+		if str(_paint.get("pattern", "")) == "flames":
+			var fl := Color(_paint.colors[1])
+			for k in 3:
+				var bx := body.position.x + body.size.x * (0.15 + k * 0.28)
+				var by := body.position.y + body.size.y * 0.05
+				draw_colored_polygon(PackedVector2Array([Vector2(bx, by), Vector2(bx + body.size.x * 0.14, by + body.size.y * 0.42), Vector2(bx - body.size.x * 0.06, by + body.size.y * 0.3)]), fl)
 		if shape in ["muscle", "super"]:
 			draw_rect(Rect2(body.position + Vector2(body.size.x * 0.4, 0), Vector2(body.size.x * 0.2, body.size.y)), trim)
 		elif shape == "van":

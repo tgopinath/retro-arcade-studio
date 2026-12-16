@@ -18,6 +18,7 @@ static func make() -> Dictionary:
 		"modes": [
 			{"id": "levels", "title": "Continue", "icon": "play", "desc": "The next act of your circus tour."},
 			{"id": "time", "title": "Grand show", "icon": "bolt", "desc": "All five acts back to back against the clock."},
+			{"id": "practice", "title": "Practice", "icon": "help", "practice": true, "desc": "Rehearse any act you've reached. No lives lost, respawn at checkpoints, optional slow motion. No score or coins."},
 			{"id": "daily", "title": "Daily"},
 		],
 		"instructions": [
@@ -26,6 +27,8 @@ static func make() -> Dictionary:
 			{"title": "Tightrope", "text": "Hold the left or right side of the screen to keep your balance in the wind. Swipe up to hop over birds.", "icon": "left"},
 			{"title": "Rings & platforms", "text": "Leap through the middle of the hoops without touching the rim. Time your jumps onto moving platforms.", "icon": "restart"},
 			{"title": "Dodge", "text": "Jump over low juggling balls and duck under high pies until the curtain falls.", "icon": "heart"},
+			{"title": "Power-ups", "text": "Grab spring shoes (higher jumps), a safety net (saves one slip), slow-time and a star magnet. Active power-ups show under the score.", "icon": "bolt"},
+			{"title": "Tilt", "text": "Turn on Tilt controls in Settings to balance on the tightrope by tilting the phone.", "icon": "gear"},
 			{"title": "Stars", "text": "Every act hides 3 stars, which decide your rating. Unlock new performers and costumes in Skins.", "icon": "star"},
 		],
 		"controls": "Tap / hold to jump, swipe down to duck, hold sides to balance",
@@ -42,6 +45,14 @@ static func make() -> Dictionary:
 				{"id": "teal", "name": "Teal stripes", "price": 250, "colors": ["#3ad1c8"]},
 				{"id": "rose", "name": "Rose ribbon", "price": 300, "colors": ["#ff8fb3"]},
 			]},
+		],
+		"missions": [
+			{"id": "stars_3", "desc": "Collect 3 stars in one run", "stat": "stars", "goal": 3, "per_run": true, "coins": 40},
+			{"id": "perfect_3", "desc": "3 super bounces in one run", "stat": "perfect", "goal": 3, "per_run": true, "coins": 40},
+			{"id": "power_2", "desc": "Grab 2 power-ups in one run", "stat": "powerups", "goal": 2, "per_run": true, "coins": 40},
+			{"id": "show_3", "desc": "Clear 3 acts in one Grand show", "stat": "acts", "goal": 3, "per_run": true, "coins": 60},
+			{"id": "stars_total_30", "desc": "Collect 30 stars in total", "stat": "stars", "goal": 30, "coins": 80},
+			{"id": "show_5", "desc": "Finish a whole Grand show", "stat": "acts", "goal": 5, "per_run": true, "coins": 120},
 		],
 		"achievements": [
 			{"id": "first_show", "title": "Opening night", "desc": "Finish your first act.", "coins": 10, "stat": "games_played", "goal": 1},

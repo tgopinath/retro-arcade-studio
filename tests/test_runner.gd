@@ -9,7 +9,7 @@ extends Node
 ## Exit code = number of failed checks (0 = all passed).
 
 const SANDBOX := "sandbox"
-const TEST_SAVE := "user://test_save.json"
+var TEST_SAVE := "user://test_save.json"
 
 var passed := 0
 var failed := 0
@@ -26,6 +26,9 @@ func _ready() -> void:
 		print("TIMEOUT: suite hung in section ", _section)
 		get_tree().quit(99))
 	BaseGame.pause_on_focus_loss = false   # windowed runs may lose focus
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--save="):     # parallel runs need separate save files
+			TEST_SAVE = "user://test_save_%s.json" % arg.trim_prefix("--save=")
 	SaveManager.use_path(TEST_SAVE)
 	SaveManager.reset_all()
 	Settings.set_value("vibration", false)
@@ -61,11 +64,31 @@ func _run() -> void:
 	for key in games:
 		if only == "" or only == key:
 			await games[key].call()
+	# Extra suites: tests/extra/<key>_*.gd, each with func run(t) -> void
+	# (t is this runner: t.check, t.section, t.until, t.wait, t.start_game...).
+	# --only=<key> runs the ones whose file name starts with that key.
+	for f in _extra_suites():
+		var key: String = f.get_file().get_basename().get_slice("_", 0)
+		if only == "" or only == key:
+			var suite = load(f).new()
+			await suite.run(self)
 	if _screens and only == "":
 		await _test_aspect_ratios()
 
 
 # --- helpers ---------------------------------------------------------------
+
+func _extra_suites() -> Array:
+	var out: Array = []
+	var d := DirAccess.open("res://tests/extra")
+	if d == null:
+		return out
+	for f in d.get_files():
+		if f.ends_with(".gd"):
+			out.append("res://tests/extra/" + f)
+	out.sort()
+	return out
+
 
 func section(n: String) -> void:
 	_section = n
@@ -979,9 +1002,15 @@ func _test_bricks() -> void:
 	# Hit a 2-hp brick
 	var one: Dictionary = g.bricks.filter(func(x): return x.max == 1 and x.kind == "normal" and x.r == 0)[0]
 	var r: Rect2 = g.brick_rect(one)
-	b.p = Vector2(r.get_center().x, r.end.y + g.BALL_R + 2)
-	b.v = Vector2(0, -500)
-	await until(func(): return not one.alive, 1.0)
+	# The sliding brick in row 2 can pass underneath and catch the ball first,
+	# so re-aim a few times (a timing quirk of the test layout, not a game bug).
+	for attempt in 4:
+		b = g.balls[0]
+		b.p = Vector2(r.get_center().x, r.end.y + g.BALL_R + 2)
+		b.v = Vector2(0, -500)
+		await until(func(): return not one.alive, 1.0)
+		if not one.alive:
+			break
 	check(not one.alive and b.v.y > 0, "ball breaks a brick and bounces off it")
 	var two: Dictionary = g.bricks.filter(func(x): return x.max == 2)[0]
 	g._damage(two, Vector2.ZERO)

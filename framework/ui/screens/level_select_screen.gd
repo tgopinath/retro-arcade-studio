@@ -27,11 +27,11 @@ func _build() -> void:
 
 
 func _cell(level: int) -> Control:
-	var open := Progression.is_unlocked(game.id, level)
+	var open := game.free_levels or Progression.is_unlocked(game.id, level)
 	var b := UIKit.tile(132, game.color if open else Color(0, 0, 0, 0))
 	if open:
 		b.face = Tokens.SURFACE_3.lerp(game.color, 0.35)
-	if open and level == Progression.unlocked(game.id):
+	if open and level == Progression.unlocked(game.id) and Progression.stars(game.id, level) == 0:
 		b.pulse = true     # the next level to play glows
 	b.name = "Level_%d" % level
 	var v := UIKit.vbox(4)

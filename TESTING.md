@@ -25,7 +25,7 @@ The process exit code is the number of failed checks. A 15-minute watchdog stops
 
 ## Latest result
 
-**448 checks passed, 0 failed** (headless, Godot 4.7.2, macOS).
+**762 checks passed, 0 failed** (headless, Godot 4.7.2, macOS, v1.1).
 
 Headless runs use a wide landscape viewport, while windowed runs use the portrait 405×720 phone
 window. Every game is therefore exercised at two very different aspect ratios.
@@ -47,6 +47,25 @@ window. Every game is therefore exercised at two very different aspect ratios.
 | 08 Circus Jump | **An autopilot bot clears the trampoline, tightrope, hoops and dodge acts on the real physics without losing a life**, which proves the generated layouts are fair. Also covers platform landing and riding, pit death, hoop rim collision, level mapping and environments, and Grand Show chaining |
 | 09 Bomb Maze | All 75 levels: exit hidden under a crate and reachable, start corner clear, an off-axis escape for the first bomb, 5 bosses. Also joystick walking and stopping, bomb limit, blast preview stopping at crates and stone, crate break, hidden loot, chain reactions, damage and invulnerability, enemy death, exit unlock, boss HP, Endless carry-over |
 | 10 Gold Escape | All 75 levels: all gold and the door reachable under the player's movement rules, spikes avoidable, traps present, deterministic. Also run, collect, climb, locked door, dig both sides, gem reveal, hole refill, guard chase into a hole, walking over trapped guards, burying a guard, crumble and restore, spikes, unlock, worlds, timer challenge |
+
+### v1.1 suites (`tests/extra/*.gd`)
+
+Extra suites are picked up automatically. `--only=<key>` runs the ones whose file name starts with
+that key, and `--save=<name>` gives parallel runs separate save files.
+
+| Suite | What it verifies |
+|---|---|
+| framework_features | Difficulty default/remembered/score keys, hub selector, daily forced to Normal, per-difficulty score tabs; seasonal event dates, year keys, tiers paid once, badge, game-over line; gamepad + P1/P2 input map, Start pauses, two-player swipe zones |
+| snake_features | Difficulty speeds and rocks, rival snakes (roam, trapped → food, respawn, biting a rival ends the run), boss hearts and defeat, 30 tower floors (deterministic, boss every 5th, unlocks), 2 players (halves, d-pads, P2 keys, winner, draw, unranked) |
+| blocks_features | All 32 puzzles solved within par by their stored solutions on the real rules, fail when pieces run out, stars, unlocks, difficulty |
+| bricks_features | Levels 51–100 valid with bosses, difficulty, share-code round trip and rejection of corrupted/truncated codes, editor painting, slots, test-play as practice |
+| highway_features | Paint and wheels, time trial checkpoints and scoring, police chase, difficulty |
+| balloon_features | 40 courses, finish and stars, missions, magnet, difficulty |
+| maze_features | Endless lava run, magnet, spike traps, combos, difficulty |
+| tank_features | Stages 51–100, 6 weapons and ammo, co-op controls and shared lives, difficulty |
+| circus_features | Practice checkpoints and level stepping, 4 power-ups, missions, tilt path, difficulty |
+| bomb_features | Battle vs CPU bombers (dodging, best of 3), 2 players, Crate rush, Gem dash, controller walking and bombing, difficulty |
+| gold_features | Levels 76–150 reachable, free level select, zoom and camera, guards carry and drop gold, difficulty |
 
 ### Test levels
 
@@ -86,6 +105,7 @@ long-press holds and joystick drags):
 | Theme missing on modals, HUD and toasts (CanvasLayers) | Screenshots | Theme merged into Godot's default theme |
 | Bomb Maze: the first bomb at the start could be unescapable | Device review → new test | Guaranteed off-axis escape pocket |
 | Circus tightrope birds impossible to hop over | Autopilot test | Higher hop, lower bird bob |
+| Brick test: the sliding brick could pass under the target brick and catch the ball first (flaky in long runs) | Full v1.1 run | The check re-aims up to 4 times |
 | Trampoline gaps not matched to bounce distance | Physics review | Trampolines placed at computed landing points |
 | Balloon felt sluggish on release | Test | Releasing cuts upward momentum |
 | Gold Escape "ladder forests" | Screenshots | Reachability fixer limited to the door's route |
@@ -95,7 +115,8 @@ long-press holds and joystick drags):
 
 - Real phone frame rate. The emulator renders with SwiftShader (a CPU-only GPU) and only has 2 GB of RAM, so its numbers are not representative. Run the device probe above on a real low-end phone before release.
 - Real ad and billing SDKs (stub provider only).
-- Mini Tank Battle local two-player (listed as a later feature).
+- v1.1 features on a device: two fingers on the 2P controls at once, real tilt (headless tilt is always 0), physical gamepads, and how new screens look (headless runs take no screenshots).
+- Balance of the new content: Tank stages 51–100, Gold Escape 76–150, Brick Breaker 51–100, Balloon courses and Snake tower floors are checked for solvability only.
 
 ## On-device ad and consent verification (emulator, Gradle debug build, Google test ads)
 

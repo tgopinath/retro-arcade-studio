@@ -12,6 +12,8 @@ const CRUMBLE_DELAY := 0.45
 const CRUMBLE_BACK := 5.0
 const LIVES := 3
 const TIME_ATTACK := 120.0
+const ZOOMS := [1.0, 1.5, 2.0]
+const CARRY_MIN := 5.0          # a guard carries gold at least this long before it may drop it
 
 var data: Dictionary
 var grid: Array
@@ -28,6 +30,12 @@ var invuln := 0.0
 var level_time := 0.0
 var time_left := TIME_ATTACK
 var levels_cleared := 0
+var hole_time := HOLE_TIME          # by difficulty
+var guards_carry := true            # guards pick up gold (off in the hand-made test level)
+var zoom_i := 0
+var _reach0: Dictionary = {}        # cells the player can reach at level start (safe gold drops)
+var _cam: Camera2D
+var _zoom_btn: Button
 var level_n := 1
 var cell := 48.0
 var origin := Vector2.ZERO
@@ -54,6 +62,20 @@ func _game_setup() -> void:
 	_dig_btn.pressed.connect(dig)
 	input.swiped.connect(_on_swipe)
 	input.min_swipe_px = 30.0
+	hole_time = diff(7.5, HOLE_TIME, 4.8)
+	guards_carry = mode != "test"
+	# Zoom: a camera that follows the hunter at 1x / 1.5x / 2x.
+	_cam = Camera2D.new()
+	_cam.anchor_mode = Camera2D.ANCHOR_MODE_DRAG_CENTER
+	add_child(_cam)
+	_zoom_btn = UIKit.button("1x", "Button", "", cycle_zoom, Tokens.BUTTON_H_SM)
+	_zoom_btn.name = "ZoomButton"
+	_zoom_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_zoom_btn.custom_minimum_size = Vector2(120, Tokens.BUTTON_H_SM)
+	hud.controls.add_child(_zoom_btn)
+	hud.add_blocker(_zoom_btn)
+	zoom_i = clampi(SaveManager.as_int(SaveManager.section("gold_escape_prefs").get("zoom", 0)), 0, ZOOMS.size() - 1)
+	_apply_zoom()
 
 
 func _on_swipe(d: Vector2i) -> void:
@@ -62,10 +84,10 @@ func _on_swipe(d: Vector2i) -> void:
 
 
 func _game_reset() -> void:
-	lives = LIVES
+	lives = diff(5, LIVES, 2)
 	deaths = 0
 	levels_cleared = 0
-	time_left = TIME_ATTACK
+	time_left = diff(150.0, TIME_ATTACK, 90.0)
 	level_n = level if mode == "levels" else (1 if mode == "time" else 10 + int(seed_value % 60))
 	_load()
 
@@ -81,12 +103,21 @@ func _load() -> void:
 	level_time = 0.0
 	_world = GL.world(maxi(1, level_n))
 	player = _actor(data.start, RUN_SPEED)
+	_reach0 = GL.reach(grid, data.start).dist
 	guards.clear()
-	for gc in data.guards:
-		var a := _actor(gc, float(data.guard_speed))
+	var homes: Array = data.guards.duplicate()
+	if mode != "test":
+		if difficulty == "easy" and homes.size() > 1:
+			homes.pop_back()
+		elif difficulty == "hard" and not homes.is_empty():
+			homes.append(Vector2i(GL.W - 2, 0))      # an extra guard drops in from the top
+	for gc in homes:
+		var a := _actor(gc, float(data.guard_speed) * (float(diff(0.8, 1.0, 1.15)) if mode != "test" else 1.0))
 		a["stuck"] = 0.0
 		a["home"] = gc
 		a["think"] = 0.0
+		a["carry"] = false
+		a["carry_t"] = 0.0
 		guards.append(a)
 	invuln = 1.5
 	_swipe_dir = Vector2i.ZERO
@@ -99,6 +130,47 @@ func _actor(c: Vector2i, spd: float) -> Dictionary:
 	return {"cell": c, "pos": Vector2(c), "target": c, "speed": spd, "facing": 1}
 
 
+func cycle_zoom() -> void:
+	zoom_i = (zoom_i + 1) % ZOOMS.size()
+	SaveManager.section("gold_escape_prefs")["zoom"] = zoom_i
+	SaveManager.mark_dirty()
+	_apply_zoom()
+
+
+func _apply_zoom() -> void:
+	var z: float = ZOOMS[zoom_i]
+	var lab: Label = _zoom_btn.get_meta("label_row").get_child(0)
+	lab.text = ("%.1fx" % z).replace(".0x", "x")
+	_cam.zoom = Vector2(z, z)
+	_cam.enabled = z > 1.0
+	_cam.position_smoothing_enabled = not Settings.reduced_motion
+	_cam.position_smoothing_speed = 8.0
+	_cam.limit_left = 0
+	_cam.limit_top = 0
+	_cam.limit_right = int(view_size.x)
+	_cam.limit_bottom = int(view_size.y)
+	if _cam.enabled:
+		_cam.make_current()
+		_follow(true)
+	_place_zoom_button()
+
+
+func _place_zoom_button() -> void:
+	var safe := Router.safe_margins()
+	_zoom_btn.size = _zoom_btn.custom_minimum_size
+	_zoom_btn.position = Vector2(view_size.x - _zoom_btn.custom_minimum_size.x - 16.0 - safe.z, 150.0 + safe.y)
+
+
+## Keeps the camera on the hunter (slightly below centre of view, so the
+## on-screen controls at the bottom never cover him).
+func _follow(snap := false) -> void:
+	if not _cam or not _cam.enabled or player.is_empty():
+		return
+	_cam.position = _px(player.pos) + Vector2(0, view_size.y * 0.12 / float(ZOOMS[zoom_i]))
+	if snap:
+		_cam.reset_smoothing()
+
+
 func _layout() -> void:
 	var safe := Router.safe_margins()
 	var top := 150.0 + safe.y
@@ -109,6 +181,8 @@ func _layout() -> void:
 
 func _on_resize() -> void:
 	_layout()
+	if _cam:
+		_apply_zoom()
 
 
 func _game_start() -> void:
@@ -182,9 +256,11 @@ func _on_player_cell(c: Vector2i) -> void:
 		fx.burst(_px(Vector2(c)), Tokens.ACCENT, 14, 220, 300)
 		Audio.play("coin")
 		Achievements.add_stat(game_id, "gold")
-		if gold.is_empty():
+		if door_open():
 			hud.banner("ALL GOLD! TO THE DOOR!", Tokens.SUCCESS, 0.8)
 			Audio.play("levelup")
+		elif gold.is_empty():
+			hud.banner("A GUARD HAS GOLD! TRAP HIM!", Tokens.DANGER, 0.8)
 	if loose_gems.has(c):
 		loose_gems.erase(c)
 		add_score(250, _px(Vector2(c)), Color("#b46cff"))
@@ -197,8 +273,43 @@ func _on_player_cell(c: Vector2i) -> void:
 	if GridKit.at(grid, below) == GL.CRUMBLE and not crumbling.has(below):
 		crumbling[below] = {"t": CRUMBLE_DELAY, "gone": false}
 		Audio.play("tick", 0.6, -6.0)
-	if c == data.exit and gold.is_empty():
+	if c == data.exit and door_open():
 		_level_clear()
+
+
+## Gold still out there: on the ground plus what guards carry.
+func gold_left() -> int:
+	var n := gold.size()
+	for gd in guards:
+		if gd.get("carry", false):
+			n += 1
+	return n
+
+
+func door_open() -> bool:
+	return gold_left() == 0
+
+
+## A guard lets go of its gold at (or near) cell c, on a spot the player can reach.
+func _drop_gold(gd: Dictionary, c: Vector2i) -> void:
+	if not gd.get("carry", false):
+		return
+	var spot := c
+	if not (_reach0.has(spot) and GridKit.at(grid, spot) == GL.EMPTY and not gold.has(spot) and spot != data.exit):
+		spot = Vector2i(-1, -1)
+		var best := INF
+		for k in _reach0:
+			if GridKit.at(grid, k) == GL.EMPTY and GL.supported(grid, k) and not gold.has(k) and k != data.exit:
+				var dd := Vector2(k).distance_to(Vector2(c))
+				if dd < best:
+					best = dd
+					spot = k
+	if spot.x < 0:
+		return
+	gd.carry = false
+	gold[spot] = true
+	fx.burst(_px(Vector2(spot)), Tokens.ACCENT, 10, 160, 300)
+	Audio.play("coin", 0.8)
 
 
 func dig() -> void:
@@ -216,7 +327,7 @@ func dig() -> void:
 		if gd.cell == side:
 			return
 	GridKit.set_tile(grid, d, GL.EMPTY)
-	holes[d] = HOLE_TIME
+	holes[d] = hole_time
 	Achievements.add_stat(game_id, "digs")
 	Audio.play("hit", 1.6, -4.0)
 	fx.burst(_px(Vector2(d)), Color(_world.brick), 12, 180, 400)
@@ -245,6 +356,7 @@ func _game_update(delta: float) -> void:
 	if state != State.PLAYING:
 		return
 	_step_guards(delta)
+	_follow()
 	_update_info()
 	queue_redraw()
 
@@ -261,6 +373,7 @@ func _step_world(delta: float) -> void:
 				return
 			for gd in guards:
 				if gd.cell == h:
+					_drop_gold(gd, h + Vector2i.UP)
 					add_score(150, _px(Vector2(h)), Tokens.SECONDARY)
 					Achievements.add_stat(game_id, "trapped")
 					_respawn_guard(gd)
@@ -300,11 +413,22 @@ func _step_guards(delta: float) -> void:
 			else:
 				gd.target = _guard_step(gd, pc, opts)
 		var fall: bool = gd.target.y > gd.cell.y and not GL.supported(grid, gd.cell)
+		if gd.get("carry", false):
+			gd.carry_t += delta
 		if _advance(gd, delta, fall):
 			if holes.has(gd.cell) and gd.stuck <= 0.0:
 				gd.stuck = STUCK_TIME
 				Audio.play("bounce", 0.6)
 				add_score(50)
+				_drop_gold(gd, gd.cell + Vector2i.UP)    # trapped guards let go of their gold
+			elif guards_carry and gold.has(gd.cell) and not gd.carry:
+				gold.erase(gd.cell)
+				gd.carry = true
+				gd.carry_t = 0.0
+				Audio.play("tick", 1.3, -6.0)
+			elif gd.carry and gd.carry_t > CARRY_MIN and GL.supported(grid, gd.cell) and GridKit.at(grid, gd.cell) == GL.EMPTY \
+					and _reach0.has(gd.cell) and not gold.has(gd.cell) and gd.cell != data.exit and rng.randf() < 0.08:
+				_drop_gold(gd, gd.cell)              # ...and sometimes drop it on their own
 		if gd.pos.distance_to(player.pos) < 0.6 and invuln <= 0.0 and gd.stuck <= 0.0:
 			_die("Caught!")
 			return
@@ -328,6 +452,7 @@ func _guard_step(gd: Dictionary, pc: Vector2i, opts: Array[Vector2i]) -> Vector2
 
 
 func _respawn_guard(gd: Dictionary) -> void:
+	_drop_gold(gd, gd.cell + Vector2i.UP)
 	var top := Vector2i(rng.randi_range(1, GL.W - 2), 0)
 	gd.cell = top
 	gd.pos = Vector2(top)
@@ -363,8 +488,9 @@ func _level_clear() -> void:
 	elif mode == "time":
 		levels_cleared += 1
 		level_n += 1
-		time_left += 30.0
-		hud.banner("ESCAPED! +30s", Tokens.SUCCESS, 0.7)
+		var add: float = diff(35.0, 30.0, 25.0)
+		time_left += add
+		hud.banner("ESCAPED! +%ds" % int(add), Tokens.SUCCESS, 0.7)
 		_load()
 	else:
 		end_game({"title": "Escaped!", "won": true})
@@ -374,11 +500,11 @@ func _update_info() -> void:
 	if mode == "time":
 		hud.set_timer(time_left)
 	else:
-		hud.set_info("%d" % gold.size(), "coin")
+		hud.set_info("%d" % gold_left(), "coin")
 
 
 func _result_lines() -> Array:
-	return [["Level", level_n], ["Gold left", gold.size()]]
+	return [["Level", level_n], ["Gold left", gold_left()]]
 
 
 # --- rendering -----------------------------------------------------------------
@@ -430,12 +556,12 @@ func _draw() -> void:
 					var bx := r.position.x + cell * (0.1 + k * 0.3)
 					draw_colored_polygon(PackedVector2Array([Vector2(bx, r.end.y), Vector2(bx + cell * 0.15, r.end.y - cell * 0.5), Vector2(bx + cell * 0.3, r.end.y)]), Color("#e9ecff"))
 			if holes.has(c):
-				var k2: float = holes[c] / HOLE_TIME
+				var k2: float = holes[c] / hole_time
 				draw_rect(r, Color(0, 0, 0, 0.45))
 				draw_rect(Rect2(r.position + Vector2(0, cell * k2), Vector2(cell, cell * (1.0 - k2))), Color(w.brick, 0.35))   # refilling
 	# Door
 	var dp := _px(Vector2(data.exit))
-	var open := gold.is_empty()
+	var open := door_open()
 	var door := Rect2(dp - Vector2(cell * 0.36, cell * 0.5), Vector2(cell * 0.72, cell))
 	draw_rect(door, Color(w.accent) if open else Color("#5a5f72"))
 	draw_rect(door.grow(-5), Color(w.sky).darkened(0.4) if open else Color("#3a3f52"))
@@ -482,6 +608,12 @@ func _draw_guard(gd: Dictionary) -> void:
 	var col := Color("#8a93b8") if gd.stuck <= 0.0 else Color("#5a5f72")
 	draw_rect(Rect2(p + Vector2(-r, -r), Vector2(r * 2, r * 2)), col)
 	draw_rect(Rect2(p + Vector2(-r, -r), Vector2(r * 2, r * 0.4)), col.lightened(0.2))
+	if gd.get("carry", false):
+		# A sack of gold on the guard's back.
+		var sp := p + Vector2(-float(gd.facing) * r * 0.9, -r * 0.2)
+		draw_circle(sp, r * 0.5, Color("#c98f4a"))
+		draw_circle(sp + Vector2(0, -r * 0.35), r * 0.28, Color("#ffc93c"))
+		draw_circle(sp + Vector2(-2, -r * 0.42), r * 0.09, Color(1, 1, 1, 0.7))
 	var f: float = gd.facing
 	for s in [-1.0, 1.0]:
 		draw_circle(p + Vector2(s * r * 0.4 + f * 3, -r * 0.15), r * 0.18, Color("#ff5a5a") if gd.stuck <= 0.0 else Color("#7fe7ff"))

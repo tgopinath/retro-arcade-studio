@@ -5,6 +5,8 @@ var game: GameDescriptor
 var _mode := ""
 var _list: VBoxContainer
 var _tabs: HBoxContainer
+var _diff := "normal"
+var _diff_tabs: HBoxContainer
 
 
 func _init() -> void:
@@ -22,12 +24,24 @@ func _build() -> void:
 	var modes := game.modes.duplicate()
 	if game.level_count > 0 and not modes.any(func(m): return m.id == "levels"):
 		modes.append({"id": "levels", "title": "Levels"})
+	modes = modes.filter(func(m): return int(m.get("players", 1)) < 2 and not m.get("practice", false))
 	for m in modes:
 		var b := UIKit.button(str(m.title), "Button", "", _select.bind(m.id), Tokens.BUTTON_H_SM)
 		b.name = "Tab_" + m.id
 		b.set_meta("mode", m.id)
 		_tabs.add_child(b)
 	body.add_child(_tabs)
+	_diff_tabs = UIKit.hbox(10)
+	if game.difficulty_modes:
+		for d in Difficulty.IDS:
+			var b := UIKit.button(Difficulty.label(d), "Button", Difficulty.ICONS[d], func():
+				_diff = d
+				_select(_mode), Tokens.BUTTON_H_SM)
+			b.name = "DiffTab_" + d
+			b.set_meta("difficulty", d)
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_diff_tabs.add_child(b)
+		body.add_child(_diff_tabs)
 	_list = UIKit.vbox(10)
 	body.add_child(_list)
 	_select(modes[0].id if not modes.is_empty() else "classic")
@@ -39,9 +53,12 @@ func _select(mode_id: String) -> void:
 		var on: bool = b.get_meta("mode") == mode_id
 		b.theme_type_variation = "SecondaryButton" if on else "Button"
 		(b as ArcadeButton).face = game.color if on else Tokens.SURFACE_3
+	for b in _diff_tabs.get_children():
+		(b as ArcadeButton).face = game.color if b.get_meta("difficulty") == _diff else Tokens.SURFACE_3
 	for c in _list.get_children():
 		c.queue_free()
-	var rows := Scores.top(game.id, mode_id)
+	var key := mode_id if mode_id == "daily" else Difficulty.score_key(mode_id, _diff)
+	var rows := Scores.top(game.id, key)
 	if rows.is_empty():
 		var empty := UIKit.card()
 		var v := UIKit.vbox(10)

@@ -16,6 +16,8 @@ const POWERS := ["wide", "multi", "laser", "slow", "life"]
 const POWER_COLORS := {"wide": "#3ad1c8", "multi": "#b46cff", "laser": "#ff5a7a", "slow": "#7fe7ff", "life": "#5ee38a"}
 const POWER_LETTER := {"wide": "W", "multi": "M", "laser": "L", "slow": "S", "life": "+"}
 const HP_COLORS := ["#ffffff", "#3ad1c8", "#ffc93c", "#ff5a7a"]
+const Codes := preload("res://games/brick_breaker/brick_codes.gd")
+const EDITOR := preload("res://games/brick_breaker/brick_editor.gd")
 
 var field := Rect2()
 var brick_w := 60.0
@@ -42,11 +44,43 @@ var _paddle_cols: Array = []
 var _ball_col := Color.WHITE
 var _rows_y0 := 0.0
 var _sb_boss := StyleBoxFlat.new()
+var start_lives := 3
+var drop_chance := DROP_CHANCE
+var editing := false          # mode "editor": this node only hosts the level editor
+var _editor: Control
+
+
+# --- level editor host -------------------------------------------------------
+
+## The hub's "Level editor" mode starts this scene with mode "editor"; it then
+## shows the editor screen instead of a run.
+func _ready() -> void:
+	if str(Router.params.get("mode", "")) == "editor":
+		editing = true
+		game_id = str(Router.params.get("game_id", "brick_breaker"))
+		game = Games.get_game(game_id)
+		mode = "editor"
+		var layer := CanvasLayer.new()
+		add_child(layer)
+		_editor = EDITOR.new()
+		layer.add_child(_editor)
+		return
+	super._ready()
+
+
+func handle_back() -> bool:
+	if editing:
+		return _editor.handle_back()
+	return super.handle_back()
 
 
 # --- setup -------------------------------------------------------------------
 
 func _game_setup() -> void:
+	if mode == "custom":
+		record_score = false     # custom walls are practice: no scores, stars or unlocks
+	start_lives = diff(5, 3, 2)
+	drop_chance = diff(0.18, DROP_CHANCE, 0.09)
 	_paddle_cols = equipped("paddle").get("colors", ["#3ad1c8", "#f4f6ff"])
 	_ball_col = Color(equipped("ball").get("colors", ["#ffffff"])[0])
 	input.dragged.connect(func(p, _rel): target_x = p.x)
@@ -71,7 +105,7 @@ func _paddle_y() -> float:
 
 
 func _game_reset() -> void:
-	lives = 3
+	lives = start_lives
 	lives_lost = 0
 	stage = level if mode == "levels" else 1
 	broken = 0
@@ -87,7 +121,7 @@ func _load_stage() -> void:
 	boss = {}
 	for k in timers:
 		timers[k] = 0.0
-	paddle_w = PADDLE_W
+	paddle_w = _base_paddle_w()
 	var data: Array
 	if mode == "daily":
 		data = BrickLevels._generate(11 + int(seed_value % 39))
@@ -95,6 +129,10 @@ func _load_stage() -> void:
 		data = BrickLevels.rows(((stage - 1) % BrickLevels.COUNT) + 1)
 	elif mode == "test":
 		data = BrickLevels.test_level()
+	elif mode == "custom":
+		data = Codes.decode(str(Router.params.get("code", "")))
+		if not Codes.playable(data):
+			data = BrickLevels.rows(1)
 	else:
 		data = BrickLevels.rows(stage)
 	for r in data.size():
@@ -103,7 +141,7 @@ func _load_stage() -> void:
 			line = line.substr(1)
 			row_motion[r] = {"amp": brick_w * 0.9, "speed": 1.2 + rng.randf() * 0.6, "phase": rng.randf() * TAU}
 		if line.begins_with("B"):
-			var hp := 25 + stage * 3
+			var hp := 25 + mini(stage, 50) * 3 + maxi(0, stage - 50)
 			boss = {"p": Vector2(field.get_center().x, _rows_y0 + 50), "hp": hp, "max": hp, "dir": 1.0, "cd": 2.0, "w": 220.0, "h": 90.0}
 			continue
 		for c in mini(COLS, line.length()):
@@ -161,11 +199,24 @@ func _launch() -> void:
 		return
 	stuck = false
 	var a := deg_to_rad(rng.randf_range(-25, 25))
-	balls[0].v = Vector2(sin(a), -cos(a)) * BASE_SPEED
+	balls[0].v = Vector2(sin(a), -cos(a)) * BASE_SPEED * _speed_mult()
 	Audio.play("whoosh")
 
 
 # --- simulation --------------------------------------------------------------
+
+## Difficulty: ball speed and paddle width (Normal = the original tuning).
+func _speed_mult() -> float:
+	return diff(0.85, 1.0, 1.15)
+
+
+func _max_speed() -> float:
+	return MAX_SPEED * _speed_mult()
+
+
+func _base_paddle_w() -> float:
+	return diff(170.0, PADDLE_W, 116.0)
+
 
 func _speed_scale() -> float:
 	return 0.72 if timers.slow > 0.0 else 1.0
@@ -175,7 +226,7 @@ func _game_update(delta: float) -> void:
 	_t += delta
 	for k in timers:
 		timers[k] = maxf(0.0, timers[k] - delta)
-	paddle_w = PADDLE_W * (1.6 if timers.wide > 0.0 else 1.0)
+	paddle_w = _base_paddle_w() * (1.6 if timers.wide > 0.0 else 1.0)
 	# Paddle: follow touch, or tilt when enabled.
 	var tilt := SwipeInput.tilt()
 	if tilt != 0.0:
@@ -260,7 +311,7 @@ func _collide_paddle(b: Dictionary) -> void:
 		return
 	var off := clampf((b.p.x - paddle_x) / (paddle_w * 0.5), -1.0, 1.0)
 	var ang := deg_to_rad(off * 62.0)
-	var sp := minf(b.v.length() * 1.01, MAX_SPEED)
+	var sp := minf(b.v.length() * 1.01, _max_speed())
 	b.v = Vector2(sin(ang), -cos(ang)) * sp
 	b.p.y = pr.position.y - BALL_R - 0.5
 	Audio.play("bounce")
@@ -298,7 +349,7 @@ func _collide_bricks(b: Dictionary) -> bool:
 			continue
 		if _hit_circle_rect(b, r):
 			_damage(br, r.get_center())
-			b.v = b.v.normalized() * minf(b.v.length() + 4.0, MAX_SPEED)
+			b.v = b.v.normalized() * minf(b.v.length() + 4.0, _max_speed())
 			return true
 	return false
 
@@ -327,7 +378,7 @@ func _break(br: Dictionary, at: Vector2) -> void:
 	fx.burst(at, col, 18, 300, 500)
 	add_score(10 * int(br.max), at, col.lightened(0.3))
 	Audio.play_varied("pop")
-	if rng.randf() < DROP_CHANCE:
+	if rng.randf() < drop_chance:
 		drops.append({"p": at, "kind": POWERS[rng.randi() % POWERS.size()]})
 	if br.kind == "explode":
 		Audio.play("explode")
@@ -399,7 +450,7 @@ func _step_lasers(delta: float) -> void:
 
 
 func _step_boss(delta: float) -> void:
-	boss.p.x += boss.dir * (120.0 + stage * 4.0) * delta
+	boss.p.x += boss.dir * (120.0 + mini(stage, 60) * 4.0) * delta
 	if boss.p.x < field.position.x + boss.w * 0.5 or boss.p.x > field.end.x - boss.w * 0.5:
 		boss.dir *= -1.0
 		boss.p.x = clampf(boss.p.x, field.position.x + boss.w * 0.5, field.end.x - boss.w * 0.5)
@@ -410,7 +461,7 @@ func _step_boss(delta: float) -> void:
 		Audio.play("tick", 0.6, -4.0)
 	var pr := paddle_rect()
 	for i in range(orbs.size() - 1, -1, -1):
-		orbs[i].y += (300.0 + stage * 3.0) * delta
+		orbs[i].y += (300.0 + mini(stage, 60) * 3.0) * delta
 		if pr.grow(8).has_point(orbs[i]):
 			stun = 1.0
 			Audio.play("hit")
@@ -454,7 +505,9 @@ func _stage_clear() -> void:
 	add_score(bonus)
 	Achievements.set_stat_max(game_id, "top_stage", stage)
 	var stars := 3 if lives_lost == 0 else (2 if lives_lost == 1 else 1)
-	if mode == "levels":
+	if mode == "custom":
+		end_game({"title": "Your wall is cleared!", "won": true, "stars": stars})
+	elif mode == "levels":
 		complete_level(stars, {"lines": [["Bricks", broken], ["Lives lost", lives_lost]]})
 	elif mode == "endless":
 		stage += 1
@@ -481,10 +534,12 @@ func _lose_life() -> void:
 
 
 func _update_info() -> void:
-	hud.set_lives(lives, 3)
+	hud.set_lives(lives, maxi(3, start_lives))
 
 
 func _result_lines() -> Array:
+	if mode == "custom":
+		return [["Custom wall", "Slot %d" % int(Router.params.get("slot", 1))], ["Bricks broken", broken]]
 	return [["Stage", stage], ["Bricks broken", broken]]
 
 
@@ -499,6 +554,8 @@ func _brick_color(br: Dictionary) -> Color:
 
 
 func _draw() -> void:
+	if editing:
+		return
 	draw_rect(Rect2(Vector2.ZERO, view_size), Tokens.BG_BOTTOM)
 	draw_rect(field, Color("#10162e"))
 	for i in 6:

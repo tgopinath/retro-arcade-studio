@@ -23,6 +23,12 @@ var seed_value := 0
 var rng := RandomNumberGenerator.new()
 var state := State.INTRO
 var score := 0
+## "easy" | "normal" | "hard" (see Difficulty). Daily and two-player runs are always "normal".
+var difficulty := "normal"
+## True in local two-player modes (descriptor mode entry with "players": 2).
+var two_player := false
+## Two-player matches and practice runs don't go into the high-score tables.
+var record_score := true
 var bonus_coins := 0          # extra coins collected in-game (on top of score conversion)
 var run_time := 0.0
 var hud: GameHUD
@@ -61,6 +67,13 @@ func _ready() -> void:
 	assert(game != null, "BaseGame: unknown game id '%s'" % game_id)
 	mode = str(Router.params.get("mode", game.modes[0].id if not game.modes.is_empty() else "classic"))
 	level = int(Router.params.get("level", 0))
+	two_player = int(game.mode(mode).get("players", 1)) >= 2
+	if game.difficulty_modes and mode != "daily" and not two_player:
+		difficulty = str(Router.params.get("difficulty", Difficulty.get_for(game_id)))
+		if not difficulty in Difficulty.IDS:
+			difficulty = "normal"
+	if two_player or bool(game.mode(mode).get("practice", false)):
+		record_score = false
 	if mode == "levels" and level <= 0 and game.level_count > 0:
 		level = Progression.unlocked(game_id)   # "Continue" = highest unlocked level
 	seed_value = int(Router.params.get("seed", randi()))
@@ -145,9 +158,15 @@ func is_playing() -> bool:
 	return state == State.PLAYING
 
 
-## Score bucket used for high scores (levels share one table).
+## Score bucket used for high scores (levels share one table). Normal keeps
+## the plain mode name so older saves stay valid; Easy/Hard get "mode@easy".
 func mode_key() -> String:
-	return mode
+	return Difficulty.score_key(mode, difficulty)
+
+
+## Picks a tuning value by difficulty: diff(easy, normal, hard).
+func diff(easy, normal, hard):
+	return Difficulty.pick(difficulty, easy, normal, hard)
 
 
 # --- Scoring ---------------------------------------------------------------
@@ -176,17 +195,29 @@ func end_game(extra: Dictionary = {}) -> void:
 	_set_state(State.OVER)
 	Monetization.gameplay_active = false
 	Engine.time_scale = 1.0
-	var coins := score / maxi(1, game.coins_per_points) + bonus_coins
+	var coins := int(round((score / maxi(1, game.coins_per_points)) * float(Difficulty.COIN_MULT.get(difficulty, 1.0)))) + bonus_coins
 	Economy.add_coins(coins, "run:" + game_id)
-	var sub := Scores.submit(game_id, mode_key(), score)
+	var sub := {"is_best": false, "previous_best": Scores.best(game_id, mode_key())}
+	if record_score:
+		sub = Scores.submit(game_id, mode_key(), score)
+		Achievements.add_stat(game_id, "total_score", score)
+		Achievements.set_stat_max(game_id, "best_score", score)
 	Achievements.add_stat(game_id, "games_played")
-	Achievements.add_stat(game_id, "total_score", score)
-	Achievements.set_stat_max(game_id, "best_score", score)
 	var result := {
 		"title": extra.get("title", "Game over"),
 		"score": score, "best": max(score, sub.previous_best), "is_best": sub.is_best,
 		"coins": coins, "lines": _result_lines() + extra.get("lines", []),
 	}
+	if difficulty != "normal":
+		result.lines.push_front(["Difficulty", Difficulty.label(difficulty)])
+	if record_score or two_player:
+		var ev := Seasons.report(game_id, score)
+		if not ev.is_empty():
+			result.lines.append([str(ev.event.title) + " points", "+%d" % int(ev.added)])
+			for c in ev.paid:
+				result.lines.append(["Event reward", "+%d" % int(c)])
+				coins += int(c)
+			result["coins"] = coins
 	for k in ["won", "stars", "next_level"]:
 		if extra.has(k):
 			result[k] = extra[k]
@@ -277,6 +308,14 @@ func _leave(then: Callable) -> void:
 		Monetization.maybe_show_interstitial("after_run:" + game_id, then)
 	else:
 		then.call()
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	# P on a keyboard, Start on a gamepad.
+	if e.is_action_pressed("game_pause") and not e.is_echo():
+		if state == State.PLAYING or state == State.COUNTDOWN:
+			get_viewport().set_input_as_handled()
+			pause_game()
 
 
 func handle_back() -> bool:

@@ -17,12 +17,16 @@ static func make() -> Dictionary:
 		"modes": [
 			{"id": "endless", "title": "Endless", "icon": "play", "desc": "City, desert, coast and forest, then day turns to night."},
 			{"id": "night", "title": "Night drive", "icon": "star", "desc": "Always night, with headlights only. Points x1.5."},
+			{"id": "trial", "title": "Time trial", "icon": "bolt", "desc": "Race 3,000 m against the clock. Checkpoints add time; crashes cost time. Finish to bank a time bonus."},
+			{"id": "police", "title": "Police chase", "icon": "heart", "desc": "A patrol car is on your tail. Near misses and boosting shake it off. Points x1.2."},
 			{"id": "daily", "title": "Daily"},
 		],
 		"instructions": [
 			{"title": "Change lanes", "text": "Swipe left or right to switch lanes. Tilt steering can be turned on in Settings.", "icon": "left"},
 			{"title": "Boost", "text": "Press and hold the screen to accelerate. Distance points double while boosting.", "icon": "bolt"},
 			{"title": "Near misses", "text": "Pass right next to a car without touching it for a +50 bonus.", "icon": "star"},
+			{"title": "Time trial", "text": "Reach the 3,000 m flag before the clock runs out. Each checkpoint gate adds time and a crash costs 5 s. Your score is the distance plus a finish bonus of 2,000 + 50 per second left.", "icon": "bolt"},
+			{"title": "Police chase", "text": "The patrol car closes in all the time. Boost and skim past traffic for near misses to pull away. If it catches you, you're busted.", "icon": "heart"},
 			{"title": "Coins & upgrades", "text": "Collect coins on the road. Spend them on new vehicles and on Handling, Magnet, Armor and Coin value upgrades.", "icon": "coin"},
 		],
 		"controls": "Swipe, hold to boost, optional tilt",
@@ -33,6 +37,22 @@ static func make() -> Dictionary:
 				{"id": "dune", "name": "Dune buggy", "price": 500, "shape": "buggy", "colors": ["#ff8f4a", "#5ee38a"]},
 				{"id": "hauler", "name": "Hauler van", "price": 700, "shape": "van", "colors": ["#6c8cff", "#f4f6ff"]},
 				{"id": "nova", "name": "Nova super", "price": 1200, "shape": "super", "colors": ["#b46cff", "#3dfff0"]},
+			]},
+			{"slot": "paint", "title": "Paint", "items": [
+				{"id": "paint_factory", "name": "Factory", "price": 0, "factory": true, "colors": ["#9aa4c7", "#f4f6ff"]},
+				{"id": "paint_cherry", "name": "Cherry", "price": 120, "colors": ["#ff3d5a", "#ffe0e6"]},
+				{"id": "paint_mint", "name": "Mint", "price": 120, "colors": ["#3dd68c", "#1b3a2a"]},
+				{"id": "paint_midnight", "name": "Midnight", "price": 200, "colors": ["#2a2f6b", "#7fe7ff"]},
+				{"id": "paint_sunburst", "name": "Sunburst", "price": 250, "colors": ["#ffb13d", "#ff5a3d"]},
+				{"id": "paint_chrome", "name": "Chrome", "price": 400, "colors": ["#c9d1e6", "#5a6380"]},
+				{"id": "paint_flame", "name": "Flames", "price": 500, "pattern": "flames", "colors": ["#1b1b2b", "#ff8f3d"]},
+			]},
+			{"slot": "wheels", "title": "Wheels", "items": [
+				{"id": "wheel_std", "name": "Standard", "price": 0, "style": "std", "colors": ["#1b1b2b", "#5a6380"]},
+				{"id": "wheel_chrome", "name": "Chrome rims", "price": 150, "style": "rim", "colors": ["#1b1b2b", "#d9e1ff"]},
+				{"id": "wheel_gold", "name": "Gold rims", "price": 300, "style": "rim", "colors": ["#1b1b2b", "#ffc93c"]},
+				{"id": "wheel_white", "name": "Whitewalls", "price": 250, "style": "white", "colors": ["#1b1b2b", "#f4f6ff"]},
+				{"id": "wheel_neon", "name": "Neon glow", "price": 450, "style": "neon", "colors": ["#1b1b2b", "#3dfff0"]},
 			]},
 		],
 		"upgrades": [
@@ -49,6 +69,8 @@ static func make() -> Dictionary:
 			{"id": "night_1k", "desc": "Drive 1,000 m at night in one run", "stat": "night_distance", "goal": 1000, "per_run": true, "coins": 50},
 			{"id": "near_50", "desc": "50 near misses in total", "stat": "near_total", "goal": 50, "coins": 80},
 			{"id": "drive_5k", "desc": "Drive 5,000 m in one run", "stat": "distance", "goal": 5000, "per_run": true, "coins": 120},
+			{"id": "trial_finish", "desc": "Finish a time trial", "stat": "trial_finish", "goal": 1, "per_run": true, "coins": 60},
+			{"id": "police_1500", "desc": "Stay free for 1,500 m in a police chase", "stat": "police_distance", "goal": 1500, "per_run": true, "coins": 60},
 		],
 		"achievements": [
 			{"id": "first_drive", "title": "License earned", "desc": "Finish your first drive.", "coins": 10, "stat": "games_played", "goal": 1},

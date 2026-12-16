@@ -12,11 +12,28 @@ const POWER_LIFE := 12.0
 const POWERS := ["shield", "star", "bomb", "freeze", "shovel", "life"]
 const POWER_COLORS := {"shield": "#7fe7ff", "star": "#ffc93c", "bomb": "#ff5a7a", "freeze": "#bfefff", "shovel": "#c9965a", "life": "#5ee38a"}
 const POWER_ICON := {"shield": "heart", "star": "star", "bomb": "bolt", "freeze": "pause", "shovel": "grid", "life": "plus"}
+## Weapon arsenal. "cannon" is the default (endless ammo); the rest come from
+## weapon crates dropped by flashing tanks and run out.
+const WEAPONS := {
+	"cannon": {"name": "Cannon", "ammo": 0, "color": "#ffc93c", "icon": "bolt"},
+	"spread": {"name": "Spread", "ammo": 24, "color": "#5ee38a", "icon": "grid"},
+	"rapid": {"name": "Rapid", "ammo": 45, "color": "#7fe7ff", "icon": "right"},
+	"rocket": {"name": "Rockets", "ammo": 8, "color": "#ff8f4a", "icon": "bomb"},
+	"bounce": {"name": "Ricochet", "ammo": 24, "color": "#b46cff", "icon": "restart"},
+	"mine": {"name": "Mines", "ammo": 5, "color": "#ff5a7a", "icon": "medal"},
+}
+const WEAPON_DROPS := ["spread", "rapid", "rocket", "bounce", "mine"]
+const MINE_LIFE := 30.0
+const P2_COLORS := ["#ff9f5a", "#8a4a1f"]
 
 var grid: Array
 var stage_data: Dictionary
 var stage := 1
 var player: Dictionary = {}
+var player2: Dictionary = {}            # co-op only
+var mines: Array[Dictionary] = []       # {pos, life}
+var base_hp := 1                        # core armour (Easy: 3 hits)
+var drops := 0
 var enemies: Array[Dictionary] = []
 var shells: Array[Dictionary] = []
 var pickups: Array[Dictionary] = []
@@ -34,6 +51,8 @@ var origin := Vector2.ZERO
 var wave := 1
 var _stick: TouchControls.Joystick
 var _fire: TouchControls.ActionButton
+var _stick2: TouchControls.Joystick
+var _fire2: TouchControls.ActionButton
 var _colors: Array = []
 var _t := 0.0
 var _armor := 0
@@ -51,13 +70,31 @@ func _game_setup() -> void:
 	_engine = Economy.upgrade_level(game_id, "engine")
 	_power_lv = Economy.upgrade_level(game_id, "power")
 	_stick = TouchControls.Joystick.new()
-	_stick.custom_minimum_size = Vector2(290, 290)
-	hud.place_control(_stick, "left", Vector2(20, 20))
 	_fire = TouchControls.ActionButton.new()
 	_fire.icon = "bolt"
 	_fire.color = Tokens.PRIMARY
-	_fire.custom_minimum_size = Vector2(190, 190)
-	hud.place_control(_fire, "right", Vector2(40, 60))
+	if two_player:
+		# One joystick + fire button per player, each on their own half.
+		_stick.custom_minimum_size = Vector2(220, 220)
+		_stick.color = Color(_colors[0])
+		hud.place_control(_stick, "left", Vector2(8, 70))
+		_fire.custom_minimum_size = Vector2(124, 124)
+		_fire.color = Color(_colors[0])
+		hud.place_control(_fire, "left", Vector2(232, 40))
+		_stick2 = TouchControls.Joystick.new()
+		_stick2.custom_minimum_size = Vector2(220, 220)
+		_stick2.color = Color(P2_COLORS[0])
+		hud.place_control(_stick2, "right", Vector2(8, 70))
+		_fire2 = TouchControls.ActionButton.new()
+		_fire2.icon = "bolt"
+		_fire2.color = Color(P2_COLORS[0])
+		_fire2.custom_minimum_size = Vector2(124, 124)
+		hud.place_control(_fire2, "right", Vector2(232, 40))
+	else:
+		_stick.custom_minimum_size = Vector2(290, 290)
+		hud.place_control(_stick, "left", Vector2(20, 20))
+		_fire.custom_minimum_size = Vector2(190, 190)
+		hud.place_control(_fire, "right", Vector2(40, 60))
 	_layout()
 
 
@@ -75,11 +112,13 @@ func _on_resize() -> void:
 
 
 func _game_reset() -> void:
-	lives = 3
+	lives = 5 if two_player else diff(5, 3, 2)
 	deaths = 0
 	kills = 0
 	wave = 0 if mode == "survival" else 1   # survival's first wave is announced by the spawner
 	stage = level if mode == "levels" else (1 + int(seed_value % 49) if mode == "daily" else 1)
+	player = {}
+	player2 = {}
 	_load_stage()
 
 
@@ -89,6 +128,12 @@ func _load_stage() -> void:
 	roster = stage_data.roster.duplicate()
 	if mode == "survival":
 		roster.clear()
+	elif mode != "test" and difficulty != "normal":
+		roster = _tune_roster(roster)
+	if difficulty == "hard" and mode != "test":
+		stage_data = stage_data.duplicate()
+		stage_data.max_alive = int(stage_data.max_alive) + 1
+		stage_data.iq = minf(0.95, float(stage_data.iq) + 0.1)
 	enemies.clear()
 	shells.clear()
 	pickups.clear()
@@ -97,22 +142,70 @@ func _load_stage() -> void:
 	freeze_t = 0.0
 	shovel_t = 0.0
 	base_alive = true
+	base_hp = diff(3, 1, 1)
+	mines.clear()
+	if two_player:
+		GridKit.set_tile(grid, TankLevels.PLAYER2_SPAWN, TankLevels.EMPTY)
+		GridKit.set_tile(grid, TankLevels.PLAYER2_SPAWN + Vector2i(0, -1), TankLevels.EMPTY)
 	_spawn_player(true)
+	if two_player:
+		_spawn_player(true, 1)
 	queue_redraw()
 	_update_info()
 
 
-func _spawn_player(fresh: bool) -> void:
+## Easy drops every fourth tank; Hard adds a quarter more (bosses stay).
+func _tune_roster(r: Array[String]) -> Array[String]:
+	var out: Array[String] = []
+	for i in r.size():
+		if difficulty == "easy" and i % 4 == 3 and r[i] != "boss":
+			continue
+		out.append(r[i])
+	if difficulty == "hard":
+		for i in maxi(1, r.size() / 4):
+			out.insert(0, r[i % r.size()] if r[i % r.size()] != "boss" else "trooper")
+	return out
+
+
+func _spawn_player(fresh: bool, idx := 0) -> void:
 	var hp := 1 + _armor
 	var power := 2 if _power_lv > 0 else 1
-	if not fresh and not player.is_empty():
-		power = maxi(power, 1)
-	player = {"pos": Vector2(TankLevels.PLAYER_SPAWN), "dir": Vector2i.UP, "hp": hp, "speed": PLAYER_SPEED + _engine * 0.5,
-		"reload": 0.0, "shield": 3.0, "power": power, "is_player": true, "kind": "player", "tread": 0.0}
+	var old: Dictionary = player if idx == 0 else player2
+	# A tank keeps its weapon over stages, but loses it when destroyed.
+	var weapon := "cannon"
+	var ammo := 0
+	if fresh and not old.is_empty() and old.hp > 0:
+		weapon = old.get("weapon", "cannon")
+		ammo = int(old.get("ammo", 0))
+	var p := {"pos": Vector2(TankLevels.PLAYER_SPAWN if idx == 0 else TankLevels.PLAYER2_SPAWN), "dir": Vector2i.UP, "hp": hp,
+		"speed": PLAYER_SPEED + _engine * 0.5, "reload": 0.0, "shield": 3.0, "power": power, "is_player": true,
+		"kind": "player", "tread": 0.0, "idx": idx, "weapon": weapon, "ammo": ammo}
+	if idx == 0:
+		player = p
+	else:
+		player2 = p
+
+
+## Living player tanks (one, or two in co-op).
+func _players() -> Array:
+	var out: Array = []
+	for p in [player, player2]:
+		if not p.is_empty() and p.hp > 0:
+			out.append(p)
+	return out
+
+
+## The player tank an enemy cares about most (nearest).
+func _target_for(e: Dictionary) -> Dictionary:
+	var best: Dictionary = {}
+	for p in _players():
+		if best.is_empty() or e.pos.distance_to(p.pos) < e.pos.distance_to(best.pos):
+			best = p
+	return best
 
 
 func _game_start() -> void:
-	if mode == "levels" or mode == "daily":
+	if mode == "levels" or mode == "daily" or mode == "coop":
 		hud.banner(("BOSS STAGE %d" % stage) if stage_data.boss else ("STAGE %d" % stage), Tokens.ACCENT)
 
 
@@ -132,8 +225,9 @@ func _rect_blocked(p: Vector2, half: float, self_tank: Dictionary) -> bool:
 	for o in enemies:
 		if not is_same(o, self_tank) and _overlap(o.pos, p, half):
 			return true
-	if not player.is_empty() and player.hp > 0 and not is_same(player, self_tank) and _overlap(player.pos, p, half):
-		return true
+	for pl in _players():
+		if not is_same(pl, self_tank) and _overlap(pl.pos, p, half):
+			return true
 	return false
 
 
@@ -143,8 +237,7 @@ func _overlap(a: Vector2, b: Vector2, half: float) -> bool:
 
 func _all_tanks() -> Array:
 	var out: Array = enemies.duplicate()
-	if not player.is_empty() and player.hp > 0:
-		out.append(player)
+	out.append_array(_players())
 	return out
 
 
@@ -167,9 +260,13 @@ func _drive(t: Dictionary, d: Vector2i, delta: float) -> bool:
 	return true
 
 
-func _fire_from(t: Dictionary, shell_speed: float, power: int) -> void:
-	var p: Vector2 = t.pos + Vector2(t.dir) * 0.55
-	shells.append({"pos": p, "dir": t.dir, "speed": shell_speed, "owner": "player" if t.is_player else "enemy", "power": power})
+func _fire_from(t: Dictionary, shell_speed: float, power: int, extra := {}) -> void:
+	var p: Vector2 = t.pos + Vector2(t.dir) * 0.55 + extra.get("offset", Vector2.ZERO)
+	var sh := {"pos": p, "dir": t.dir, "speed": shell_speed, "owner": "player" if t.is_player else "enemy", "power": power,
+		"who": int(t.get("idx", -1))}
+	sh.merge(extra)
+	sh.erase("offset")
+	shells.append(sh)
 	if t.is_player:
 		Audio.play("tick", 0.6, -2.0)
 	else:
@@ -189,6 +286,7 @@ func _game_update(delta: float) -> void:
 	_step_spawns(delta)
 	_step_enemies(delta)
 	_step_shells(delta)
+	_step_mines(delta)
 	_step_pickups(delta)
 	if state != State.PLAYING:
 		return
@@ -198,29 +296,125 @@ func _game_update(delta: float) -> void:
 	queue_redraw()
 
 
-func _input_dir() -> Vector2i:
-	if _stick.direction != Vector2i.ZERO:
-		return _stick.direction
-	for pair in [["game_up", Vector2i.UP], ["game_down", Vector2i.DOWN], ["game_left", Vector2i.LEFT], ["game_right", Vector2i.RIGHT]]:
-		if Input.is_action_pressed(pair[0]):
+## Keyboard / gamepad action prefix for a player: "game" solo, "p1"/"p2" in co-op.
+func _prefix(idx: int) -> String:
+	return ("p%d" % (idx + 1)) if two_player else "game"
+
+
+func _input_dir(idx := 0) -> Vector2i:
+	var st: TouchControls.Joystick = _stick if idx == 0 else _stick2
+	if st and st.direction != Vector2i.ZERO:
+		return st.direction
+	var pre := _prefix(idx)
+	for pair in [["_up", Vector2i.UP], ["_down", Vector2i.DOWN], ["_left", Vector2i.LEFT], ["_right", Vector2i.RIGHT]]:
+		if Input.is_action_pressed(pre + pair[0]):
 			return pair[1]
 	return Vector2i.ZERO
 
 
 func _step_player(delta: float) -> void:
-	if player.is_empty() or player.hp <= 0:
-		return
-	player.shield = maxf(0.0, player.shield - delta)
-	player.reload = maxf(0.0, player.reload - delta)
-	_drive(player, _input_dir(), delta)
-	var firing: bool = _fire.is_down or Input.is_action_pressed("game_action")
+	for p in _players():
+		var idx: int = p.idx
+		p.shield = maxf(0.0, p.shield - delta)
+		p.reload = maxf(0.0, p.reload - delta)
+		_drive(p, _input_dir(idx), delta)
+		var btn: TouchControls.ActionButton = _fire if idx == 0 else _fire2
+		var firing: bool = (btn != null and btn.is_down) or Input.is_action_pressed(_prefix(idx) + "_action")
+		if firing and p.reload <= 0.0:
+			player_fire(p)
+
+
+## Fires the tank's current weapon (if reloaded and under its shell limit).
+func player_fire(p: Dictionary) -> void:
 	var own := 0
 	for s in shells:
-		if s.owner == "player":
+		if s.owner == "player" and s.get("who", 0) == p.idx:
 			own += 1
-	if firing and player.reload <= 0.0 and own < (2 if player.power >= 2 else 1):
-		player.reload = PLAYER_RELOAD * (1.0 - 0.18 * _reload_lv)
-		_fire_from(player, PLAYER_SHELL, player.power)
+	var w: String = p.get("weapon", "cannon")
+	var reload := PLAYER_RELOAD * (1.0 - 0.18 * _reload_lv)
+	match w:
+		"spread":
+			if own >= 6:
+				return
+			var side := Vector2(-p.dir.y, p.dir.x)
+			for k in [-1, 0, 1]:
+				_fire_from(p, PLAYER_SHELL, p.power, {"offset": side * 0.32 * k})
+		"rapid":
+			if own >= 4:
+				return
+			reload *= 0.35
+			_fire_from(p, PLAYER_SHELL * 1.25, p.power)
+		"rocket":
+			if own >= 1:
+				return
+			reload *= 1.4
+			_fire_from(p, PLAYER_SHELL * 0.8, 2, {"rocket": true})
+		"bounce":
+			if own >= 2:
+				return
+			_fire_from(p, PLAYER_SHELL, p.power, {"bounces": 2})
+		"mine":
+			var c := Vector2(roundi(p.pos.x), roundi(p.pos.y))
+			if mines.any(func(m): return m.pos == c):
+				return
+			reload *= 1.5
+			mines.append({"pos": c, "life": MINE_LIFE})
+			Audio.play("tick", 0.4, -2.0)
+		_:
+			if own >= (2 if p.power >= 2 else 1):
+				return
+			_fire_from(p, PLAYER_SHELL, p.power)
+	p.reload = reload
+	if w != "cannon":
+		p.ammo = int(p.ammo) - 1
+		if p.ammo <= 0:
+			p.weapon = "cannon"
+			p.ammo = 0
+			hud.banner("CANNON", Color(WEAPONS.cannon.color), 0.5)
+
+
+func give_weapon(p: Dictionary, w: String) -> void:
+	if not WEAPONS.has(w) or p.is_empty():
+		return
+	p.weapon = w
+	p.ammo = int(WEAPONS[w].ammo)
+	Achievements.add_stat(game_id, "weapons")
+	Audio.play("powerup")
+	hud.banner(str(WEAPONS[w].name).to_upper() + "!", Color(WEAPONS[w].color), 0.6)
+	fx.ring(_px(p.pos), Color(WEAPONS[w].color), cell * 3)
+
+
+func _step_mines(delta: float) -> void:
+	for i in range(mines.size() - 1, -1, -1):
+		var m: Dictionary = mines[i]
+		m.life -= delta
+		var boom: bool = m.life <= 0.0
+		for e in enemies:
+			if e.get("spawn", 0.0) <= 0.0 and e.pos.distance_to(m.pos) < 0.6:
+				boom = true
+		if boom:
+			mines.remove_at(i)
+			_blast(Vector2i(m.pos))
+
+
+## Player rocket / mine blast: 3x3, wrecks bricks and hurts enemies only
+## (never the core or the players), sets off barrels.
+func _blast(c: Vector2i) -> void:
+	Audio.play("explode", 1.3, -2.0)
+	shake(8)
+	fx.burst(_px(Vector2(c)), Color(WEAPONS.rocket.color), 22, 320)
+	fx.ring(_px(Vector2(c)), Color(WEAPONS.rocket.color), cell * 2.2)
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			var n := c + Vector2i(dx, dy)
+			var t := _tile(n)
+			if t == TankLevels.BRICK or t == TankLevels.BRICK_CRACKED:
+				GridKit.set_tile(grid, n, TankLevels.EMPTY)
+			elif t == TankLevels.BARREL:
+				_explode(n)
+	for e in enemies.duplicate():
+		if e.pos.distance_to(Vector2(c)) < 1.6:
+			_damage_tank(e, 2)
 
 
 func _step_spawns(delta: float) -> void:
@@ -242,7 +436,7 @@ func _step_spawns(delta: float) -> void:
 	var kind: String = roster.pop_front()
 	var k: Dictionary = TankLevels.KINDS[kind]
 	var iq: float = stage_data.iq if mode != "survival" else clampf(0.25 + wave * 0.06, 0.25, 0.9)
-	enemies.append({"pos": Vector2(sp), "dir": Vector2i.DOWN, "kind": kind, "hp": k.hp, "speed": k.speed, "reload": 1.0,
+	enemies.append({"pos": Vector2(sp), "dir": Vector2i.DOWN, "kind": kind, "hp": k.hp, "speed": float(k.speed) * diff(0.8, 1.0, 1.15), "reload": 1.0,
 		"is_player": false, "spawn": SPAWN_TIME, "think": 0.0, "turn": rng.randf_range(1.5, 3.0), "iq": iq,
 		"carrier": spawn_i % 4 == 0, "tread": 0.0})
 	spawn_t = maxf(0.8, 2.6 - stage * 0.03)
@@ -274,9 +468,10 @@ func _step_enemies(delta: float) -> void:
 func _think(e: Dictionary) -> void:
 	var k: Dictionary = TankLevels.KINDS[e.kind]
 	var ep: Vector2 = e.pos
+	var target := _target_for(e)
 	# 1) Player detection along rows/columns with line of sight.
-	if not player.is_empty() and player.hp > 0 and not _in_bush(player.pos):
-		var pp: Vector2 = player.pos
+	if not target.is_empty() and not _in_bush(target.pos):
+		var pp: Vector2 = target.pos
 		var rng_cells: float = 20.0 if e.kind == "sniper" else 7.0 + 5.0 * e.iq
 		var aligned_x := absf(pp.x - ep.x) < 0.45
 		var aligned_y := absf(pp.y - ep.y) < 0.45
@@ -316,7 +511,8 @@ func _free_dir(e: Dictionary) -> Vector2i:
 		var to_base := Vector2(TankLevels.BASE_CELL) - ep
 		if Vector2(d).dot(to_base.normalized()) > 0.3:
 			w += 1.5 + e.iq * 2.0
-		if not player.is_empty() and Vector2(d).dot((player.pos - ep).normalized()) > 0.3:
+		var tgt := _target_for(e)
+		if not tgt.is_empty() and Vector2(d).dot((tgt.pos - ep).normalized()) > 0.3:
 			w += e.iq * 2.0
 		opts.append(d)
 		weights.append(w)
@@ -337,7 +533,7 @@ func _enemy_fire(e: Dictionary) -> void:
 	if e.reload > 0.0:
 		return
 	var k: Dictionary = TankLevels.KINDS[e.kind]
-	e.reload = float(k.reload) * lerpf(1.3, 0.8, e.iq)
+	e.reload = float(k.reload) * lerpf(1.3, 0.8, e.iq) * diff(1.4, 1.0, 0.8)
 	if e.kind == "boss":
 		var saved: Vector2i = e.dir
 		for d in [e.dir, Vector2i(e.dir.y, e.dir.x), -Vector2i(e.dir.y, e.dir.x)]:
@@ -386,10 +582,19 @@ func _step_shells(delta: float) -> void:
 func _shell_hits(s: Dictionary) -> bool:
 	var p: Vector2 = s.pos
 	if p.x < -0.5 or p.y < -0.5 or p.x > TankLevels.W - 0.5 or p.y > TankLevels.H - 0.5:
+		if _ricochet(s):
+			return false
 		fx.burst(_px(p), Color("#9aa4c7"), 4, 80, 0)
 		return true
 	var c := Vector2i(roundi(p.x), roundi(p.y))
 	var t := _tile(c)
+	if s.get("rocket", false) and t != TankLevels.EMPTY and t != TankLevels.BUSH and t != TankLevels.WATER and t != TankLevels.BASE:
+		if t == TankLevels.STEEL:
+			GridKit.set_tile(grid, c, TankLevels.EMPTY)
+		_blast(c)
+		return true
+	if t == TankLevels.STEEL and s.power < 2 and _ricochet(s):
+		return false
 	if t == TankLevels.BRICK or t == TankLevels.BRICK_CRACKED:
 		GridKit.set_tile(grid, c, TankLevels.EMPTY if (t == TankLevels.BRICK_CRACKED or s.power >= 2) else TankLevels.BRICK_CRACKED)
 		fx.burst(_px(Vector2(c)), Color("#c0623c"), 10, 160, 300)
@@ -414,9 +619,30 @@ func _shell_hits(s: Dictionary) -> bool:
 		if tk.is_player == (s.owner == "player"):
 			continue
 		if tk.pos.distance_to(p) < 0.5:
-			_damage_tank(tk, 1)
+			if s.get("rocket", false):
+				_blast(Vector2i(roundi(p.x), roundi(p.y)))
+			else:
+				_damage_tank(tk, 1)
 			return true
 	return false
+
+
+## Ricochet shells turn 90° off steel and the arena edge (twice).
+func _ricochet(s: Dictionary) -> bool:
+	if int(s.get("bounces", 0)) <= 0:
+		return false
+	s.bounces = int(s.bounces) - 1
+	var d: Vector2i = s.dir
+	s.pos -= Vector2(d) * 0.3
+	s.dir = Vector2i(-d.y, d.x)
+	# Travel along the new axis through cell centres.
+	if s.dir.x != 0:
+		s.pos.y = roundf(s.pos.y)
+	else:
+		s.pos.x = roundf(s.pos.x)
+	fx.burst(_px(s.pos), Color(WEAPONS.bounce.color), 5, 100, 0)
+	Audio.play("tick", 1.6, -8.0)
+	return true
 
 
 func _explode(c: Vector2i) -> void:
@@ -451,7 +677,7 @@ func _damage_tank(tk: Dictionary, n: int) -> void:
 		shake(10)
 		UI.haptic(60)
 		if tk.hp <= 0:
-			_player_destroyed()
+			_player_destroyed(tk)
 		return
 	if tk.get("spawn", 0.0) > 0.0:
 		return
@@ -477,7 +703,11 @@ func _enemy_destroyed(e: Dictionary) -> void:
 		shake(20)
 	if e.carrier or e.kind == "boss":
 		var free := _free_cell_near(Vector2i(roundi(e.pos.x), roundi(e.pos.y)))
-		pickups.append({"cell": free, "kind": POWERS[rng.randi() % POWERS.size()], "life": POWER_LIFE})
+		drops += 1
+		if drops % 3 == 2 and mode != "test":
+			pickups.append({"cell": free, "kind": "w_" + WEAPON_DROPS[(drops / 3 + stage) % WEAPON_DROPS.size()], "life": POWER_LIFE})
+		else:
+			pickups.append({"cell": free, "kind": POWERS[rng.randi() % POWERS.size()], "life": POWER_LIFE})
 
 
 func _free_cell_near(c: Vector2i) -> Vector2i:
@@ -490,23 +720,33 @@ func _free_cell_near(c: Vector2i) -> Vector2i:
 	return c
 
 
-func _player_destroyed() -> void:
+func _player_destroyed(who: Dictionary = {}) -> void:
+	if who.is_empty():
+		who = player
 	deaths += 1
 	lives -= 1
-	fx.burst(_px(player.pos), Color(_colors[0]), 30, 380)
-	fx.ring(_px(player.pos), Tokens.DANGER, cell * 2)
+	fx.burst(_px(who.pos), Color(_colors[0] if who.idx == 0 else P2_COLORS[0]), 30, 380)
+	fx.ring(_px(who.pos), Tokens.DANGER, cell * 2)
 	Audio.play("explode")
 	shake(18)
 	if lives <= 0:
-		player.hp = 0
-		end_game({"title": "Tanks lost!"})
+		who.hp = 0
+		end_game({"title": "Tanks lost!" if not two_player else "Co-op over at stage %d" % stage})
 		return
-	hud.banner("%d LIVES LEFT" % lives if lives > 1 else "LAST TANK!", Tokens.DANGER, 0.7)
-	_spawn_player(false)
+	hud.banner(("%d LIVES LEFT" % lives if lives > 1 else "LAST TANK!") if not two_player else ("P%d DOWN · %d LIVES" % [who.idx + 1, lives]), Tokens.DANGER, 0.7)
+	_spawn_player(false, who.idx)
 
 
 func _destroy_base() -> void:
 	if not base_alive:
+		return
+	base_hp -= 1
+	if base_hp > 0:
+		# Easy: armoured core shrugs off a hit.
+		fx.burst(_px(Vector2(TankLevels.BASE_CELL)), Color("#3dfff0"), 14, 220)
+		hud.banner("CORE HIT! %d LEFT" % base_hp, Tokens.DANGER, 0.6)
+		Audio.play("hit")
+		shake(10)
 		return
 	base_alive = false
 	GridKit.set_tile(grid, TankLevels.BASE_CELL, TankLevels.EMPTY)
@@ -525,20 +765,27 @@ func _step_pickups(delta: float) -> void:
 		if pk.life <= 0.0:
 			pickups.remove_at(i)
 			continue
-		if not player.is_empty() and player.hp > 0 and player.pos.distance_to(Vector2(pk.cell)) < 0.7:
-			pickups.remove_at(i)
-			apply_power(pk.kind)
+		for pl in _players():
+			if pl.pos.distance_to(Vector2(pk.cell)) < 0.7:
+				pickups.remove_at(i)
+				if str(pk.kind).begins_with("w_"):
+					give_weapon(pl, str(pk.kind).trim_prefix("w_"))
+				else:
+					apply_power(pk.kind, pl)
+				break
 
 
-func apply_power(kind: String) -> void:
+func apply_power(kind: String, who: Dictionary = {}) -> void:
+	if who.is_empty():
+		who = player
 	Audio.play("powerup")
 	hud.banner(kind.to_upper() + "!", Color(POWER_COLORS[kind]), 0.6)
-	fx.ring(_px(player.pos), Color(POWER_COLORS[kind]), cell * 3)
+	fx.ring(_px(who.pos), Color(POWER_COLORS[kind]), cell * 3)
 	match kind:
 		"shield":
-			player.shield = 8.0
+			who.shield = 8.0
 		"star":
-			player.power = 2
+			who.power = 2
 		"bomb":
 			for e in enemies.duplicate():
 				if e.get("spawn", 0.0) <= 0.0:
@@ -561,6 +808,14 @@ func _stage_clear() -> void:
 	add_score(1000 + lives * 200)
 	Audio.play("levelup")
 	var stars := 3 if deaths == 0 else (2 if deaths == 1 else 1)
+	if mode == "coop":
+		if stage >= TankLevels.COUNT:
+			end_game({"title": "Co-op victory!", "won": true, "lines": [["Tanks destroyed", kills]]})
+			return
+		stage += 1
+		hud.banner(("BOSS STAGE %d" % stage) if TankLevels.is_boss(stage) else ("STAGE %d" % stage), Tokens.ACCENT)
+		_load_stage()
+		return
 	if mode == "levels":
 		Achievements.set_stat_max(game_id, "top_stage", stage)
 		complete_level(stars, {"lines": [["Tanks destroyed", kills], ["Lives lost", deaths]]})
@@ -575,6 +830,13 @@ func _update_info() -> void:
 
 func _result_lines() -> Array:
 	return [["Stage" if mode != "survival" else "Wave", stage if mode != "survival" else wave], ["Kills", kills]]
+
+
+func weapon_text(p: Dictionary) -> String:
+	if p.is_empty():
+		return ""
+	var w: String = p.get("weapon", "cannon")
+	return str(WEAPONS[w].name) + ("" if w == "cannon" else " x%d" % int(p.ammo))
 
 
 # --- rendering -----------------------------------------------------------------
@@ -601,21 +863,36 @@ func _draw() -> void:
 				_draw_tile(t, Rect2(origin + Vector2(x, y) * cell, Vector2(cell, cell)))
 	for s in TankLevels.SPAWNS:
 		draw_arc(_px(Vector2(s)), cell * 0.4, 0, TAU, 16, Color(1, 1, 1, 0.08), 2)
+	for m in mines:
+		var mp := _px(m.pos)
+		draw_circle(mp, cell * 0.22, Color("#3a3f52"))
+		draw_circle(mp, cell * 0.1, Color(WEAPONS.mine.color) if fmod(_t * 4.0, 2.0) < 1.0 else Color("#7a2a3a"))
 	for pk in pickups:
 		if pk.life > 3.0 or fmod(_t * 8.0, 2.0) < 1.2:
 			var p := _px(Vector2(pk.cell))
-			var col := Color(POWER_COLORS[pk.kind])
+			var is_w := str(pk.kind).begins_with("w_")
+			var wdef: Dictionary = WEAPONS.get(str(pk.kind).trim_prefix("w_"), {})
+			var col := Color(wdef.color) if is_w else Color(POWER_COLORS[pk.kind])
 			draw_rect(Rect2(p - Vector2(cell, cell) * 0.38, Vector2(cell, cell) * 0.76), Color(col, 0.35))
 			draw_rect(Rect2(p - Vector2(cell, cell) * 0.3, Vector2(cell, cell) * 0.6), col)
-			ArcadeIcon.paint(self, POWER_ICON[pk.kind] if pk.kind != "life" else "heart", Rect2(p - Vector2(cell, cell) * 0.22, Vector2(cell, cell) * 0.44), Color("#1b1b2b"))
+			if is_w:
+				# Weapon crate: banded box with the weapon's icon.
+				draw_rect(Rect2(p - Vector2(cell * 0.3, cell * 0.04), Vector2(cell * 0.6, cell * 0.08)), Color("#1b1b2b", 0.6))
+			var ic: String = wdef.icon if is_w else (POWER_ICON[pk.kind] if pk.kind != "life" else "heart")
+			ArcadeIcon.paint(self, ic, Rect2(p - Vector2(cell, cell) * 0.22, Vector2(cell, cell) * 0.44), Color("#1b1b2b"))
 	for e in enemies:
 		_draw_tank(e)
-	if not player.is_empty() and player.hp > 0:
-		_draw_tank(player)
+	for pl in _players():
+		_draw_tank(pl)
 	for s in shells:
 		var sp := _px(s.pos)
 		draw_line(sp, sp - Vector2(s.dir) * cell * 0.4, Color(1, 1, 1, 0.3), 4)
-		draw_circle(sp, cell * 0.1, Tokens.ACCENT if s.owner == "player" else Color("#ff8f8f"))
+		var sc := Tokens.ACCENT if s.owner == "player" else Color("#ff8f8f")
+		if s.get("rocket", false):
+			sc = Color(WEAPONS.rocket.color)
+		elif s.get("bounces", 0) > 0:
+			sc = Color(WEAPONS.bounce.color)
+		draw_circle(sp, cell * (0.15 if s.get("rocket", false) else 0.1), sc)
 	# Bushes are drawn over tanks so they really hide them.
 	for y in TankLevels.H:
 		for x in TankLevels.W:
@@ -624,6 +901,14 @@ func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	draw_string(font, Vector2(arena.position.x, arena.end.y + 32), "Lives %d   ·   %s" % [lives, ("Wave %d" % wave) if mode == "survival" else ("Stage %d" % stage)],
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Tokens.TEXT_MUTED)
+	# Current weapon + ammo for each player.
+	var wy := arena.end.y + 32
+	if two_player:
+		draw_string(font, Vector2(arena.position.x, wy + 30), "P1 " + weapon_text(player), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(_colors[0]).lightened(0.2))
+		draw_string(font, Vector2(arena.end.x - 260, wy + 30), "P2 " + weapon_text(player2), HORIZONTAL_ALIGNMENT_RIGHT, 260, 24, Color(P2_COLORS[0]).lightened(0.2))
+	elif not player.is_empty():
+		var wd: Dictionary = WEAPONS[player.get("weapon", "cannon")]
+		draw_string(font, Vector2(arena.end.x - 300, wy), weapon_text(player), HORIZONTAL_ALIGNMENT_RIGHT, 300, 24, Color(wd.color))
 	if freeze_t > 0.0:
 		draw_rect(arena, Color(0.7, 0.9, 1.0, 0.12))
 
@@ -673,8 +958,9 @@ func _draw_tank(t: Dictionary) -> void:
 	var body: Color
 	var dark: Color
 	if t.is_player:
-		body = Color(_colors[0])
-		dark = Color(_colors[1])
+		var pc: Array = _colors if int(t.get("idx", 0)) == 0 else P2_COLORS
+		body = Color(pc[0])
+		dark = Color(pc[1])
 	else:
 		body = Color(TankLevels.KINDS[t.kind].color)
 		dark = body.darkened(0.45)

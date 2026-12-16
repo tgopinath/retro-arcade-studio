@@ -86,6 +86,8 @@ func _ready() -> void:
 			acts.add_child(UIKit.button(a[0], a[1], a[3], a[2], Tokens.BUTTON_H, accent if a[1] == "PrimaryButton" else Color(0, 0, 0, 0)))
 		col.add_child(acts)
 	_build()
+	if UI.has_gamepad():
+		UI.focus_first.call_deferred(self)
 	if not Settings.reduced_motion:
 		_card.pivot_offset = _card.size * 0.5
 		_card.resized.connect(func(): _card.pivot_offset = _card.size * 0.5)

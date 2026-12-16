@@ -14,11 +14,15 @@ static func make() -> Dictionary:
 		"theme": {"pattern": "dots"},
 		"scene": "res://games/snake_evolution/snake_game.gd",
 		"coins_per_points": 10,
+		"level_count": 30,
 		"modes": [
 			{"id": "classic", "title": "Classic", "icon": "play", "desc": "Walls are deadly. Speed rises as you eat."},
 			{"id": "endless", "title": "Endless", "icon": "restart", "desc": "Wrap through the walls. Only your tail can stop you."},
 			{"id": "obstacles", "title": "Obstacles", "icon": "grid", "desc": "Rocks are scattered across the field. New layout every run."},
 			{"id": "time", "title": "Time challenge", "icon": "bolt", "desc": "60 seconds. Clocks add time. Eat as much as you can."},
+			{"id": "rivals", "title": "Rivals", "icon": "snake", "desc": "Rival snakes hunt the same food. Trap them to eat them. A boss snake shows up every 20 bites."},
+			{"id": "levels", "title": "Challenge tower", "icon": "trophy", "desc": "30 floors of goals, rivals and a boss every 5th floor. Resume at your highest floor."},
+			{"id": "versus", "title": "2 players", "icon": "heart", "players": 2, "desc": "Two snakes, one phone. Left half steers green, right half steers blue. Last snake slithering wins."},
 			{"id": "daily", "title": "Daily"},
 		],
 		"instructions": [
@@ -26,8 +30,10 @@ static func make() -> Dictionary:
 			{"title": "Eat & grow", "text": "Apples +10, cherries +20 (grow 2), plums +30 (grow 3). Each bite makes you faster.", "icon": "heart"},
 			{"title": "Specials", "text": "Golden stars are worth 50 and a coin but vanish fast. Ice slows time for a moment. Clocks add 5 s in Time challenge.", "icon": "star"},
 			{"title": "Don't crash", "text": "Hitting a wall (Classic/Obstacles), a rock or your own body ends the run.", "icon": "close"},
+			{"title": "Rivals & bosses", "text": "Rival snakes die if they run into you, and their body turns into food. Touching a rival's body is fatal. The boss snake has hearts: bite its glowing tail or trap it against your body.", "icon": "snake"},
+			{"title": "Two players", "text": "In 2 players mode, swipe on your half of the screen (or use your own d-pad). WASD and arrows work on a keyboard, and two gamepads work too.", "icon": "heart"},
 		],
-		"controls": "Swipe or on-screen d-pad",
+		"controls": "Swipe, on-screen d-pad or gamepad",
 		"skin_slots": [
 			{"slot": "snake", "title": "Snake skins", "items": [
 				{"id": "mint", "name": "Mint", "price": 0, "colors": ["#2fbf71", "#5ee38a", "#c8ffd9"]},
@@ -44,6 +50,10 @@ static func make() -> Dictionary:
 			{"id": "score_500", "title": "Big appetite", "desc": "Score 500 in one run.", "coins": 40, "stat": "best_score", "goal": 500},
 			{"id": "food_200", "title": "Gourmet", "desc": "Eat 200 foods in total.", "coins": 50, "stat": "food", "goal": 200},
 			{"id": "stars_10", "title": "Star catcher", "desc": "Catch 10 golden stars.", "coins": 40, "stat": "stars", "goal": 10},
+			{"id": "trapper", "title": "Trapper", "desc": "Trap 10 rival snakes.", "coins": 40, "stat": "rivals", "goal": 10},
+			{"id": "boss_snake", "title": "Snake charmer", "desc": "Defeat a boss snake.", "coins": 60, "stat": "bosses", "goal": 1},
+			{"id": "tower_10", "title": "Tower climber", "desc": "Clear floor 10 of the Challenge tower.", "coins": 60, "stat": "top_floor", "goal": 10},
+			{"id": "tower_30", "title": "Top of the tower", "desc": "Clear all 30 floors.", "coins": 150, "stat": "top_floor", "goal": 30},
 		],
 		"daily": {"title": "Rock garden", "base_target": 150, "step": 30, "variants": 5, "reward": 50},
 		"music": {

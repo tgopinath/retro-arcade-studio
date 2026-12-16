@@ -18,6 +18,10 @@ static func make() -> Dictionary:
 		"modes": [
 			{"id": "levels", "title": "Continue", "icon": "play", "desc": "Resume at your highest unlocked level."},
 			{"id": "endless", "title": "Endless", "icon": "restart", "desc": "Level after level. Lives and power-ups carry over."},
+			{"id": "battle", "title": "Battle", "icon": "bomb", "desc": "Bomber vs bomber! Beat 1-3 CPU bombers (by difficulty). Best of 3 rounds."},
+			{"id": "versus", "title": "2 players", "icon": "trophy", "players": 2, "desc": "Two players, one phone: left stick and bomb vs right stick and bomb. Best of 3."},
+			{"id": "rush", "title": "Crate rush", "icon": "brick", "desc": "60 seconds, crates everywhere. Smash as many as you can."},
+			{"id": "gems", "title": "Gem dash", "icon": "star", "desc": "60 seconds to grab gems while enemies roam. Bombs clear the way."},
 			{"id": "daily", "title": "Daily"},
 		],
 		"instructions": [
@@ -25,6 +29,7 @@ static func make() -> Dictionary:
 			{"title": "Fizz bombs", "text": "Tap the bomb button to drop a fizz bomb. Its blast cross flashes before it pops, so get out of the way!", "icon": "bomb"},
 			{"title": "Blasts", "text": "Blasts break crates, stop at stone walls and set off other bombs in a chain reaction.", "icon": "bolt"},
 			{"title": "Hidden stuff", "text": "Crates hide power-ups (+bomb, +range, speed, shield), gems and the exit. The exit opens once every enemy is popped.", "icon": "star"},
+			{"title": "Battle & party", "text": "Battle pits you against CPU bombers, 2 players splits the controls left and right on one phone. Last bomber standing wins the round. Crate rush and Gem dash are 60-second mini-games. Controllers work too: stick or d-pad to walk, A to drop a bomb.", "icon": "trophy"},
 			{"title": "Enemies", "text": "Wanderers roam, chasers hunt you, phantoms float through crates and sprinters are quick. Every 15th level has a boss.", "icon": "help"},
 		],
 		"controls": "Joystick or swipe + bomb button",

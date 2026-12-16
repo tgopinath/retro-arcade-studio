@@ -188,3 +188,49 @@ class ActionButton:
 		draw_circle(c + Vector2(0, 6), r * 0.92, Color(0, 0, 0, 0.3))
 		draw_circle(c + Vector2(0, 3 if is_down else 0), r * 0.92, Color(color, 0.75 if is_down else 0.55))
 		ArcadeIcon.paint(self, icon, Rect2(c - Vector2(r, r) * 0.4, Vector2(r, r) * 0.8), Color.WHITE)
+
+
+## Invisible multi-touch swipe area for local two-player: each player swipes
+## inside their own zone (e.g. the left and right halves of the screen) and
+## both can swipe at the same time. Also emits taps. Tinted faintly so each
+## player can see their side.
+class SwipeZone:
+	extends Control
+	signal swiped(dir: Vector2i)
+	signal tapped(pos: Vector2)
+	var min_swipe_px := 36.0
+	var color := Color(1, 1, 1, 0.0)
+	var _index := -1
+	var _anchor := Vector2.ZERO
+	var _start := Vector2.ZERO
+	var _start_ms := 0
+	var _moved := false
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _input(e: InputEvent) -> void:
+		if not is_visible_in_tree():
+			return
+		if e is InputEventScreenTouch:
+			if e.pressed and _index == -1 and get_global_rect().has_point(e.position):
+				_index = e.index
+				_anchor = e.position
+				_start = e.position
+				_start_ms = Time.get_ticks_msec()
+				_moved = false
+			elif not e.pressed and e.index == _index:
+				_index = -1
+				if not _moved and e.position.distance_to(_start) < 24.0 and Time.get_ticks_msec() - _start_ms < 300:
+					tapped.emit(e.position)
+		elif e is InputEventScreenDrag and e.index == _index:
+			var d: Vector2 = e.position - _anchor
+			if d.length() >= min_swipe_px:
+				_moved = true
+				_anchor = e.position
+				swiped.emit(SwipeInput._dir(d))
+				UI.haptic(6)
+
+	func _draw() -> void:
+		if color.a > 0.0:
+			draw_rect(Rect2(Vector2.ZERO, size), color)

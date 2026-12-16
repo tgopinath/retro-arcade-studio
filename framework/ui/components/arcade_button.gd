@@ -34,7 +34,10 @@ var _sb_glow := StyleBoxFlat.new()
 
 func _init() -> void:
 	flat = true
-	focus_mode = Control.FOCUS_NONE
+	# Focusable only with a game controller connected (d-pad/stick + A drive menus).
+	focus_mode = Control.FOCUS_ALL if UI.has_gamepad() else Control.FOCUS_NONE
+	focus_entered.connect(queue_redraw)
+	focus_exited.connect(queue_redraw)
 	action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
 	for s in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 		add_theme_stylebox_override(s, StyleBoxEmpty.new())
@@ -147,6 +150,14 @@ func _draw() -> void:
 	_sb_face.border_width_top = 2
 	_sb_face.shadow_size = 0
 	draw_style_box(_sb_face, face_rect)
+	# Controller focus ring
+	if has_focus():
+		var ring := StyleBoxFlat.new()
+		ring.draw_center = false
+		ring.set_corner_radius_all(r + 4)
+		ring.border_color = Tokens.ACCENT
+		ring.set_border_width_all(4)
+		draw_style_box(ring, body.grow(5))
 	# Gloss on the upper half
 	if not glass:
 		var g := face_rect.grow_individual(-5, -3, -5, -face_rect.size.y * 0.52)

@@ -33,19 +33,68 @@ func _ready() -> void:
 # --- Input -----------------------------------------------------------------
 
 func _setup_input() -> void:
+	# Keyboard + any gamepad drive the shared game_* actions. The p1_/p2_
+	# actions split them for local two-player: P1 = WASD/Space or the first
+	# gamepad, P2 = arrows/Enter or the second gamepad.
 	var map := {
 		"game_up": [KEY_UP, KEY_W], "game_down": [KEY_DOWN, KEY_S],
 		"game_left": [KEY_LEFT, KEY_A], "game_right": [KEY_RIGHT, KEY_D],
 		"game_action": [KEY_SPACE, KEY_ENTER], "game_pause": [KEY_P],
+		"p1_up": [KEY_W], "p1_down": [KEY_S], "p1_left": [KEY_A], "p1_right": [KEY_D], "p1_action": [KEY_SPACE],
+		"p2_up": [KEY_UP], "p2_down": [KEY_DOWN], "p2_left": [KEY_LEFT], "p2_right": [KEY_RIGHT], "p2_action": [KEY_ENTER],
+	}
+	var pads := {
+		"up": [JOY_BUTTON_DPAD_UP, JOY_AXIS_LEFT_Y, -1.0], "down": [JOY_BUTTON_DPAD_DOWN, JOY_AXIS_LEFT_Y, 1.0],
+		"left": [JOY_BUTTON_DPAD_LEFT, JOY_AXIS_LEFT_X, -1.0], "right": [JOY_BUTTON_DPAD_RIGHT, JOY_AXIS_LEFT_X, 1.0],
 	}
 	for action in map:
 		if InputMap.has_action(action):
 			continue
-		InputMap.add_action(action)
+		InputMap.add_action(action, 0.45)
 		for k in map[action]:
 			var e := InputEventKey.new()
 			e.physical_keycode = k
 			InputMap.action_add_event(action, e)
+		var parts: PackedStringArray = action.split("_")
+		var device := -1 if parts[0] == "game" else (0 if parts[0] == "p1" else 1)
+		var what := parts[1]
+		if pads.has(what):
+			var b := InputEventJoypadButton.new()
+			b.device = device
+			b.button_index = pads[what][0]
+			InputMap.action_add_event(action, b)
+			var m := InputEventJoypadMotion.new()
+			m.device = device
+			m.axis = pads[what][1]
+			m.axis_value = pads[what][2]
+			InputMap.action_add_event(action, m)
+		elif what == "action":
+			for btn in [JOY_BUTTON_A, JOY_BUTTON_X, JOY_BUTTON_RIGHT_SHOULDER]:
+				var b := InputEventJoypadButton.new()
+				b.device = device
+				b.button_index = btn
+				InputMap.action_add_event(action, b)
+		elif what == "pause":
+			var b := InputEventJoypadButton.new()
+			b.device = device
+			b.button_index = JOY_BUTTON_START
+			InputMap.action_add_event(action, b)
+
+
+## Gives keyboard/controller focus to the first focusable button under root.
+func focus_first(root: Node) -> void:
+	if not is_instance_valid(root):
+		return
+	for b in root.find_children("*", "BaseButton", true, false):
+		if b.is_visible_in_tree() and b.focus_mode != Control.FOCUS_NONE and not b.disabled:
+			b.grab_focus()
+			return
+
+
+## True when a game controller is connected (menus then take focus so the
+## d-pad / stick and A / B can drive them).
+func has_gamepad() -> bool:
+	return not Input.get_connected_joypads().is_empty()
 
 
 # --- Theme -----------------------------------------------------------------

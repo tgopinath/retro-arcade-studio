@@ -21,6 +21,16 @@ const H_STAND := 84.0
 const H_DUCK := 44.0
 const W_BODY := 44.0
 const LIVES := 3
+## In-level power-ups: {name, icon, color, secs (0 = until used)}.
+const POWERUPS := {
+	"spring": {"name": "Spring shoes", "icon": "up", "color": "#5ee38a", "secs": 9.0},
+	"net": {"name": "Safety net", "icon": "heart", "color": "#3ad1c8", "secs": 0.0},
+	"slow": {"name": "Slow time", "icon": "restart", "color": "#7fe7ff", "secs": 6.0},
+	"magnet": {"name": "Star magnet", "icon": "coin", "color": "#ffc93c", "secs": 10.0},
+}
+const SPRING_MULT := 1.15
+const SLOW_MULT := 0.6
+const PRACTICE_SLOW_MULT := 0.7
 
 var act := 0
 var round_n := 0
@@ -53,6 +63,21 @@ var _trim := Color.WHITE
 var _failing := false
 var _spawn_t := 0.0
 var _tramp_flight := false        # trampoline arcs ignore hold-gravity so landings stay exact
+var max_lives := LIVES
+var powerups: Array[Dictionary] = []   # {pos: Vector2, kind: String}
+var spring_left := 0.0
+var slow_left := 0.0
+var magnet_left := 0.0
+var net := false
+var practice := false
+var practice_slow := false
+var checkpoint_x := -1.0
+var run_stars := 0
+var run_acts := 0
+var run_perfect := 0
+var run_powerups := 0
+var _hz := 1.0                     # hazard speed factor (difficulty)
+var _btns: Dictionary = {}
 
 
 # --- setup -------------------------------------------------------------------
@@ -63,6 +88,15 @@ func _game_setup() -> void:
 	input.touch_down.connect(_on_touch)
 	input.dragged.connect(func(p, _r): _touch_x = p.x)
 	input.swiped.connect(_on_swipe)
+	practice = mode == "practice"
+	_hz = diff(0.85, 1.0, 1.15)
+	if practice:
+		for spec in [["prev", "left", "left"], ["next", "right", "right"], ["slow", "pause", "center"]]:
+			var b := UIKit.icon_button(spec[1], _practice_button.bind(spec[0]), "IconButton", 96)
+			b.name = "Practice_" + spec[0]
+			b.custom_minimum_size = Vector2(96, 96)
+			hud.place_control(b, spec[2], Vector2(28, 28))
+			_btns[spec[0]] = b
 	_layout()
 
 
@@ -76,10 +110,23 @@ func _on_resize() -> void:
 
 
 func _game_reset() -> void:
-	lives = LIVES
+	max_lives = diff(5, LIVES, 2)
+	lives = max_lives
 	acts_done = 0
 	total_time = 0.0
-	if mode == "levels":
+	run_stars = 0
+	run_acts = 0
+	run_perfect = 0
+	run_powerups = 0
+	spring_left = 0.0
+	slow_left = 0.0
+	magnet_left = 0.0
+	net = false
+	if mode == "practice":
+		level = clampi(level if level > 0 else Progression.unlocked(game_id), 1, Progression.unlocked(game_id))
+		act = (level - 1) % 5
+		round_n = (level - 1) / 5
+	elif mode == "levels":
 		act = (level - 1) % 5
 		round_n = (level - 1) / 5
 	elif mode == "time":
@@ -119,7 +166,10 @@ func _build_act() -> void:
 	act_time = 0.0
 	stars_got = 0
 	_failing = false
-	run_speed = 300.0 + round_n * 14.0
+	powerups.clear()
+	set_meta("dodge_power", false)
+	run_speed = (300.0 + round_n * 14.0) * diff(0.9, 1.0, 1.12)
+	var hop_mids: Array = []          # power-up spots on normal trampoline arcs
 	var x := 0.0
 	match act:
 		0:   # Trampoline: every bounce covers a fixed distance, so trampolines are
@@ -139,6 +189,8 @@ func _build_act() -> void:
 				if wide and stars.size() < 3:
 					var apex := SUPER_V * SUPER_V / (2.0 * GRAVITY)
 					stars.append(Vector2(land_x + hop * 0.5, gy - apex - 30))
+				elif not wide:
+					hop_mids.append(Vector2(land_x + hop * 0.5, gy - TRAMP_V * TRAMP_V / (2.0 * GRAVITY) - 40.0))
 				land_x = c
 			var end_x := land_x + d_n - half_w
 			surfaces.append(_surf(end_x, end_x + 900, gy, "ground"))
@@ -150,7 +202,8 @@ func _build_act() -> void:
 			surfaces.append(_surf(300, 300 + length, rope_y, "rope"))
 			var bx := 900.0
 			while bx < 300 + length - 300:
-				hazards.append({"kind": "bird", "x": bx, "y": rope_y - 26.0, "vx": -80.0 - 30 * d, "phase": r.randf() * TAU})
+				hazards.append({"kind": "bird", "x": bx, "y": rope_y - 26.0, "vx": (-80.0 - 30 * d) * _hz, "phase": r.randf() * TAU})
+				hop_mids.append(Vector2(bx - 300.0, rope_y - 45.0))
 				if stars.size() < 3 and r.randf() < 0.5:
 					stars.append(Vector2(bx - 160, rope_y - 170))
 				bx += r.randf_range(520, 760) - d * 140
@@ -162,9 +215,11 @@ func _build_act() -> void:
 			for i in 8 + round_n:
 				var rad := lerpf(100.0, 86.0, d)
 				var hy := gy - rad - r.randf_range(70.0, 90.0)   # a tap-jump arc threads the centre
-				hazards.append({"kind": "hoop", "x": x, "y": hy, "r": rad, "vx": -40.0 - 50.0 * d})
+				hazards.append({"kind": "hoop", "x": x, "y": hy, "r": rad, "vx": (-40.0 - 50.0 * d) * _hz})
 				if stars.size() < 3 and i % 3 == 1:
 					stars.append(Vector2(x, hy))
+				elif i % 3 == 2:
+					hop_mids.append(Vector2(x, hy))
 				if round_n >= 1 and r.randf() < 0.5:
 					hazards.append({"kind": "pot", "x": x + r.randf_range(240, 300), "y": gy, "w": 46.0, "h": 44.0, "vx": 0.0})
 				x += r.randf_range(520, 680) - d * 100
@@ -183,6 +238,8 @@ func _build_act() -> void:
 				surfaces.append(s)
 				if stars.size() < 3 and r.randf() < 0.45:
 					stars.append(Vector2(x + w * 0.5, s.y - 200))
+				else:
+					hop_mids.append(Vector2(x + w * 0.5, s.base_y - 45.0))
 				x += w
 			x += 160
 			surfaces.append(_surf(x, x + 700, gy, "ground"))
@@ -196,11 +253,34 @@ func _build_act() -> void:
 			finish_x = 1e9
 	while stars.size() < 3 and act != 4:
 		stars.append(Vector2(r.randf_range(600, finish_x - 300), gy - 300))
+	_place_powerups(r.seed, hop_mids)
+	checkpoint_x = px
 	py = surfaces[0].y
 	on_surface = 0
 	cam_x = 0.0
 	_update_info()
 	queue_redraw()
+
+
+## Power-ups sit on the path the performer already takes (trampoline arcs,
+## the rope, hoop centres, platform tops), chosen from a seed derived from the
+## level so every device gets the same ones. The level layout itself is untouched.
+func _place_powerups(level_seed: int, spots: Array) -> void:
+	if act == 4 or spots.is_empty():
+		return
+	if mode == "test" and not Router.params.get("powerups", false):
+		return
+	var pr := RandomNumberGenerator.new()
+	pr.seed = level_seed * 31 + 977
+	var kinds := ["net", "slow", "magnet"]
+	if act in [1, 3]:
+		kinds.append("spring")
+	var n := mini(1 if round_n == 0 else 2, spots.size())
+	var pool := spots.duplicate()
+	for k in n:
+		var i := pr.randi() % pool.size()
+		powerups.append({"pos": pool[i], "kind": kinds[pr.randi() % kinds.size()]})
+		pool.remove_at(i)
 
 
 func _surf(x0: float, x1: float, y: float, kind: String) -> Dictionary:
@@ -234,7 +314,7 @@ func jump(v: float) -> void:
 	var s: Dictionary = surfaces[on_surface]
 	if s.kind == "tramp":
 		return   # trampolines bounce you automatically; tapping times the super bounce
-	vy = v
+	vy = v * (SPRING_MULT if spring_left > 0.0 else 1.0)
 	on_surface = -1
 	ducking = 0.0
 	Audio.play("bounce", 1.2, -4.0)
@@ -243,6 +323,13 @@ func jump(v: float) -> void:
 # --- simulation ----------------------------------------------------------------
 
 func _game_update(delta: float) -> void:
+	spring_left = maxf(0.0, spring_left - delta)
+	slow_left = maxf(0.0, slow_left - delta)
+	magnet_left = maxf(0.0, magnet_left - delta)
+	if slow_left > 0.0:
+		delta *= SLOW_MULT
+	if practice and practice_slow:
+		delta *= PRACTICE_SLOW_MULT
 	_t += delta
 	act_time += delta
 	total_time += delta
@@ -282,6 +369,9 @@ func _game_update(delta: float) -> void:
 	if _failing:
 		return
 	_collect_stars()
+	_collect_powerups(delta)
+	if on_surface != -1 and surfaces[on_surface].kind in ["ground", "rope"] and px > checkpoint_x + 500.0:
+		checkpoint_x = px
 	if px >= finish_x:
 		_act_complete()
 		return
@@ -310,14 +400,16 @@ func _land(i: int) -> void:
 	var s: Dictionary = surfaces[i]
 	py = s.y
 	if s.kind == "tramp":
-		var perfect := input.holding or act_time - _tap_t < 0.25
+		var perfect: bool = input.holding or act_time - _tap_t < float(diff(0.35, 0.25, 0.18))
 		vy = SUPER_V if perfect else TRAMP_V
 		on_surface = -1
 		_tramp_flight = true
 		Audio.play("bounce", 1.6 if perfect else 1.0)
 		fx.burst(_screen(Vector2(px, py)), Tokens.ACCENT if perfect else Color.WHITE, 10 if perfect else 5, 220, 400)
 		if perfect:
-			Achievements.add_stat(game_id, "perfect")
+			run_perfect += 1
+			if not practice:
+				Achievements.add_stat(game_id, "perfect")
 			fx.float_text(_screen(Vector2(px, py - 120)), "SUPER!", Tokens.ACCENT, 30)
 			add_score(20)
 		return
@@ -332,10 +424,12 @@ func _balance_update(delta: float) -> void:
 		balance = move_toward(balance, 0.0, delta * 2.0)
 		return
 	if fmod(act_time, 1.6) < delta:
-		wind = rng.randf_range(-1.0, 1.0) * (0.6 + round_n * 0.12)
+		wind = rng.randf_range(-1.0, 1.0) * (0.6 + round_n * 0.12) * diff(0.7, 1.0, 1.3)
 	var push := 0.0
 	if input.holding:
 		push = -1.6 if _touch_x < view_size.x * 0.5 else 1.6
+	else:
+		push = SwipeInput.tilt() * 1.8     # 0 unless tilt controls are on
 	balance += (wind * 0.9 + balance * 0.8 + push) * delta
 	if absf(balance) >= 1.0:
 		_fail("Lost balance!")
@@ -348,12 +442,16 @@ func _dodge_update(delta: float) -> void:
 		return
 	_spawn_t -= delta
 	if _spawn_t <= 0.0:
-		_spawn_t = rng.randf_range(0.9, 1.5) - round_n * 0.06
+		_spawn_t = (rng.randf_range(0.9, 1.5) - round_n * 0.06) * diff(1.25, 1.0, 0.85)
 		var high := rng.randf() < 0.45
 		hazards.append({"kind": "pie" if high else "ball", "x": view_size.x + 60, "y": gy - (96.0 if high else 26.0),
-			"vx": -(380.0 + round_n * 30.0 + rng.randf() * 80.0), "r": 24.0 if high else 22.0})
+			"vx": -(380.0 + round_n * 30.0 + rng.randf() * 80.0) * _hz, "r": 24.0 if high else 22.0})
 		if rng.randf() < 0.2 and stars.size() < 2:
 			stars.append(Vector2(view_size.x + 100, gy - 210))
+		if mode != "test" and dodge_left < 9.0 and not get_meta("dodge_power", false):
+			set_meta("dodge_power", true)
+			var kinds := ["spring", "net", "slow", "magnet"]
+			powerups.append({"pos": Vector2(view_size.x + 160, gy - 40), "kind": kinds[int(seed_value + level) % kinds.size()]})
 
 
 func _body_rect() -> Rect2:
@@ -404,6 +502,11 @@ func _circle_hits(c: Vector2, r: float, rect: Rect2) -> bool:
 
 func _collect_stars() -> void:
 	var br := _body_rect().grow(18)
+	if magnet_left > 0.0:
+		var c := br.get_center()
+		for i in stars.size():
+			if stars[i].distance_to(c) < 380.0:
+				stars[i] = stars[i].move_toward(c, 700.0 * get_process_delta_time())
 	for i in range(stars.size() - 1, -1, -1):
 		if act == 4:
 			var mv := stars[i]
@@ -416,10 +519,42 @@ func _collect_stars() -> void:
 			var sp := _screen(stars[i])
 			stars.remove_at(i)
 			stars_got += 1
-			Achievements.add_stat(game_id, "stars")
+			run_stars += 1
+			if not practice:
+				Achievements.add_stat(game_id, "stars")
 			add_score(100, sp, Tokens.ACCENT)
 			fx.burst(sp, Tokens.ACCENT, 16, 260, 0)
 			Audio.play("powerup")
+
+
+func _collect_powerups(delta: float) -> void:
+	var br := _body_rect().grow(26)
+	for i in range(powerups.size() - 1, -1, -1):
+		var p: Dictionary = powerups[i]
+		if act == 4:
+			p.pos.x -= 240.0 * delta
+			if p.pos.x < -60:
+				powerups.remove_at(i)
+				continue
+		if br.has_point(p.pos):
+			powerups.remove_at(i)
+			activate(str(p.kind), _screen(p.pos))
+
+
+## Turns a power-up on (also used by tests).
+func activate(kind: String, at := Vector2.INF) -> void:
+	var def: Dictionary = POWERUPS[kind]
+	match kind:
+		"spring": spring_left = def.secs
+		"slow": slow_left = def.secs
+		"magnet": magnet_left = def.secs
+		"net": net = true
+	run_powerups += 1
+	if at != Vector2.INF:
+		fx.burst(at, Color(def.color), 14, 240, 0)
+	hud.banner(str(def.name).to_upper(), Color(def.color), 0.6)
+	Audio.play("powerup", 1.2)
+	UI.haptic(15)
 
 
 var last_fail := ""
@@ -428,6 +563,16 @@ var last_fail := ""
 func _fail(why: String) -> void:
 	last_fail = "%s at x=%d balance=%.2f" % [why, int(px), balance]
 	_failing = true
+	if net or practice:
+		var saved := net and not practice
+		net = net and practice      # practice never needs the net
+		Audio.play("bounce", 0.8)
+		fx.burst(_screen(Vector2(px, py - 40)), Tokens.SECONDARY, 14, 260)
+		hud.banner("SAFETY NET!" if saved else "TRY AGAIN", Tokens.SECONDARY, 0.6)
+		var tw0 := create_tween()
+		tw0.tween_interval(0.5)
+		tw0.tween_callback(respawn)
+		return
 	lives -= 1
 	Audio.play("hit")
 	shake(12)
@@ -442,10 +587,74 @@ func _fail(why: String) -> void:
 	tw.tween_callback(_build_act)
 
 
+## Rebuilds the act and puts the performer back at the last checkpoint (a
+## stable stretch of floor or rope passed in this attempt). Stars and items
+## already passed stay gone; hazards right at the checkpoint are cleared.
+func respawn() -> void:
+	if state == State.OVER:
+		return
+	if act == 4:      # dodge: keep the clock running, just clear the air
+		hazards.clear()
+		_failing = false
+		return
+	var cp := checkpoint_x
+	var keep_stars := stars_got
+	_build_act()
+	if cp <= px + 1.0 or not act in [1, 2, 3]:
+		return
+	for i in surfaces.size():
+		var s: Dictionary = surfaces[i]
+		if s.kind in ["ground", "rope"] and cp >= s.x0 and cp <= s.x1:
+			px = cp
+			py = s.y
+			on_surface = i
+			break
+	if px != cp:
+		return
+	checkpoint_x = cp
+	stars_got = keep_stars
+	stars = stars.filter(func(st): return st.x > px + 40.0)
+	powerups = powerups.filter(func(p): return p.pos.x > px + 40.0)
+	for i in range(hazards.size() - 1, -1, -1):
+		var h: Dictionary = hazards[i]
+		if h.x < px:
+			h.scored = true
+		if h.x > px - 80.0 and h.x < px + 320.0:
+			hazards.remove_at(i)
+	cam_x = px - view_size.x * 0.3
+
+
+func _practice_button(which: String) -> void:
+	if not is_playing() and state != State.COUNTDOWN:
+		return
+	match which:
+		"slow":
+			practice_slow = not practice_slow
+			hud.banner("SLOW MOTION" if practice_slow else "NORMAL SPEED", Tokens.SECONDARY, 0.5)
+			return
+		"prev":
+			level = maxi(1, level - 1)
+		"next":
+			level = mini(Progression.unlocked(game_id), level + 1)
+	act = (level - 1) % 5
+	round_n = (level - 1) / 5
+	hud.banner("LEVEL %d · %s" % [level, ACTS[act].to_upper()], Tokens.ACCENT, 0.7)
+	_build_act()
+
+
 func _act_complete() -> void:
 	var bonus := 300 + maxi(0, int((45.0 - act_time) * 5.0))
 	add_score(bonus)
 	Audio.play("levelup")
+	run_acts += 1
+	if practice:
+		hud.banner("ACT CLEAR!", Tokens.SUCCESS, 0.8)
+		var nxt := mini(level + 1, Progression.unlocked(game_id))
+		level = nxt
+		act = (level - 1) % 5
+		round_n = (level - 1) / 5
+		_build_act()
+		return
 	var mask := SaveManager.section("circus_acts")
 	mask[str(act)] = true
 	SaveManager.mark_dirty()
@@ -469,16 +678,22 @@ func _act_complete() -> void:
 
 
 func _update_info() -> void:
-	if act == 4:
+	if practice and act != 4:
+		hud.set_info("L%d" % level, "help")
+	elif act == 4:
 		hud.set_timer(maxf(dodge_left, 0.0))
 	elif mode == "time":
 		hud.set_info("%ds" % int(total_time), "restart")
 	else:
-		hud.set_lives(lives, 3)
+		hud.set_lives(lives, max_lives)
 
 
 func _result_lines() -> Array:
 	return [["Act", ACTS[act]], ["Stars this act", stars_got]]
+
+
+func _run_stats() -> Dictionary:
+	return {"stars": run_stars, "acts": run_acts if mode == "time" else 0, "perfect": run_perfect, "powerups": run_powerups}
 
 
 # --- rendering -----------------------------------------------------------------
@@ -514,6 +729,8 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2(ax - 26, ay - 18), Vector2(52, 60)), Color(0.05, 0.03, 0.08, 0.85))
 	for h in hazards:
 		_draw_hazard(h, true)
+	for p in powerups:
+		_draw_powerup(_screen(p.pos), str(p.kind))
 	for st in stars:
 		var sp := _screen(st)
 		var sz := 26.0 + 3.0 * sin(_t * 6.0)
@@ -536,7 +753,42 @@ func _draw() -> void:
 		var mx := bx + bw * 0.5 + balance * bw * 0.5
 		draw_circle(Vector2(mx, by + 9), 14, Tokens.DANGER if absf(balance) > 0.7 else Tokens.SUCCESS)
 		var font := ThemeDB.fallback_font
-		draw_string(font, Vector2(0, by + 60), "Hold left / right to balance", HORIZONTAL_ALIGNMENT_CENTER, view_size.x, 22, Color(1, 1, 1, 0.6))
+		var hint := "Tilt or hold left / right to balance" if Settings.get_value("tilt_controls") else "Hold left / right to balance"
+		draw_string(font, Vector2(0, by + 60), hint, HORIZONTAL_ALIGNMENT_CENTER, view_size.x, 22, Color(1, 1, 1, 0.6))
+	_draw_active_powerups()
+	if practice_slow:
+		draw_rect(Rect2(Vector2.ZERO, view_size), Color(0.5, 0.8, 1.0, 0.06))
+
+
+func _draw_powerup(p: Vector2, kind: String) -> void:
+	if p.x < -60 or p.x > view_size.x + 60:
+		return
+	var def: Dictionary = POWERUPS[kind]
+	var col := Color(def.color)
+	var bob := 0.0 if Settings.reduced_motion else sin(_t * 4.0 + p.x * 0.01) * 5.0
+	var c := p + Vector2(0, bob)
+	draw_circle(c + Vector2(0, 5), 26, Color(0, 0, 0, 0.3))
+	draw_circle(c, 26, Color("#1b1b2b"))
+	draw_arc(c, 24, 0, TAU, 24, col, 5, true)
+	ArcadeIcon.paint(self, str(def.icon), Rect2(c - Vector2(14, 14), Vector2(28, 28)), col)
+
+
+## Active power-ups as icon chips with a draining bar, under the HUD.
+func _draw_active_powerups() -> void:
+	var items: Array = []
+	if spring_left > 0.0: items.append(["spring", spring_left / POWERUPS.spring.secs])
+	if slow_left > 0.0: items.append(["slow", slow_left / POWERUPS.slow.secs])
+	if magnet_left > 0.0: items.append(["magnet", magnet_left / POWERUPS.magnet.secs])
+	if net: items.append(["net", 1.0])
+	var y := 196.0 + Router.safe_margins().y
+	var x := 24.0 + Router.safe_margins().x
+	for it in items:
+		var def: Dictionary = POWERUPS[it[0]]
+		var col := Color(def.color)
+		draw_rect(Rect2(Vector2(x, y), Vector2(64, 64)), Color(0, 0, 0, 0.45))
+		ArcadeIcon.paint(self, str(def.icon), Rect2(Vector2(x + 14, y + 8), Vector2(36, 36)), col)
+		draw_rect(Rect2(Vector2(x + 6, y + 52), Vector2(52.0 * float(it[1]), 6)), col)
+		x += 74.0
 
 
 func _draw_surface(s: Dictionary) -> void:

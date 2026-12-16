@@ -12,6 +12,10 @@ const MAX_SPEED := 470.0
 const RUSH_TIME := 60.0
 const COMBO_WINDOW := 1.6
 const SHIELD_TIME := 6.0
+const MAGNET_TIME := 6.0
+const MAGNET_RADIUS := 300.0
+const LEVELS := 40
+const RANKS := [[0, "Rookie"], [50, "Floater"], [200, "Sky scout"], [500, "Cloud ace"], [1200, "Sky captain"], [3000, "Balloon legend"]]
 const PX_PER_M := 30.0
 const ENV_LEN := 400.0       # metres per environment
 const ENVS := [
@@ -28,6 +32,9 @@ var speed := BASE_SPEED
 var distance := 0.0
 var time_left := RUSH_TIME
 var shield := 0.0
+var magnet := 0.0
+var course: Dictionary = {}           # levels mode: {length, pop_goal, star_goal, kinds, env}
+var level_done := false
 var combo := 0
 var best_combo := 0
 var combo_t := 0.0
@@ -50,6 +57,8 @@ var _squash := 0.0
 
 func _game_setup() -> void:
 	_cols = equipped("balloon").get("colors", ["#ff5a7a", "#ffd6e0"])
+	if mode == "levels":
+		course = course_for(level)
 	var owned := 0
 	for it in game.skin_slot("balloon").items:
 		if Economy.owns(game_id, it.id):
@@ -85,6 +94,10 @@ func _game_reset() -> void:
 	distance = 0.0
 	time_left = RUSH_TIME
 	shield = 0.0
+	magnet = 0.0
+	level_done = false
+	if mode == "levels":
+		rng.seed = 7919 * level + 13      # the same course every time
 	combo = 0
 	best_combo = 0
 	pops = 0
@@ -102,12 +115,46 @@ func _game_reset() -> void:
 
 
 func env() -> Dictionary:
+	if mode == "levels" and not course.is_empty():
+		return ENVS[int(course.env) % ENVS.size()]
 	return ENVS[int(distance / ENV_LEN) % ENVS.size()]
+
+
+## Numbered level n (1..40): a fixed-length course with a pop goal. Hazards
+## are introduced gradually (vines, then pinwheels, then birds) and the
+## course gets longer and faster. Deterministic from n.
+static func course_for(n: int) -> Dictionary:
+	n = clampi(n, 1, LEVELS)
+	var kinds := ["gate"]
+	if n >= 6:
+		kinds.append("pinwheel")
+	if n >= 13:
+		kinds.append("bird")
+	return {"length": 220 + n * 14, "pop_goal": 8 + n * 2 / 5, "star_goal": 3 + n / 10, "kinds": kinds,
+		"env": (n - 1) / 10, "diff": clampf((n - 1) / 39.0, 0.0, 0.85)}
+
+
+## Stars for a finished course: 1 for finishing, 2 for the pop goal, 3 for
+## the pop goal plus the star goal.
+static func course_stars(c: Dictionary, n_pops: int, n_stars: int) -> int:
+	if n_pops < int(c.pop_goal):
+		return 1
+	return 3 if n_stars >= int(c.star_goal) else 2
+
+
+static func rank_for(total_pops: int) -> String:
+	var r := str(RANKS[0][1])
+	for e in RANKS:
+		if total_pops >= int(e[0]):
+			r = str(e[1])
+	return r
 
 
 # --- simulation ----------------------------------------------------------------
 
 func _difficulty() -> float:
+	if mode == "levels" and not course.is_empty():
+		return float(course.diff)
 	return clampf(distance / 1800.0, 0.0, 1.0)
 
 
@@ -121,6 +168,7 @@ func _game_update(delta: float) -> void:
 			end_game({"title": "Time up!"})
 			return
 	shield = maxf(0.0, shield - delta)
+	magnet = maxf(0.0, magnet - delta)
 	combo_t -= delta
 	if combo_t <= 0.0:
 		combo = 0
@@ -134,9 +182,12 @@ func _game_update(delta: float) -> void:
 	if py > ground_y - PLAYER_R:
 		_hit("the spiky ground")
 		return
-	speed = lerpf(BASE_SPEED, MAX_SPEED, _difficulty())
+	speed = lerpf(BASE_SPEED, MAX_SPEED, _difficulty()) * float(diff(0.85, 1.0, 1.15))
 	var dx := speed * delta
 	distance += dx / PX_PER_M
+	if mode == "levels" and not course.is_empty() and distance >= float(course.length) and not level_done:
+		_finish_course()
+		return
 	for i in clouds.size():
 		var c := clouds[i]
 		c.x -= dx * 0.3 * c.z
@@ -156,7 +207,7 @@ func _step_obstacles(delta: float, dx: float) -> void:
 	_obs_gap -= dx
 	if _obs_gap <= 0.0:
 		_spawn_obstacle()
-		_obs_gap = lerpf(520.0, 300.0, _difficulty()) * rng.randf_range(0.85, 1.2) * (1.6 if mode == "rush" else 1.0)
+		_obs_gap = lerpf(520.0, 300.0, _difficulty()) * rng.randf_range(0.85, 1.2) * (1.6 if mode == "rush" else 1.0) * float(diff(1.25, 1.0, 0.85))
 	for i in range(obstacles.size() - 1, -1, -1):
 		var o: Dictionary = obstacles[i]
 		o.x -= dx * (1.6 if o.kind == "bird" else 1.0)
@@ -186,8 +237,13 @@ func _spawn_obstacle() -> void:
 	var d := _difficulty()
 	var roll := rng.randf()
 	var span := ground_y - top_y
+	if mode == "levels" and not course.is_empty():
+		# Only the hazards this course has introduced so far.
+		var ks: Array = course.kinds
+		var k: String = ks[mini(int(roll * ks.size()), ks.size() - 1)]
+		roll = {"gate": 0.2, "pinwheel": 0.6, "bird": 0.9}[k]
 	if roll < 0.45:
-		var gap_size := lerpf(380.0, 270.0, d)
+		var gap_size := lerpf(380.0, 270.0, d) * float(diff(1.15, 1.0, 0.88))
 		var mid := rng.randf_range(top_y + gap_size * 0.6, ground_y - gap_size * 0.6)
 		obstacles.append({"kind": "gate", "x": x, "w": 70.0, "base_gap": mid, "gap": mid, "size": gap_size,
 			"amp": rng.randf_range(0.0, 60.0 + 80.0 * d), "speed": rng.randf_range(0.8, 1.6), "phase": 0.0})
@@ -219,6 +275,8 @@ func _step_targets(_delta: float, dx: float) -> void:
 			kind = "gold"
 		elif roll < 0.11:
 			kind = "rainbow"
+		elif roll < 0.14:
+			kind = "magnet"
 		elif roll < 0.3:
 			kind = "star"
 		var y := rng.randf_range(top_y + 60, ground_y - 90)
@@ -230,6 +288,13 @@ func _step_targets(_delta: float, dx: float) -> void:
 	for i in range(targets.size() - 1, -1, -1):
 		var t: Dictionary = targets[i]
 		t.x -= dx
+		if magnet > 0.0:
+			# Magnet: pickups in range drift toward the balloon.
+			var to := Vector2(px - t.x, py - t.y)
+			if to.length() < MAGNET_RADIUS and to.length() > 1.0:
+				var pull := to.normalized() * minf(to.length(), 700.0 * _delta)
+				t.x += pull.x
+				t.y += pull.y
 		t.phase += 0.05
 		var ty: float = t.y + sin(t.phase) * 8.0
 		if Vector2(t.x, ty).distance_to(Vector2(px, py)) < t.r + PLAYER_R:
@@ -252,6 +317,10 @@ func _collect(t: Dictionary, p: Vector2) -> void:
 		"rainbow":
 			shield = SHIELD_TIME
 			hud.banner("BUBBLE SHIELD!", Tokens.SECONDARY, 0.7)
+			Audio.play("powerup")
+		"magnet":
+			magnet = MAGNET_TIME
+			hud.banner("MAGNET!", Color("#ff5a7a"), 0.7)
 			Audio.play("powerup")
 	combo = combo + 1 if combo_t > 0.0 else 1
 	combo_t = COMBO_WINDOW
@@ -281,20 +350,35 @@ func _hit(what: String) -> void:
 	end_game({"title": "Popped!", "lines": [["Popped by", what]]})
 
 
+func _finish_course() -> void:
+	level_done = true
+	var st := course_stars(course, pops, stars)
+	Achievements.add_stat(game_id, "levels_cleared")
+	Achievements.set_stat_max(game_id, "top_level", level)
+	Audio.play("levelup")
+	fx.ring(Vector2(px, py), Tokens.ACCENT, 160)
+	complete_level(st, {"lines": [["Pop goal", "%d / %d" % [pops, int(course.pop_goal)]], ["Star goal", "%d / %d" % [stars, int(course.star_goal)]]]})
+
+
 func _update_info() -> void:
 	if mode == "rush":
 		hud.set_timer(time_left)
+	elif mode == "levels" and not course.is_empty():
+		hud.set_info("%d / %d" % [pops, int(course.pop_goal)], "balloon")
 	else:
 		hud.set_info("%d m" % int(distance), "balloon")
 
 
 func _result_lines() -> Array:
-	return [["Distance", "%d m" % int(distance)], ["Targets popped", pops], ["Stars", stars], ["Best combo", "x%d" % best_combo]]
+	var out: Array = [["Distance", "%d m" % int(distance)], ["Targets popped", pops], ["Stars", stars], ["Best combo", "x%d" % best_combo]]
+	out.append(["Rank", rank_for(Achievements.stat(game_id, "pops"))])
+	return out
 
 
 func _run_stats() -> Dictionary:
 	Achievements.set_stat_max(game_id, "best_distance", int(distance))
-	return {"distance": int(distance), "pops": pops}
+	Achievements.add_stat(game_id, "total_distance", int(distance))
+	return {"distance": int(distance), "pops": pops, "combo": best_combo, "stars_run": stars}
 
 
 # --- rendering -----------------------------------------------------------------
@@ -302,6 +386,7 @@ func _run_stats() -> Dictionary:
 func _target_color(t: Dictionary) -> Color:
 	match t.kind:
 		"gold": return Color("#ffc93c")
+		"magnet": return Color("#ff5a7a")
 		"rainbow": return Color.from_hsv(fmod(_t * 0.5, 1.0), 0.6, 1.0)
 	var pal := palette()
 	return Color(pal[int(t.phase * 10.0) % pal.size()])
@@ -333,6 +418,13 @@ func _draw() -> void:
 	for k in range(-1, int(view_size.x / 40.0) + 2):
 		var x := k * 40.0 - sp
 		draw_colored_polygon(PackedVector2Array([Vector2(x, ground_y + 2), Vector2(x + 20, ground_y - 22), Vector2(x + 40, ground_y + 2)]), Color("#e9ecff"))
+	if mode == "levels" and not course.is_empty():
+		var fx_x := px + (float(course.length) - distance) * PX_PER_M
+		if fx_x < view_size.x + 40:
+			for k in int((ground_y - top_y) / 30.0) + 1:
+				for j in 2:
+					var on := (k + j) % 2 == 0
+					draw_rect(Rect2(Vector2(fx_x + j * 15.0, top_y + k * 30.0), Vector2(15, 30)), Color.WHITE if on else Color("#1b1b2b"))
 	for o in obstacles:
 		_draw_obstacle(o)
 	for t in targets:
@@ -390,6 +482,11 @@ func _draw_target(t: Dictionary) -> void:
 		draw_circle(p, t.r * 0.25, Color(1, 1, 1, 0.9))
 	elif t.kind == "gold":
 		ArcadeIcon.paint(self, "coin", Rect2(p - Vector2(14, 14), Vector2(28, 28)), Color.WHITE)
+	elif t.kind == "magnet":
+		# Horseshoe magnet
+		draw_arc(p + Vector2(0, -2), 12, PI, TAU, 12, Color.WHITE, 6)
+		draw_line(p + Vector2(-12, -2), p + Vector2(-12, 10), Color.WHITE, 6)
+		draw_line(p + Vector2(12, -2), p + Vector2(12, 10), Color.WHITE, 6)
 	draw_circle(p + Vector2(-t.r * 0.35, -t.r * 0.4), t.r * 0.2, Color(1, 1, 1, 0.55))
 
 
@@ -422,6 +519,8 @@ func _draw_player() -> void:
 	else:
 		draw_arc(c + Vector2(12, 10), 8, 0.2, PI - 0.2, 10, Color("#1b1b2b"), 3)
 	draw_circle(c + Vector2(-2, 8), 5, Color(_cols[1], 0.8))          # blush
+	if magnet > 0.0 and (magnet > 1.5 or fmod(_t * 8.0, 2.0) < 1.0):
+		draw_arc(c, MAGNET_RADIUS, 0, TAU, 48, Color("#ff5a7a", 0.25), 2, true)
 	if shield > 0.0:
 		var a2 := 0.35 + 0.15 * sin(_t * 8.0)
 		if shield > 1.5 or fmod(_t * 8.0, 2.0) < 1.0:

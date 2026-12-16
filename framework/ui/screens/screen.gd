@@ -47,6 +47,8 @@ func _ready() -> void:
 	_layout()
 	_build()
 	_enter()
+	if UI.has_gamepad():
+		UI.focus_first.call_deferred(self)
 
 
 ## Screen entrance: content rises in over the background.
