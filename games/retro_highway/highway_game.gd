@@ -2,6 +2,11 @@ extends BaseGame
 ## Retro Highway. Top-down endless racer: 4 lanes, lane-based traffic with
 ## per-lane speeds, swervers, coins, near misses, boost, upgrades, four
 ## environments and a day/night cycle. No physics engine: AABB overlap only.
+## Two-way mode sends oncoming traffic down the left lanes; Career (mode
+## "career") hosts the 30-mission list and plays one mission per run.
+
+const Career := preload("res://games/retro_highway/highway_career.gd")
+const CAREER_SCREEN := preload("res://games/retro_highway/highway_career_screen.gd")
 
 const LANES := 4
 const PX_PER_M := 40.0
@@ -13,6 +18,11 @@ const TRIAL_LEN := 3000.0         # time trial distance (m)
 const TRIAL_CP := 600.0           # checkpoint gate spacing (m)
 const TRIAL_CRASH_PENALTY := 5.0
 const POLICE_MAX_GAP := 40.0      # metres
+const WALL_GAP := 2.6             # car lengths: cars closer than this in every lane would wall off the road
+const WALL_HORIZON := 120.0       # seconds of traffic motion checked ahead when spawning in Two-way
+const ONCOMING_NEAR := 100        # near-miss bonus while driving in an oncoming lane
+const NEAR_BONUS := 50
+const DEFAULT_STATS := {"top": 1.0, "accel": 1.0, "grip": 1.0, "w": 0.6, "len": 1.0, "armor": 0}
 const ENVS := [
 	{"name": "City", "side": "#2d3350", "road": "#30364f", "decor": "building"},
 	{"name": "Desert", "side": "#c9965a", "road": "#3a3442", "decor": "cactus"},
@@ -64,6 +74,39 @@ var next_cp := TRIAL_CP
 var trial_finished := false
 var police_gap := 30.0            # metres between you and the patrol car
 var busted := false
+## Driving rules for this run: the mode, or in Career the mission's mode.
+var rule := ""
+var oncoming_m := 0.0             # metres driven in oncoming lanes (Two-way)
+var career_n := 0                 # Career mission being played (1-based), 0 outside Career
+var career_cleared := false
+var career_reward: Dictionary = {}
+var stats: Dictionary = DEFAULT_STATS.duplicate()   # equipped vehicle's stats
+var hosting := false              # mode "career" without a mission: this node only hosts the career list
+var _host: Control
+
+
+# --- career host -------------------------------------------------------------
+
+## The hub's "Career" mode starts this scene with mode "career" and no
+## mission; it then shows the mission list instead of a run.
+func _ready() -> void:
+	if str(Router.params.get("mode", "")) == "career" and int(Router.params.get("mission", 0)) <= 0:
+		hosting = true
+		game_id = str(Router.params.get("game_id", "retro_highway"))
+		game = Games.get_game(game_id)
+		mode = "career"
+		var layer := CanvasLayer.new()
+		add_child(layer)
+		_host = CAREER_SCREEN.new()
+		layer.add_child(_host)
+		return
+	super._ready()
+
+
+func handle_back() -> bool:
+	if hosting:
+		return _host.handle_back()
+	return super.handle_back()
 
 
 # --- setup -------------------------------------------------------------------
@@ -72,6 +115,12 @@ func _game_setup() -> void:
 	_vehicle = equipped("vehicle")
 	_paint = equipped("paint")
 	_wheels = equipped("wheels")
+	stats = DEFAULT_STATS.duplicate()
+	stats.merge(_vehicle.get("stats", {}), true)
+	rule = mode
+	if mode == "career":
+		career_n = clampi(int(Router.params.get("mission", Career.current())), 1, Career.count())
+		rule = str(Career.mission(career_n).mode)
 	_handling = Economy.upgrade_level(game_id, "handling")
 	_magnet = Economy.upgrade_level(game_id, "magnet")
 	_coin_mult = 1.0 + 0.25 * Economy.upgrade_level(game_id, "coin_value")
@@ -127,7 +176,10 @@ func _game_reset() -> void:
 	night_distance = 0.0
 	coins_run = 0
 	near = 0
-	shield = Economy.upgrade_level(game_id, "armor")
+	shield = Economy.upgrade_level(game_id, "armor") + int(stats.armor)
+	oncoming_m = 0.0
+	career_cleared = false
+	career_reward = {}
 	invuln = 0.0
 	crashed = false
 	traffic.clear()
@@ -151,9 +203,14 @@ func _game_reset() -> void:
 
 
 func _game_start() -> void:
-	if mode == "trial":
+	if career_n > 0:
+		var m := Career.mission(career_n)
+		hud.banner("MISSION %d: %s" % [career_n, str(m.desc).to_upper()], Tokens.ACCENT, 1.2)
+	elif rule == "trial":
 		hud.banner("REACH %d m!" % int(TRIAL_LEN), Tokens.ACCENT, 0.8)
-	elif mode == "police":
+	elif rule == "twoway":
+		hud.banner("ONCOMING TRAFFIC ON THE LEFT!", Tokens.SECONDARY, 0.8)
+	elif rule == "police":
 		hud.banner("LOSE THE POLICE!", Tokens.DANGER, 0.8)
 	elif shield > 0:
 		hud.banner("SHIELD x%d" % shield, Tokens.SECONDARY, 0.7)
@@ -166,7 +223,7 @@ func env() -> Dictionary:
 
 
 func is_night() -> bool:
-	return mode == "night" or int(distance / ENV_LEN) % (ENVS.size() * 2) >= ENVS.size()
+	return rule == "night" or int(distance / ENV_LEN) % (ENVS.size() * 2) >= ENVS.size()
 
 
 func _add_decor(y: float) -> void:
@@ -195,28 +252,34 @@ func _game_update(delta: float) -> void:
 	var holding: bool = input.holding or (_btns.has("gas") and _btns.gas.is_down)
 	_hold_t = _hold_t + delta if holding else 0.0
 	boosting = _hold_t > 0.18
-	var target_speed := minf(BASE_SPEED + distance * 0.12, MAX_SPEED) * float(diff(0.92, 1.0, 1.08))
-	speed = lerpf(speed, target_speed * (BOOST if boosting else 1.0), minf(1.0, delta * 3.0))
+	var target_speed := minf(BASE_SPEED + distance * 0.12, MAX_SPEED) * float(diff(0.92, 1.0, 1.08)) * float(stats.top)
+	speed = lerpf(speed, target_speed * (BOOST if boosting else 1.0), minf(1.0, delta * 3.0 * float(stats.accel)))
 	# Steering: lanes, or free steering with tilt.
 	var tilt := SwipeInput.tilt()
 	if tilt != 0.0:
 		player_x = clampf(player_x + tilt * 700.0 * delta, road.position.x + lane_w * 0.5, road.end.x - lane_w * 0.5)
 		player_lane = clampi(int((player_x - road.position.x) / lane_w), 0, LANES - 1)
 	else:
-		var k := 11.0 + _handling * 3.5
+		var k := (11.0 + _handling * 3.5) * float(stats.grip)
 		player_x = lerpf(player_x, _lane_x(player_lane), minf(1.0, delta * k))
 	var dm := speed * delta / PX_PER_M
 	distance += dm
 	if is_night():
 		night_distance += dm
+	var against := in_oncoming_lane()
+	if against:
+		oncoming_m += dm
 	var whole := int(distance)
 	if whole > _scored_m:
-		var pts := (whole - _scored_m) * (2 if boosting and mode != "trial" else 1)
-		add_score(int(pts * (1.5 if mode == "night" else (1.2 if mode == "police" else 1.0))))
+		var pts := (whole - _scored_m) * (2 if boosting and rule != "trial" else 1) * (2 if against else 1)
+		add_score(int(pts * (1.5 if rule == "night" else (1.2 if rule == "police" else 1.0))))
 		_scored_m = whole
-	if mode == "trial" and _trial_update(delta):
+	if rule == "trial" and _trial_update(delta):
 		return
-	if mode == "police" and _police_update(delta):
+	if rule == "police" and _police_update(delta):
+		return
+	if career_n > 0 and career_value() >= float(Career.mission(career_n).goal):
+		_career_clear()
 		return
 	_dash = fmod(_dash + speed * delta, 120.0)
 	_step_decor(delta)
@@ -244,7 +307,7 @@ func _step_traffic(delta: float) -> void:
 	var pr := _player_rect()
 	for i in range(traffic.size() - 1, -1, -1):
 		var c: Dictionary = traffic[i]
-		c.y += (speed - c.speed) * delta
+		c.y += (speed + c.speed if c.get("onc", false) else speed - c.speed) * delta
 		if c.kind == "swerver":
 			c.t -= delta
 			if c.t <= 0.0:
@@ -264,7 +327,7 @@ func _step_traffic(delta: float) -> void:
 				traffic.remove_at(i)
 				hud.banner("SHIELD SAVED YOU!", Tokens.SECONDARY, 0.7)
 				continue
-			elif mode == "trial":
+			elif rule == "trial":
 				time_left -= TRIAL_CRASH_PENALTY
 				invuln = 1.4
 				speed *= 0.5
@@ -280,13 +343,14 @@ func _step_traffic(delta: float) -> void:
 			c.near_done = true
 			if absf(c.x - player_x) < lane_w * 1.15 and invuln <= 0.0:
 				near += 1
-				if mode == "police":
+				if rule == "police":
 					police_gap = minf(POLICE_MAX_GAP, police_gap + 6.0)
-				add_score(50, Vector2(player_x, player_y - 90), Tokens.SECONDARY)
-				fx.float_text(Vector2(player_x, player_y - 130), "NEAR MISS!", Tokens.SECONDARY, 30)
+				var against := in_oncoming_lane()
+				add_score(ONCOMING_NEAR if against else NEAR_BONUS, Vector2(player_x, player_y - 90), Tokens.SECONDARY)
+				fx.float_text(Vector2(player_x, player_y - 130), "HEAD-ON MISS!" if against else "NEAR MISS!", Tokens.SECONDARY, 30)
 				Audio.play("whoosh")
 				UI.haptic(10)
-		if c.y > view_size.y + car_len * 3:
+		if c.y > view_size.y + car_len * 3 or c.y < -view_size.y * 2.0 - car_len * 4:
 			traffic.remove_at(i)
 
 
@@ -315,14 +379,77 @@ func _spawn_row() -> void:
 		if not _lane_free(l, y):
 			continue
 		var kinds := ["car", "car", "van", "truck", "bike"]
-		if distance > 800:
-			kinds.append("swerver")
+		if distance > 800 and rule != "twoway":
+			kinds.append("swerver")      # swervers would cross into oncoming lanes
 		var kind: String = kinds[rng.randi() % kinds.size()]
 		var cols: Array = TRAFFIC[kind].colors
 		var spd := lane_speed[l] * (1.25 if kind == "bike" else (0.8 if kind == "truck" else 1.0))
-		traffic.append({"lane": l, "x": _lane_x(l), "y": y, "kind": kind, "color": Color(cols[rng.randi() % cols.size()]),
-			"speed": spd, "near_done": false, "t": rng.randf_range(0.8, 1.6)})
+		var car := {"lane": l, "x": _lane_x(l), "y": y, "kind": kind, "color": Color(cols[rng.randi() % cols.size()]),
+			"speed": spd, "near_done": false, "t": rng.randf_range(0.8, 1.6), "onc": is_oncoming(l)}
+		if rule == "twoway" and would_wall(car):
+			continue
+		traffic.append(car)
 		placed += 1
+
+
+## Two-way: true for the left lanes, where traffic drives towards the player.
+func is_oncoming(l: int) -> bool:
+	return rule == "twoway" and l < LANES / 2
+
+
+func in_oncoming_lane() -> bool:
+	return is_oncoming(player_lane)
+
+
+## Screen speed of a car relative to the road scroll. Every car also moves by
+## the player's speed, so the gap between two cars changes only by these.
+func _rel_v(c: Dictionary) -> float:
+	return float(c.speed) if c.get("onc", false) else -float(c.speed)
+
+
+## Two-way spawning guard. Oncoming and same-way cars close on each other, so
+## a gap that is open at spawn time can close later. Cars move in straight
+## lines (no swervers in Two-way), so this checks the next WALL_HORIZON
+## seconds: if every other lane would at some moment have a car within
+## WALL_GAP car lengths of the new one, the new car is not spawned. Since
+## every car passed this check, all four lanes are never blocked together.
+func would_wall(cand: Dictionary) -> bool:
+	var w := car_len * WALL_GAP
+	var common: Array = [[0.0, WALL_HORIZON]]
+	for l in LANES:
+		if l == int(cand.lane):
+			continue
+		var spans: Array = []
+		for o in traffic:
+			if int(o.lane) != l:
+				continue
+			var d0: float = float(cand.y) - float(o.y)
+			var dv: float = _rel_v(cand) - _rel_v(o)
+			if is_zero_approx(dv):
+				if absf(d0) < w:
+					spans.append([0.0, WALL_HORIZON])
+				continue
+			var a := (-w - d0) / dv
+			var b := (w - d0) / dv
+			var lo := maxf(0.0, minf(a, b))
+			var hi := minf(WALL_HORIZON, maxf(a, b))
+			if lo < hi:
+				spans.append([lo, hi])
+		common = _intersect_spans(common, spans)
+		if common.is_empty():
+			return false
+	return true
+
+
+static func _intersect_spans(a: Array, b: Array) -> Array:
+	var out: Array = []
+	for x in a:
+		for y in b:
+			var lo := maxf(x[0], y[0])
+			var hi := minf(x[1], y[1])
+			if lo < hi:
+				out.append([lo, hi])
+	return out
 
 
 func _step_pickups(delta: float) -> void:
@@ -366,6 +493,9 @@ func _trial_update(delta: float) -> bool:
 		trial_finished = true
 		var bonus := 2000 + int(maxf(time_left, 0.0) * 50.0)
 		add_score(bonus)
+		if career_n > 0 and career_value() >= float(Career.mission(career_n).goal):
+			_career_clear([["Time left", "%.1f s" % maxf(time_left, 0.0)], ["Finish bonus", bonus]])
+			return true
 		end_game({"title": "Finish!", "won": true, "lines": [["Time left", "%.1f s" % maxf(time_left, 0.0)], ["Finish bonus", bonus]]})
 		return true
 	if time_left <= 0.0:
@@ -394,6 +524,41 @@ func _police_update(delta: float) -> bool:
 	return false
 
 
+## Live value of the Career mission's stat in this run.
+func career_value() -> float:
+	if career_n <= 0:
+		return 0.0
+	match str(Career.mission(career_n).stat):
+		"distance": return distance
+		"near": return float(near)
+		"coins_run": return float(coins_run)
+		"oncoming": return oncoming_m
+		"trial_finish": return 1.0 if trial_finished else 0.0
+		"trial_spare": return maxf(time_left, 0.0) if trial_finished else 0.0
+	return 0.0
+
+
+## The Career mission's goal is met: record it (pays once) and end the run as a win.
+func _career_clear(lines: Array = []) -> void:
+	career_cleared = true
+	career_reward = Career.complete(career_n)
+	var m := Career.mission(career_n)
+	if not career_reward.is_empty():
+		lines.append(["Mission reward", "+%d" % int(career_reward.coins)])
+		if str(career_reward.vehicle) != "":
+			lines.append(["New vehicle", _vehicle_name(str(career_reward.vehicle))])
+		if career_n < Career.count():
+			lines.append(["Next mission", "%d. %s" % [career_n + 1, Career.mission(career_n + 1).title]])
+	end_game({"title": "Mission complete!", "won": true, "lines": [["Mission", "%d. %s" % [career_n, m.title]]] + lines})
+
+
+func _vehicle_name(id: String) -> String:
+	for it in game.skin_slot("vehicle").items:
+		if it.id == id:
+			return str(it.name)
+	return id
+
+
 func _crash(c: Dictionary, r: Rect2) -> void:
 	crashed = true
 	_smash(c, r)
@@ -418,21 +583,27 @@ func _car_rect(c: Dictionary) -> Rect2:
 
 
 func _player_rect() -> Rect2:
-	var size := Vector2(lane_w * 0.6, car_len)
+	var size := Vector2(lane_w * float(stats.w), car_len * float(stats.len))
 	return Rect2(Vector2(player_x, player_y) - size * 0.5, size)
 
 
 func _update_info() -> void:
-	if mode == "trial":
+	if rule == "trial":
 		hud.set_timer(maxf(time_left, 0.0))
-	elif mode == "police":
+	elif rule == "police":
 		hud.set_info("%d m" % int(police_gap), "heart")
 	else:
 		hud.set_info("%d m" % int(distance), "car")
 
 
 func _result_lines() -> Array:
-	return [["Distance", "%d m" % int(distance)], ["Near misses", near], ["Coins picked", coins_run]]
+	var out := [["Distance", "%d m" % int(distance)], ["Near misses", near], ["Coins picked", coins_run]]
+	if rule == "twoway":
+		out.append(["Oncoming lanes", "%d m" % int(oncoming_m)])
+	if career_n > 0 and not career_cleared:
+		var m := Career.mission(career_n)
+		out.append(["Mission %d" % career_n, "%d / %d" % [int(career_value()), int(m.goal)]])
+	return out
 
 
 func _run_stats() -> Dictionary:
@@ -441,13 +612,17 @@ func _run_stats() -> Dictionary:
 	Achievements.add_stat(game_id, "night_total", int(night_distance))
 	Achievements.set_stat_max(game_id, "best_distance", int(distance))
 	Achievements.set_stat_max(game_id, "best_near", near)
+	Achievements.set_stat_max(game_id, "best_oncoming", int(oncoming_m))
 	return {"distance": int(distance), "coins_run": coins_run, "near": near, "night_distance": int(night_distance),
-		"trial_finish": 1 if trial_finished else 0, "police_distance": int(distance) if mode == "police" else 0}
+		"trial_finish": 1 if trial_finished else 0, "police_distance": int(distance) if rule == "police" else 0,
+		"oncoming": int(oncoming_m)}
 
 
 # --- rendering -----------------------------------------------------------------
 
 func _draw() -> void:
+	if hosting:
+		return
 	var e := env()
 	var night := is_night()
 	draw_rect(Rect2(Vector2.ZERO, view_size), Color(e.side))
@@ -458,7 +633,15 @@ func _draw() -> void:
 	# Road
 	draw_rect(road.grow_individual(10, 0, 10, 0), Color("#d9dce8"))
 	draw_rect(road, Color(e.road))
+	if rule == "twoway":
+		# Oncoming lanes: a faint red tint and a double yellow centre line.
+		draw_rect(Rect2(road.position, Vector2(lane_w * LANES / 2, road.size.y)), Color(1, 0.2, 0.2, 0.05))
+		var cx := road.position.x + lane_w * LANES / 2
+		for dx in [-7.0, 3.0]:
+			draw_rect(Rect2(cx + dx, 0, 4, view_size.y), Color("#ffc93c"))
 	for l in range(1, LANES):
+		if rule == "twoway" and l == LANES / 2:
+			continue
 		var x := road.position.x + l * lane_w
 		var y := -120.0 + _dash
 		while y < view_size.y:
@@ -469,13 +652,13 @@ func _draw() -> void:
 		draw_circle(p + Vector2(0, 6), 18, Color(0, 0, 0, 0.25))
 		draw_circle(p + Vector2(0, bob), 18, Tokens.ACCENT)
 		draw_circle(p + Vector2(0, bob), 11, Tokens.ACCENT.darkened(0.2))
-	if mode == "trial":
+	if rule == "trial":
 		_draw_gate(next_cp if next_cp < TRIAL_LEN else TRIAL_LEN, next_cp >= TRIAL_LEN)
 		if next_cp < TRIAL_LEN:
 			_draw_gate(TRIAL_LEN, true)
 	for c in traffic:
-		_draw_car(_car_rect(c), c.color, c.kind, false, night)
-	if mode == "police" and not busted:
+		_draw_car(_car_rect(c), c.color, c.kind, false, night, Color.WHITE, c.get("onc", false))
+	if rule == "police" and not busted:
 		_draw_police()
 	if not crashed:
 		var pr := _player_rect()
@@ -494,6 +677,8 @@ func _draw() -> void:
 			var a := pr2.position + Vector2(8, 0)
 			var b := Vector2(pr2.end.x - 8, pr2.position.y)
 			draw_colored_polygon(PackedVector2Array([a, b, b + Vector2(90, -420), a + Vector2(-90, -420)]), Color(1, 0.95, 0.7, 0.16))
+	if in_oncoming_lane() and not crashed:
+		draw_string(ThemeDB.fallback_font, Vector2(0, view_size.y * 0.2), "ONCOMING  x2", HORIZONTAL_ALIGNMENT_CENTER, view_size.x, 30, Color(Tokens.SECONDARY, 0.85))
 	# Environment label at boundaries
 	var into := fmod(distance, ENV_LEN)
 	if into < 60.0 and distance > 60.0:
@@ -542,7 +727,13 @@ func _draw_police() -> void:
 	draw_rect(Rect2(r.position + Vector2(r.size.x * 0.5, r.size.y * 0.3), Vector2(r.size.x * 0.5 - 4, 10)), blue.darkened(0.6) if blink else blue)
 
 
-func _draw_car(r: Rect2, col: Color, shape: String, is_player: bool, night: bool, trim := Color.WHITE) -> void:
+const SPECIAL_SHAPES := ["rickshaw", "cruiser", "taxi", "bus", "pickup", "suv", "racer"]
+
+
+func _draw_car(r: Rect2, col: Color, shape: String, is_player: bool, night: bool, trim := Color.WHITE, onc := false) -> void:
+	if shape in SPECIAL_SHAPES:
+		_draw_special(r, col, trim, shape, night)
+		return
 	draw_rect(Rect2(r.position + Vector2(6, 10), r.size), Color(0, 0, 0, 0.3))
 	var wheel := Color("#1b1b2b")
 	var wl := r.size.y * 0.18
@@ -598,12 +789,126 @@ func _draw_car(r: Rect2, col: Color, shape: String, is_player: bool, night: bool
 			draw_rect(Rect2(body.position + Vector2(body.size.x * 0.2, body.size.y * 0.45), Vector2(body.size.x * 0.6, 6)), trim)
 		draw_rect(Rect2(body.position + Vector2(4, 0), Vector2(12, 6)), Color("#fff6c2"))
 		draw_rect(Rect2(Vector2(body.end.x - 16, body.position.y), Vector2(12, 6)), Color("#fff6c2"))
+	elif onc:
+		# Oncoming traffic faces the player: headlights (and their glow at night).
+		var hl := Color("#fff6c2")
+		draw_rect(Rect2(Vector2(body.position.x + 4, body.end.y - 7), Vector2(12, 7)), hl)
+		draw_rect(Rect2(Vector2(body.end.x - 16, body.end.y - 7), Vector2(12, 7)), hl)
+		if night:
+			var a := Vector2(body.position.x + 6, body.end.y)
+			var b := Vector2(body.end.x - 6, body.end.y)
+			draw_colored_polygon(PackedVector2Array([a, b, b + Vector2(40, 180), a + Vector2(-40, 180)]), Color(1, 0.95, 0.7, 0.14))
 	else:
 		# Tail lights face the player.
 		draw_rect(Rect2(Vector2(body.position.x + 4, body.end.y - 6), Vector2(12, 6)), Color("#ff3d3d"))
 		draw_rect(Rect2(Vector2(body.end.x - 16, body.end.y - 6), Vector2(12, 6)), Color("#ff3d3d"))
 		if shape == "swerver":
 			draw_circle(body.get_center(), 6, Tokens.ACCENT if fmod(_t * 4.0, 2.0) < 1.0 else Color.WHITE)
+
+
+## Garage vehicles with their own silhouettes (player only, top-down, nose up).
+func _draw_special(r: Rect2, col: Color, trim: Color, shape: String, night: bool) -> void:
+	var glass := Color("#1d2a4a") if not night else Color("#0d1222")
+	var tyre := Color("#1b1b2b")
+	var hub := Color(_wheels.get("colors", ["#1b1b2b", "#5a6380"])[1])
+	var lamp := Color("#fff6c2")
+	var p := r.position
+	var w := r.size.x
+	var h := r.size.y
+	draw_rect(Rect2(p + Vector2(6, 10), r.size), Color(0, 0, 0, 0.28))
+	match shape:
+		"rickshaw":
+			# Three-wheeler: one front wheel, two rear, open cab, canvas roof.
+			draw_rect(Rect2(p + Vector2(w * 0.5 - 4, -2), Vector2(8, h * 0.16)), tyre)
+			for wx in [-6.0, w - 2.0]:
+				draw_rect(Rect2(p + Vector2(wx, h * 0.66), Vector2(8, h * 0.2)), tyre)
+			draw_colored_polygon(PackedVector2Array([p + Vector2(w * 0.3, h * 0.05), p + Vector2(w * 0.7, h * 0.05),
+				p + Vector2(w, h * 0.35), p + Vector2(w, h), p + Vector2(0, h), p + Vector2(0, h * 0.35)]), col)
+			draw_rect(Rect2(p + Vector2(2, h * 0.3), Vector2(w - 4, h * 0.62)), trim)            # canvas roof
+			draw_rect(Rect2(p + Vector2(5, h * 0.36), Vector2(w - 10, 4)), trim.darkened(0.25))
+			draw_rect(Rect2(p + Vector2(w * 0.32, h * 0.12), Vector2(w * 0.36, h * 0.12)), glass)
+			draw_circle(p + Vector2(w * 0.5, h * 0.06), 5, lamp)
+		"cruiser":
+			# Heavy single-cylinder cruiser: two tyres in line, round tank, wide bars, rider.
+			draw_rect(Rect2(p + Vector2(w * 0.5 - 5, 0), Vector2(10, h * 0.26)), tyre)
+			draw_rect(Rect2(p + Vector2(w * 0.5 - 6, h * 0.72), Vector2(12, h * 0.28)), tyre)
+			draw_rect(Rect2(p + Vector2(w * 0.2, h * 0.18), Vector2(w * 0.6, h * 0.62)), col)
+			draw_line(p + Vector2(-w * 0.45, h * 0.2), p + Vector2(w * 1.45, h * 0.2), Color("#c9d1e6"), 4)
+			draw_circle(p + Vector2(w * 0.5, h * 0.36), w * 0.34, trim)                           # tank
+			draw_circle(p + Vector2(w * 0.5, h * 0.58), w * 0.48, Color("#5a3a2a"))               # rider's back
+			draw_circle(p + Vector2(w * 0.5, h * 0.5), w * 0.36, Color("#2a2a3a"))                # helmet
+			draw_circle(p + Vector2(w * 0.5, h * 0.04), 5, lamp)
+		"taxi":
+			# Classic rounded taxi: black body, yellow roof and a roof sign.
+			for wy in [0.16, 0.7]:
+				for wx in [-5.0, w - 3.0]:
+					draw_rect(Rect2(p + Vector2(wx, h * wy), Vector2(8, h * 0.16)), tyre)
+			draw_rect(Rect2(p + Vector2(0, h * 0.06), Vector2(w, h * 0.88)), col)
+			draw_circle(p + Vector2(w * 0.25, h * 0.08), w * 0.25, col)
+			draw_circle(p + Vector2(w * 0.75, h * 0.08), w * 0.25, col)
+			draw_circle(p + Vector2(w * 0.25, h * 0.92), w * 0.25, col)
+			draw_circle(p + Vector2(w * 0.75, h * 0.92), w * 0.25, col)
+			draw_rect(Rect2(p + Vector2(5, h * 0.26), Vector2(w - 10, h * 0.5)), trim)            # yellow roof
+			draw_rect(Rect2(p + Vector2(7, h * 0.22), Vector2(w - 14, h * 0.07)), glass)
+			draw_rect(Rect2(p + Vector2(7, h * 0.74), Vector2(w - 14, h * 0.06)), glass)
+			draw_rect(Rect2(p + Vector2(w * 0.3, h * 0.44), Vector2(w * 0.4, h * 0.1)), Color("#f4f6ff"))   # TAXI sign
+			draw_rect(Rect2(p + Vector2(w * 0.12, 0), Vector2(10, 6)), lamp)
+			draw_rect(Rect2(p + Vector2(w * 0.88 - 10, 0), Vector2(10, 6)), lamp)
+		"bus":
+			# Long coach: three axles, roof hatches, a long glass band.
+			for wy in [0.1, 0.62, 0.8]:
+				for wx in [-5.0, w - 3.0]:
+					draw_rect(Rect2(p + Vector2(wx, h * wy), Vector2(8, h * 0.1)), tyre)
+			draw_rect(r, col)
+			draw_rect(Rect2(p + Vector2(4, h * 0.03), Vector2(w - 8, h * 0.08)), glass)
+			draw_rect(Rect2(p + Vector2(w * 0.18, h * 0.16), Vector2(w * 0.64, h * 0.8)), trim)
+			for k in 3:
+				draw_rect(Rect2(p + Vector2(w * 0.32, h * (0.26 + k * 0.24)), Vector2(w * 0.36, h * 0.1)), trim.darkened(0.2))
+			draw_rect(Rect2(p + Vector2(0, h * 0.5), Vector2(w, 6)), col.darkened(0.3))
+			draw_rect(Rect2(p + Vector2(4, 0), Vector2(12, 5)), lamp)
+			draw_rect(Rect2(p + Vector2(w - 16, 0), Vector2(12, 5)), lamp)
+		"pickup":
+			for wy in [0.14, 0.72]:
+				for wx in [-5.0, w - 3.0]:
+					draw_rect(Rect2(p + Vector2(wx, h * wy), Vector2(8, h * 0.16)), tyre)
+					draw_rect(Rect2(p + Vector2(wx + 2, h * wy + h * 0.05), Vector2(4, h * 0.06)), hub)
+			draw_rect(r, col)
+			draw_rect(Rect2(p + Vector2(6, h * 0.16), Vector2(w - 12, h * 0.14)), glass)
+			draw_rect(Rect2(p + Vector2(6, h * 0.34), Vector2(w - 12, h * 0.08)), col.darkened(0.2))
+			draw_rect(Rect2(p + Vector2(6, h * 0.48), Vector2(w - 12, h * 0.48)), col.darkened(0.35))   # open bed
+			draw_rect(Rect2(p + Vector2(10, h * 0.56), Vector2(w - 20, h * 0.3)), trim, false, 3)
+			draw_rect(Rect2(p + Vector2(4, 0), Vector2(12, 6)), lamp)
+			draw_rect(Rect2(p + Vector2(w - 16, 0), Vector2(12, 6)), lamp)
+		"suv":
+			for wy in [0.14, 0.72]:
+				for wx in [-6.0, w - 2.0]:
+					draw_rect(Rect2(p + Vector2(wx, h * wy), Vector2(8, h * 0.17)), tyre)
+			draw_rect(r, col)
+			draw_rect(Rect2(p + Vector2(4, h * 0.2), Vector2(w - 8, h * 0.66)), col.lightened(0.1))
+			draw_rect(Rect2(p + Vector2(7, h * 0.18), Vector2(w - 14, h * 0.13)), glass)
+			draw_rect(Rect2(p + Vector2(7, h * 0.78), Vector2(w - 14, h * 0.08)), glass)
+			for k in 4:     # roof rails and rack
+				draw_rect(Rect2(p + Vector2(8, h * (0.36 + k * 0.1)), Vector2(w - 16, 3)), trim)
+			draw_rect(Rect2(p + Vector2(w - 14, h * 0.9), Vector2(10, h * 0.1)), Color("#1b1b2b"))   # spare wheel
+			draw_rect(Rect2(p + Vector2(4, 0), Vector2(12, 6)), lamp)
+			draw_rect(Rect2(p + Vector2(w - 16, 0), Vector2(12, 6)), lamp)
+		"racer":
+			# Open-wheel racer: exposed wheels, narrow nose, front and rear wings.
+			for wy in [0.12, 0.7]:
+				for wx in [-w * 0.18, w * 0.9]:
+					draw_rect(Rect2(p + Vector2(wx, h * wy), Vector2(w * 0.28, h * 0.2)), tyre)
+					draw_rect(Rect2(p + Vector2(wx + w * 0.08, h * wy + h * 0.07), Vector2(w * 0.12, h * 0.06)), hub)
+			draw_rect(Rect2(p + Vector2(-w * 0.1, 0), Vector2(w * 1.2, h * 0.07)), trim)        # front wing
+			draw_colored_polygon(PackedVector2Array([p + Vector2(w * 0.42, h * 0.04), p + Vector2(w * 0.58, h * 0.04),
+				p + Vector2(w * 0.75, h * 0.45), p + Vector2(w * 0.8, h * 0.92), p + Vector2(w * 0.2, h * 0.92), p + Vector2(w * 0.25, h * 0.45)]), col)
+			draw_circle(p + Vector2(w * 0.5, h * 0.5), w * 0.17, Color("#1b1b2b"))               # cockpit
+			draw_circle(p + Vector2(w * 0.5, h * 0.5), w * 0.1, trim)                            # helmet
+			draw_rect(Rect2(p + Vector2(-w * 0.05, h * 0.92), Vector2(w * 1.1, h * 0.08)), col.darkened(0.3))   # rear wing
+	if shape != "cruiser" and str(_paint.get("pattern", "")) == "flames":
+		var fl := Color(_paint.colors[1])
+		for k in 2:
+			var bx := p.x + w * (0.25 + k * 0.4)
+			draw_colored_polygon(PackedVector2Array([Vector2(bx, p.y + h * 0.05), Vector2(bx + w * 0.12, p.y + h * 0.3), Vector2(bx - w * 0.05, p.y + h * 0.22)]), fl)
 
 
 func _draw_decor(kind: String, p: Vector2, s: float) -> void:

@@ -15,6 +15,7 @@ static func make() -> Dictionary:
 		"scene": "res://games/circus_jump/circus_game.gd",
 		"coins_per_points": 40,
 		"level_count": 40,
+		"level_extras": "res://games/circus_jump/circus_tickets.gd",
 		"modes": [
 			{"id": "levels", "title": "Continue", "icon": "play", "desc": "The next act of your circus tour."},
 			{"id": "time", "title": "Grand show", "icon": "bolt", "desc": "All five acts back to back against the clock."},
@@ -28,6 +29,7 @@ static func make() -> Dictionary:
 			{"title": "Rings & platforms", "text": "Leap through the middle of the hoops without touching the rim. Time your jumps onto moving platforms.", "icon": "restart"},
 			{"title": "Dodge", "text": "Jump over low juggling balls and duck under high pies until the curtain falls.", "icon": "heart"},
 			{"title": "Power-ups", "text": "Grab spring shoes (higher jumps), a safety net (saves one slip), slow-time and a star magnet. Active power-ups show under the score.", "icon": "bolt"},
+			{"title": "Golden tickets", "text": "Every level hides 3 golden tickets off the usual path: hold a jump or a hop, or risk a super bounce, to reach them. You never need them to finish. Find all 24 in one act for a 250-coin bonus.", "icon": "gift"},
 			{"title": "Tilt", "text": "Turn on Tilt controls in Settings to balance on the tightrope by tilting the phone.", "icon": "gear"},
 			{"title": "Stars", "text": "Every act hides 3 stars, which decide your rating. Unlock new performers and costumes in Skins.", "icon": "star"},
 		],
@@ -52,6 +54,7 @@ static func make() -> Dictionary:
 			{"id": "power_2", "desc": "Grab 2 power-ups in one run", "stat": "powerups", "goal": 2, "per_run": true, "coins": 40},
 			{"id": "show_3", "desc": "Clear 3 acts in one Grand show", "stat": "acts", "goal": 3, "per_run": true, "coins": 60},
 			{"id": "stars_total_30", "desc": "Collect 30 stars in total", "stat": "stars", "goal": 30, "coins": 80},
+			{"id": "ticket_1", "desc": "Find a golden ticket", "stat": "tickets", "goal": 1, "per_run": true, "coins": 50},
 			{"id": "show_5", "desc": "Finish a whole Grand show", "stat": "acts", "goal": 5, "per_run": true, "coins": 120},
 		],
 		"achievements": [
@@ -59,6 +62,8 @@ static func make() -> Dictionary:
 			{"id": "all_acts", "title": "Five-ring circus", "desc": "Clear each of the five acts once.", "coins": 50, "stat": "acts_mask_count", "goal": 5},
 			{"id": "stars_60", "title": "Star of the show", "desc": "Collect 60 stars.", "coins": 60, "stat": "stars", "goal": 60},
 			{"id": "level_40", "title": "Grand finale", "desc": "Clear level 40.", "coins": 150, "stat": "top_level", "goal": 40},
+			{"id": "ticket_act", "title": "Golden pass", "desc": "Find every golden ticket in one act.", "coins": 100, "stat": "ticket_acts", "goal": 1},
+			{"id": "tickets_30", "title": "Ticket hunter", "desc": "Find 30 golden tickets.", "coins": 60, "stat": "tickets", "goal": 30},
 			{"id": "super_25", "title": "Super bouncer", "desc": "Perform 25 perfect trampoline bounces.", "coins": 40, "stat": "perfect", "goal": 25},
 		],
 		"daily": {"title": "Daily act", "base_target": 600, "step": 100, "variants": 5, "reward": 50},
