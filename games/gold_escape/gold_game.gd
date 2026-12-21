@@ -4,6 +4,7 @@ extends BaseGame
 ## and outsmart guards who path-find over the same movement rules.
 
 const GL := preload("res://games/gold_escape/gold_levels.gd")
+const Pal := preload("res://games/gold_escape/gold_palettes.gd")
 const RUN_SPEED := 4.2
 const FALL_SPEED := 8.0
 const HOLE_TIME := 6.0
@@ -13,6 +14,8 @@ const CRUMBLE_BACK := 5.0
 const LIVES := 3
 const TIME_ATTACK := 120.0
 const ZOOMS := [1.0, 1.5, 2.0]
+const CONTROL_STYLES := ["stick", "dpad", "swipe"]   # swipe works in every style
+const CONTROL_NAMES := {"stick": "Stick", "dpad": "D-pad", "swipe": "Swipe"}
 const CARRY_MIN := 5.0          # a guard carries gold at least this long before it may drop it
 
 var data: Dictionary
@@ -41,6 +44,12 @@ var cell := 48.0
 var origin := Vector2.ZERO
 var _world: Dictionary
 var _stick: TouchControls.Joystick
+var _dpad: TouchControls.DPad
+var _dpad_dir := Vector2i.ZERO       # direction held on the d-pad
+var _ctrl_btn: Button
+var control_style := "stick"
+var palette_id := Pal.DEFAULT
+var pal: Dictionary = {}             # resolved colours (see gold_palettes.gd)
 var _dig_btn: TouchControls.ActionButton
 var _swipe_dir := Vector2i.ZERO
 var _colors: Array = []
@@ -54,6 +63,12 @@ func _game_setup() -> void:
 	_stick = TouchControls.Joystick.new()
 	_stick.custom_minimum_size = Vector2(280, 280)
 	hud.place_control(_stick, "left", Vector2(20, 20))
+	_dpad = TouchControls.DPad.new()
+	_dpad.name = "GoldDPad"
+	_dpad.custom_minimum_size = Vector2(260, 260)
+	hud.place_control(_dpad, "left", Vector2(30, 30))
+	_dpad.direction.connect(func(d: Vector2i): _dpad_dir = d)
+	_dpad.released.connect(func(): _dpad_dir = Vector2i.ZERO)
 	_dig_btn = TouchControls.ActionButton.new()
 	_dig_btn.icon = "down"
 	_dig_btn.color = Tokens.ACCENT
@@ -76,6 +91,41 @@ func _game_setup() -> void:
 	hud.add_blocker(_zoom_btn)
 	zoom_i = clampi(SaveManager.as_int(SaveManager.section("gold_escape_prefs").get("zoom", 0)), 0, ZOOMS.size() - 1)
 	_apply_zoom()
+	# Control choice: joystick, d-pad or swipe only. Remembered like the zoom.
+	_ctrl_btn = UIKit.button("Stick", "Button", "", cycle_controls, Tokens.BUTTON_H_SM)
+	_ctrl_btn.name = "ControlsButton"
+	_ctrl_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_ctrl_btn.custom_minimum_size = Vector2(150, Tokens.BUTTON_H_SM)
+	hud.controls.add_child(_ctrl_btn)
+	hud.add_blocker(_ctrl_btn)
+	var cs := str(SaveManager.section("gold_escape_prefs").get("controls", "stick"))
+	set_control_style(cs if cs in CONTROL_STYLES else "stick", false)
+	palette_id = str(equipped("palette").get("id", Pal.DEFAULT))
+	_refresh_palette()
+
+
+## Picks "stick", "dpad" or "swipe" (swipes keep working with the other two).
+func set_control_style(style: String, save := true) -> void:
+	control_style = style
+	_stick.visible = style == "stick"
+	_dpad.visible = style == "dpad"
+	_stick.release()
+	_dpad_dir = Vector2i.ZERO
+	var lab: Label = _ctrl_btn.get_meta("label_row").get_child(0)
+	lab.text = CONTROL_NAMES[style]
+	_place_zoom_button()
+	if save:
+		SaveManager.section("gold_escape_prefs")["controls"] = style
+		SaveManager.mark_dirty()
+
+
+func cycle_controls() -> void:
+	set_control_style(CONTROL_STYLES[(CONTROL_STYLES.find(control_style) + 1) % CONTROL_STYLES.size()])
+
+
+func _refresh_palette() -> void:
+	var w := _world if not _world.is_empty() else GL.WORLDS[0]
+	pal = Pal.build(palette_id, w, _colors, bool(Settings.get_value("high_contrast")), Settings.colorblind)
 
 
 func _on_swipe(d: Vector2i) -> void:
@@ -102,6 +152,8 @@ func _load() -> void:
 	crumbling.clear()
 	level_time = 0.0
 	_world = GL.world(maxi(1, level_n))
+	if _ctrl_btn:
+		_refresh_palette()
 	player = _actor(data.start, RUN_SPEED)
 	_reach0 = GL.reach(grid, data.start).dist
 	guards.clear()
@@ -159,6 +211,9 @@ func _place_zoom_button() -> void:
 	var safe := Router.safe_margins()
 	_zoom_btn.size = _zoom_btn.custom_minimum_size
 	_zoom_btn.position = Vector2(view_size.x - _zoom_btn.custom_minimum_size.x - 16.0 - safe.z, 150.0 + safe.y)
+	if _ctrl_btn:
+		_ctrl_btn.size = _ctrl_btn.custom_minimum_size
+		_ctrl_btn.position = _zoom_btn.position - Vector2(_ctrl_btn.custom_minimum_size.x + 12.0, 0)
 
 
 ## Keeps the camera on the hunter (slightly below centre of view, so the
@@ -205,6 +260,9 @@ func _desired() -> Vector2i:
 	if _stick.direction != Vector2i.ZERO:
 		_swipe_dir = Vector2i.ZERO
 		return _stick.direction
+	if _dpad_dir != Vector2i.ZERO:
+		_swipe_dir = Vector2i.ZERO
+		return _dpad_dir
 	for pair in [["game_up", Vector2i.UP], ["game_down", Vector2i.DOWN], ["game_left", Vector2i.LEFT], ["game_right", Vector2i.RIGHT]]:
 		if Input.is_action_pressed(pair[0]):
 			return pair[1]
@@ -330,7 +388,7 @@ func dig() -> void:
 	holes[d] = hole_time
 	Achievements.add_stat(game_id, "digs")
 	Audio.play("hit", 1.6, -4.0)
-	fx.burst(_px(Vector2(d)), Color(_world.brick), 12, 180, 400)
+	fx.burst(_px(Vector2(d)), pal.get("brick", Color(_world.brick)), 12, 180, 400)
 	if gems.has(d):
 		gems.erase(d)
 		loose_gems[d] = true
@@ -384,7 +442,7 @@ func _step_world(delta: float) -> void:
 			cr.gone = true
 			cr.t = CRUMBLE_BACK
 			GridKit.set_tile(grid, c, GL.EMPTY)
-			fx.burst(_px(Vector2(c)), Color(_world.brick), 14, 200, 500)
+			fx.burst(_px(Vector2(c)), pal.get("brick", Color(_world.brick)), 14, 200, 500)
 			Audio.play("hit", 0.8, -4.0)
 		elif cr.gone and cr.t <= 0.0:
 			if player.cell != c:
@@ -514,21 +572,25 @@ func _px(c: Vector2) -> Vector2:
 
 
 func _draw() -> void:
-	var w := _world if not _world.is_empty() else GL.WORLDS[0]
-	draw_rect(Rect2(Vector2.ZERO, view_size), Color(w.sky).darkened(0.3))
+	if pal.is_empty():
+		_refresh_palette()
+	var P := pal
+	draw_rect(Rect2(Vector2.ZERO, view_size), P.backdrop)
 	if grid.is_empty():
 		return
 	var area := Rect2(origin, Vector2(GL.W, GL.H) * cell)
-	draw_rect(area, Color(w.sky))
+	draw_rect(area, P.sky)
+	var haze := Color(0, 0, 0, 0.04) if P.light else Color(1, 1, 1, 0.03)
 	for k in 6:
-		draw_circle(area.position + Vector2(area.size.x * (k * 0.19 + 0.05), area.size.y * 0.3 + (k % 2) * 80), cell * 2.2, Color(1, 1, 1, 0.03))
+		draw_circle(area.position + Vector2(area.size.x * (k * 0.19 + 0.05), area.size.y * 0.3 + (k % 2) * 80), cell * 2.2, haze)
+	var bc: Color = P.brick
+	var stone: Color = P.stone
 	for y in GL.H:
 		for x in GL.W:
 			var c := Vector2i(x, y)
 			var r := Rect2(origin + Vector2(x, y) * cell, Vector2(cell, cell))
 			var t := GridKit.at(grid, c)
 			if t == GL.BRICK or t == GL.CRUMBLE:
-				var bc := Color(w.brick)
 				draw_rect(r, bc.darkened(0.25))
 				draw_rect(Rect2(r.position + Vector2(2, 2), Vector2(cell * 0.5 - 3, cell * 0.5 - 3)), bc)
 				draw_rect(Rect2(r.position + Vector2(cell * 0.5 + 1, 2), Vector2(cell * 0.5 - 3, cell * 0.5 - 3)), bc)
@@ -541,42 +603,48 @@ func _draw() -> void:
 				if gems.has(c) and fmod(_t, 3.0) < 0.15:
 					draw_circle(r.get_center(), cell * 0.08, Color(1, 1, 1, 0.8))   # a faint glint hints at hidden gems
 			elif t == GL.STONE:
-				draw_rect(r, Color(w.stone))
-				draw_rect(Rect2(r.position, Vector2(cell, cell * 0.2)), Color(w.stone).lightened(0.2))
+				draw_rect(r, stone)
+				draw_rect(Rect2(r.position, Vector2(cell, cell * 0.2)), stone.lightened(0.2))
 			elif t == GL.LADDER:
-				draw_line(r.position + Vector2(cell * 0.22, 0), r.position + Vector2(cell * 0.22, cell), Color("#a8743a"), 4)
-				draw_line(r.position + Vector2(cell * 0.78, 0), r.position + Vector2(cell * 0.78, cell), Color("#a8743a"), 4)
+				draw_line(r.position + Vector2(cell * 0.22, 0), r.position + Vector2(cell * 0.22, cell), P.ladder, 4)
+				draw_line(r.position + Vector2(cell * 0.78, 0), r.position + Vector2(cell * 0.78, cell), P.ladder, 4)
 				for k in 3:
-					draw_line(r.position + Vector2(cell * 0.22, cell * (0.2 + k * 0.3)), r.position + Vector2(cell * 0.78, cell * (0.2 + k * 0.3)), Color("#c98f4a"), 4)
+					draw_line(r.position + Vector2(cell * 0.22, cell * (0.2 + k * 0.3)), r.position + Vector2(cell * 0.78, cell * (0.2 + k * 0.3)), P.rung, 4)
 			elif t == GL.BAR:
-				draw_line(r.position + Vector2(0, cell * 0.2), r.position + Vector2(cell, cell * 0.2), Color("#e9dcc0"), 4)
-				draw_circle(r.position + Vector2(cell * 0.5, cell * 0.2), 3, Color("#c9b28a"))
+				draw_line(r.position + Vector2(0, cell * 0.2), r.position + Vector2(cell, cell * 0.2), P.bar, 4)
+				draw_circle(r.position + Vector2(cell * 0.5, cell * 0.2), 3, P.bar_knot)
 			elif t == GL.SPIKES:
 				for k in 3:
 					var bx := r.position.x + cell * (0.1 + k * 0.3)
-					draw_colored_polygon(PackedVector2Array([Vector2(bx, r.end.y), Vector2(bx + cell * 0.15, r.end.y - cell * 0.5), Vector2(bx + cell * 0.3, r.end.y)]), Color("#e9ecff"))
+					draw_colored_polygon(PackedVector2Array([Vector2(bx, r.end.y), Vector2(bx + cell * 0.15, r.end.y - cell * 0.5), Vector2(bx + cell * 0.3, r.end.y)]), P.spikes)
 			if holes.has(c):
 				var k2: float = holes[c] / hole_time
 				draw_rect(r, Color(0, 0, 0, 0.45))
-				draw_rect(Rect2(r.position + Vector2(0, cell * k2), Vector2(cell, cell * (1.0 - k2))), Color(w.brick, 0.35))   # refilling
+				draw_rect(Rect2(r.position + Vector2(0, cell * k2), Vector2(cell, cell * (1.0 - k2))), Color(bc, 0.35))   # refilling
 	# Door
 	var dp := _px(Vector2(data.exit))
 	var open := door_open()
 	var door := Rect2(dp - Vector2(cell * 0.36, cell * 0.5), Vector2(cell * 0.72, cell))
-	draw_rect(door, Color(w.accent) if open else Color("#5a5f72"))
-	draw_rect(door.grow(-5), Color(w.sky).darkened(0.4) if open else Color("#3a3f52"))
+	draw_rect(door, P.accent if open else P.door_locked)
+	draw_rect(door.grow(-5), P.sky.darkened(0.4) if open else P.door_inner)
 	if open:
-		draw_arc(dp, cell * 0.6 + sin(_t * 5.0) * 3.0, 0, TAU, 20, Color(w.accent, 0.6), 3, true)
+		draw_arc(dp, cell * 0.6 + sin(_t * 5.0) * 3.0, 0, TAU, 20, Color(P.accent, 0.6), 3, true)
 	else:
-		ArcadeIcon.paint(self, "lock", Rect2(dp - Vector2(cell, cell) * 0.2, Vector2(cell, cell) * 0.4), Color("#d9dce8"))
+		ArcadeIcon.paint(self, "lock", Rect2(dp - Vector2(cell, cell) * 0.2, Vector2(cell, cell) * 0.4), P.lock)
+	var ol: Color = P.outline
 	for c in gold:
 		var gp := _px(Vector2(c)) + Vector2(0, cell * 0.2)
 		for k in 3:
-			draw_circle(gp + Vector2((k - 1) * cell * 0.15, -k % 2 * cell * 0.12), cell * 0.14, Color("#ffc93c"))
-			draw_circle(gp + Vector2((k - 1) * cell * 0.15 - 2, -k % 2 * cell * 0.12 - 2), cell * 0.05, Color(1, 1, 1, 0.6))
+			var cp := gp + Vector2((k - 1) * cell * 0.15, -k % 2 * cell * 0.12)
+			if ol.a > 0.0:
+				draw_circle(cp, cell * 0.14 + 2.0, ol)
+		for k in 3:
+			var cp := gp + Vector2((k - 1) * cell * 0.15, -k % 2 * cell * 0.12)
+			draw_circle(cp, cell * 0.14, P.gold)
+			draw_circle(cp - Vector2(2, 2), cell * 0.05, Color(P.gold_hi, 0.6))
 	for c in loose_gems:
 		var gp2 := _px(Vector2(c))
-		ArcadeIcon.paint(self, "star", Rect2(gp2 - Vector2(cell, cell) * 0.25, Vector2(cell, cell) * 0.5), Color("#b46cff"))
+		ArcadeIcon.paint(self, "star", Rect2(gp2 - Vector2(cell, cell) * 0.25, Vector2(cell, cell) * 0.5), P.gem)
 	for gd in guards:
 		_draw_guard(gd)
 	if invuln <= 0.0 or fmod(_t * 12.0, 2.0) < 1.2:
@@ -584,39 +652,49 @@ func _draw() -> void:
 
 
 func _draw_hunter() -> void:
+	var P := pal
 	var p := _px(player.pos)
 	var r := cell * 0.32
 	var on_ladder := GridKit.at(grid, player.cell) == GL.LADDER
 	var on_bar := GridKit.at(grid, player.cell) == GL.BAR
 	var f: float = player.facing
 	var swing := sin(_t * 14.0) * 4.0 if player.pos != Vector2(player.target) else 0.0
-	draw_rect(Rect2(p + Vector2(-r * 0.7, -r * 0.2), Vector2(r * 1.4, r * 1.1)), Color(_colors[1]))      # body
-	draw_line(p + Vector2(-r * 0.4, r * 0.9), p + Vector2(-r * 0.4 + swing, r * 1.5), Color(_colors[1]).darkened(0.3), 5)
-	draw_line(p + Vector2(r * 0.4, r * 0.9), p + Vector2(r * 0.4 - swing, r * 1.5), Color(_colors[1]).darkened(0.3), 5)
+	var ca: Color = P.hunter_a
+	var cb: Color = P.hunter_b
+	if P.outline.a > 0.0:
+		draw_rect(Rect2(p + Vector2(-r * 0.7, -r * 0.2), Vector2(r * 1.4, r * 1.1)).grow(2), P.outline)
+		draw_circle(p + Vector2(0, -r * 0.6), r * 0.55 + 2, P.outline)
+		draw_rect(Rect2(p + Vector2(-r * 0.9, -r * 1.05), Vector2(r * 1.8, r * 0.22)).grow(2), P.outline)
+	draw_rect(Rect2(p + Vector2(-r * 0.7, -r * 0.2), Vector2(r * 1.4, r * 1.1)), cb)      # body
+	draw_line(p + Vector2(-r * 0.4, r * 0.9), p + Vector2(-r * 0.4 + swing, r * 1.5), cb.darkened(0.3), 5)
+	draw_line(p + Vector2(r * 0.4, r * 0.9), p + Vector2(r * 0.4 - swing, r * 1.5), cb.darkened(0.3), 5)
 	if on_bar or on_ladder:
-		draw_line(p + Vector2(-r * 0.6, -r * 0.1), p + Vector2(-r * 0.7, -r * 1.3), Color("#ffd9b8"), 4)
-		draw_line(p + Vector2(r * 0.6, -r * 0.1), p + Vector2(r * 0.7, -r * 1.3), Color("#ffd9b8"), 4)
-	draw_circle(p + Vector2(0, -r * 0.6), r * 0.55, Color("#ffd9b8"))
-	draw_circle(p + Vector2(r * 0.2 * f, -r * 0.65), r * 0.1, Color("#1b1b2b"))
-	draw_rect(Rect2(p + Vector2(-r * 0.9, -r * 1.05), Vector2(r * 1.8, r * 0.22)), Color(_colors[0]))     # hat brim
-	draw_rect(Rect2(p + Vector2(-r * 0.5, -r * 1.4), Vector2(r * 1.0, r * 0.4)), Color(_colors[0]))
+		draw_line(p + Vector2(-r * 0.6, -r * 0.1), p + Vector2(-r * 0.7, -r * 1.3), P.skin, 4)
+		draw_line(p + Vector2(r * 0.6, -r * 0.1), p + Vector2(r * 0.7, -r * 1.3), P.skin, 4)
+	draw_circle(p + Vector2(0, -r * 0.6), r * 0.55, P.skin)
+	draw_circle(p + Vector2(r * 0.2 * f, -r * 0.65), r * 0.1, P.face)
+	draw_rect(Rect2(p + Vector2(-r * 0.9, -r * 1.05), Vector2(r * 1.8, r * 0.22)), ca)     # hat brim
+	draw_rect(Rect2(p + Vector2(-r * 0.5, -r * 1.4), Vector2(r * 1.0, r * 0.4)), ca)
 
 
 func _draw_guard(gd: Dictionary) -> void:
+	var P := pal
 	var p := _px(gd.pos)
 	var r := cell * 0.34
-	var col := Color("#8a93b8") if gd.stuck <= 0.0 else Color("#5a5f72")
+	var col: Color = P.guard if gd.stuck <= 0.0 else P.guard_stuck
+	if P.outline.a > 0.0:
+		draw_rect(Rect2(p + Vector2(-r, -r), Vector2(r * 2, r * 2)).grow(2), P.outline)
 	draw_rect(Rect2(p + Vector2(-r, -r), Vector2(r * 2, r * 2)), col)
 	draw_rect(Rect2(p + Vector2(-r, -r), Vector2(r * 2, r * 0.4)), col.lightened(0.2))
 	if gd.get("carry", false):
 		# A sack of gold on the guard's back.
 		var sp := p + Vector2(-float(gd.facing) * r * 0.9, -r * 0.2)
-		draw_circle(sp, r * 0.5, Color("#c98f4a"))
-		draw_circle(sp + Vector2(0, -r * 0.35), r * 0.28, Color("#ffc93c"))
-		draw_circle(sp + Vector2(-2, -r * 0.42), r * 0.09, Color(1, 1, 1, 0.7))
+		draw_circle(sp, r * 0.5, P.sack)
+		draw_circle(sp + Vector2(0, -r * 0.35), r * 0.28, P.gold)
+		draw_circle(sp + Vector2(-2, -r * 0.42), r * 0.09, Color(P.gold_hi, 0.7))
 	var f: float = gd.facing
 	for s in [-1.0, 1.0]:
-		draw_circle(p + Vector2(s * r * 0.4 + f * 3, -r * 0.15), r * 0.18, Color("#ff5a5a") if gd.stuck <= 0.0 else Color("#7fe7ff"))
+		draw_circle(p + Vector2(s * r * 0.4 + f * 3, -r * 0.15), r * 0.18, P.eye if gd.stuck <= 0.0 else P.eye_stuck)
 	if gd.stuck > 0.0:
 		var font := ThemeDB.fallback_font
-		draw_string(font, p + Vector2(-20, -r * 1.3), "zz", HORIZONTAL_ALIGNMENT_CENTER, 40, int(cell * 0.4), Color.WHITE)
+		draw_string(font, p + Vector2(-20, -r * 1.3), "zz", HORIZONTAL_ALIGNMENT_CENTER, 40, int(cell * 0.4), Color.BLACK if P.light else Color.WHITE)

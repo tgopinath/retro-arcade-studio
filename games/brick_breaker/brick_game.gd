@@ -18,6 +18,7 @@ const POWER_LETTER := {"wide": "W", "multi": "M", "laser": "L", "slow": "S", "li
 const HP_COLORS := ["#ffffff", "#3ad1c8", "#ffc93c", "#ff5a7a"]
 const Codes := preload("res://games/brick_breaker/brick_codes.gd")
 const EDITOR := preload("res://games/brick_breaker/brick_editor.gd")
+const Themes := preload("res://games/brick_breaker/brick_themes.gd")
 
 var field := Rect2()
 var brick_w := 60.0
@@ -44,6 +45,8 @@ var _paddle_cols: Array = []
 var _ball_col := Color.WHITE
 var _rows_y0 := 0.0
 var _sb_boss := StyleBoxFlat.new()
+var _sb_brick := StyleBoxFlat.new()
+var brick_theme := Themes.DEFAULT     # equipped "bricks" skin (see brick_themes.gd)
 var start_lives := 3
 var drop_chance := DROP_CHANCE
 var editing := false          # mode "editor": this node only hosts the level editor
@@ -83,6 +86,7 @@ func _game_setup() -> void:
 	drop_chance = diff(0.18, DROP_CHANCE, 0.09)
 	_paddle_cols = equipped("paddle").get("colors", ["#3ad1c8", "#f4f6ff"])
 	_ball_col = Color(equipped("ball").get("colors", ["#ffffff"])[0])
+	brick_theme = str(equipped("bricks").get("id", Themes.DEFAULT))
 	input.dragged.connect(func(p, _rel): target_x = p.x)
 	input.touch_down.connect(func(p): target_x = p.x)
 	input.tapped.connect(func(_p): _launch())
@@ -546,18 +550,14 @@ func _result_lines() -> Array:
 # --- rendering -----------------------------------------------------------------
 
 func _brick_color(br: Dictionary) -> Color:
-	match br.kind:
-		"steel": return Color("#8a93b8")
-		"explode": return Color("#ff6b3d")
-	var pal := palette()
-	return Color(pal[(br.r + br.max) % pal.size()]).lerp(Color.WHITE, 0.15 * (br.max - br.hp))
+	return Themes.brick_color(brick_theme, br, palette())
 
 
 func _draw() -> void:
 	if editing:
 		return
 	draw_rect(Rect2(Vector2.ZERO, view_size), Tokens.BG_BOTTOM)
-	draw_rect(field, Color("#10162e"))
+	draw_rect(field, Color(Themes.get_theme(brick_theme).field))
 	for i in 6:
 		var y := field.position.y + field.size.y * (i / 6.0)
 		draw_line(Vector2(field.position.x, y), Vector2(field.end.x, y), Color(game.color, 0.04), 2)
@@ -566,16 +566,7 @@ func _draw() -> void:
 		if not br.alive:
 			continue
 		var r := brick_rect(br)
-		var col := _brick_color(br)
-		draw_rect(r.grow(4), Color(col, 0.16))                   # glow
-		draw_rect(r, col.darkened(0.2))
-		draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y - 6)), col)
-		draw_rect(Rect2(r.position + Vector2(6, 4), Vector2(r.size.x * 0.4, 4)), Color(1, 1, 1, 0.4))
-		if br.kind == "explode":
-			draw_circle(r.get_center(), 8 + sin(_t * 8.0) * 2, Color("#fff2a8"))
-		elif br.kind == "normal" and br.hp > 1:
-			for k in br.hp:
-				draw_circle(r.get_center() + Vector2((k - (br.hp - 1) * 0.5) * 12, 0), 3, Color(0, 0, 0, 0.35))
+		Themes.draw_brick(self, brick_theme, r, br, _brick_color(br), _t, _sb_brick)
 	if not boss.is_empty():
 		_draw_boss()
 	for o in orbs:

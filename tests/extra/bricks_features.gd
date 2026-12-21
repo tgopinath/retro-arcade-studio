@@ -147,3 +147,92 @@ func run(t) -> void:
 	await t.until(func(): return not (t.scene() is BaseGame) and not Router._busy, 3.0)
 	t.check(Router.current_path.ends_with("game_hub.gd"), "back from the editor returns to the hub")
 	SaveManager.section("brick_custom").clear()
+
+	t.section("Brick Breaker: brick themes and balls")
+	var desc: GameDescriptor = Games.get_game(ID)
+	var Themes := preload("res://games/brick_breaker/brick_themes.gd")
+	var themes: Array = desc.skin_slot("bricks").get("items", [])
+	t.check(themes.size() >= 5 and desc.skin_slot("ball").items.size() == 5, "5 brick themes and 5 balls in the shop (%d, %d)" % [themes.size(), desc.skin_slot("ball").items.size()])
+	var ids_known := true
+	for it in themes:
+		ids_known = ids_known and Themes.THEMES.has(it.id)
+	t.check(ids_known, "every brick theme in the shop has a drawing style")
+	Economy.equip(ID, "bricks", "bt_classic")
+	t.check(Economy.owns(ID, "bt_classic") and not Economy.owns(ID, "bt_neon"), "Classic bricks are free, the others are locked")
+	# Buy and equip Neon on the Skins screen.
+	var sk = await t.goto_and_wait("res://framework/ui/screens/skins_screen.gd", {"game_id": ID})
+	t.check(t.find(sk, "Item_bt_kolam") != null and t.find(sk, "Item_rose") != null, "skins screen lists brick themes and the new balls")
+	Economy.spend(Economy.coins)
+	Economy.add_coins(2000)
+	t.press(t.find(sk, "Item_bt_neon"))
+	await t.wait(0.3)
+	t.press(t.modal_button("Unlock"))
+	await t.wait(0.3)
+	t.check(Economy.owns(ID, "bt_neon") and Economy.equipped(ID, "bricks") == "bt_neon", "Neon bought with coins and equipped")
+	t.check(SaveManager.section("economy").get("equipped", {}).get(ID, {}).get("bricks", "") == "bt_neon", "theme choice is saved")
+	t.press(t.find(t.scene(), "Item_lime"))
+	await t.wait(0.3)
+	t.press(t.modal_button("Unlock"))
+	await t.wait(0.3)
+	t.check(Economy.equipped(ID, "ball") == "lime", "new ball bought and equipped")
+	g = await t.start_game(ID, "test")
+	t.check(g.brick_theme == "bt_neon" and g._ball_col == Color("#b8ff4a"), "equipped theme and ball are used in play")
+	var normal: Dictionary = {}
+	var steel: Dictionary = {}
+	var boom: Dictionary = {}
+	for br in g.bricks:
+		if br.kind == "normal" and normal.is_empty():
+			normal = br
+		elif br.kind == "steel":
+			steel = br
+		elif br.kind == "explode":
+			boom = br
+	var neon_pal: Array = Themes.THEMES.bt_neon.palette
+	t.check(neon_pal.any(func(c): return Color(c).is_equal_approx(g._brick_color({"kind": "normal", "r": normal.r, "max": normal.max, "hp": normal.max}))), "normal bricks take the theme's colours")
+	await t.wait(0.2)
+	await t.shot("bricks_theme_neon")
+	await t.leave_game()
+	# Every theme: steel and explosive stand apart from normal bricks; HP lightens.
+	var readable := true
+	var bad_themes: Array = []
+	for id in Themes.THEMES:
+		var base := Tokens.game_palette()
+		var st := Themes.brick_color(id, {"kind": "steel", "r": 0, "max": 999, "hp": 999}, base)
+		var ex := Themes.brick_color(id, {"kind": "explode", "r": 0, "max": 1, "hp": 1}, base)
+		var full_c := Themes.brick_color(id, {"kind": "normal", "r": 1, "max": 3, "hp": 3}, base)
+		var hit := Themes.brick_color(id, {"kind": "normal", "r": 1, "max": 3, "hp": 1}, base)
+		var ok_t: bool = hit.get_luminance() > full_c.get_luminance() and st.s < 0.35 and st != ex
+		for c in Themes.brick_palette(id, base):
+			ok_t = ok_t and Color(c).s > st.s
+		if not ok_t:
+			bad_themes.append(id)
+		readable = readable and ok_t
+	t.check(readable, "every theme: grey steel, distinct explosive, damaged bricks lighter %s" % str(bad_themes))
+	# Draw every theme with every kind of brick, incl. high contrast and colour-blind.
+	var drawn_ok := true
+	for id in Themes.THEMES:
+		Economy.grant(ID, id)
+		Economy.equip(ID, "bricks", id)
+		g = await t.start_game(ID, "test")
+		drawn_ok = drawn_ok and g.brick_theme == id
+		g.bricks[0].hp = maxi(1, g.bricks[0].max - 1)
+		await t.wait(0.1)
+		await t.leave_game()
+	t.check(drawn_ok, "all %d themes load and draw" % Themes.THEMES.size())
+	Settings.set_value("colorblind", true)
+	Settings.set_value("high_contrast", true)
+	Economy.equip(ID, "bricks", "bt_kolam")
+	g = await t.start_game(ID, "test")
+	var cb_col: Color = g._brick_color({"kind": "normal", "r": 0, "max": 1, "hp": 1})
+	t.check(Tokens.CB_SAFE.any(func(c): return Color(c).is_equal_approx(cb_col)), "colour-blind setting switches themed bricks to the safe palette")
+	t.check(Themes.high_contrast(), "high contrast adds outlines and HP numbers")
+	await t.wait(0.2)
+	await t.shot("bricks_theme_kolam_hc_cb")
+	await t.leave_game()
+	Settings.set_value("colorblind", false)
+	Settings.set_value("high_contrast", false)
+	Economy.equip(ID, "bricks", "bt_classic")
+	Economy.equip(ID, "ball", "pearl")
+	g = await t.start_game(ID, "test")
+	t.check(g.brick_theme == "bt_classic" and g._brick_color({"kind": "steel", "r": 0, "max": 999, "hp": 999}) == Color("#8a93b8"), "Classic keeps the original look")
+	await t.leave_game()

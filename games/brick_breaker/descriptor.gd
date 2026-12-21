@@ -41,6 +41,15 @@ static func make() -> Dictionary:
 				{"id": "pearl", "name": "Pearl", "price": 0, "colors": ["#ffffff"]},
 				{"id": "comet", "name": "Comet", "price": 200, "colors": ["#7fe7ff"]},
 				{"id": "ember", "name": "Ember", "price": 300, "colors": ["#ff8f4a"]},
+				{"id": "lime", "name": "Lime", "price": 350, "colors": ["#b8ff4a"]},
+				{"id": "rose", "name": "Rose", "price": 500, "colors": ["#ff5aa8"]},
+			]},
+			{"slot": "bricks", "title": "Brick themes", "items": [
+				{"id": "bt_classic", "name": "Classic", "price": 0, "colors": ["#ff5a7a", "#ffc93c", "#3ad1c8"]},
+				{"id": "bt_neon", "name": "Neon", "price": 300, "colors": ["#ff3df2", "#3dfcff", "#7dff3d"]},
+				{"id": "bt_candy", "name": "Candy", "price": 400, "colors": ["#ff9ec7", "#ffd36e", "#8fe8bb"]},
+				{"id": "bt_temple", "name": "Temple stone", "price": 550, "colors": ["#e0c48e", "#c98f4a", "#4c4f5e"]},
+				{"id": "bt_kolam", "name": "Kolam", "price": 700, "colors": ["#b5452f", "#fff6e6", "#2f7a5f"]},
 			]},
 		],
 		"achievements": [
