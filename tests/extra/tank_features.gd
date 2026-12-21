@@ -21,7 +21,7 @@ func run(t) -> void:
 			bosses += 1
 	t.check(ok, "stages 51-100: core present, player start clear, core reachable from every spawn")
 	t.check(bosses == 5, "boss every 10 stages up to 100")
-	t.check(T.COUNT == 100 and Games.get_game(ID).level_count == 100, "100 stages in level select")
+	t.check(T.COUNT >= 100 and Games.get_game(ID).level_count == T.COUNT, "%d stages in level select" % T.COUNT)
 	t.check(str(T.build(1).grid) == str(T.build(1).grid) and T.build(51).roster != T.build(52).roster, "new stages are deterministic and distinct")
 
 	t.section("Tank: difficulty")

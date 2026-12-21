@@ -17,6 +17,11 @@ const COUNT := 100
 const POWER_KINDS := ["freeze", "ghost", "boots", "magnet", "shield", "doubler", "dash", "xray", "decoy", "bomb"]
 const POWER_UNLOCK := {"freeze": 1, "ghost": 1, "boots": 1, "magnet": 1, "shield": 4, "doubler": 8,
 	"dash": 12, "xray": 16, "decoy": 20, "bomb": 24}
+## v1.3 power-ups. They spawn as extra pickups from later mazes (see
+## extra_powers) with their own RNG, so build() and mazes 1-100 stay unchanged.
+const EXTRA_POWER_KINDS := ["slow", "heart", "key", "coinrain", "reverse"]
+const EXTRA_POWER_UNLOCK := {"slow": 30, "heart": 40, "key": 50, "coinrain": 60, "reverse": 70}
+const EXTRA_TWO_FROM := 70       # two bonus pickups per maze from here on
 ## Paired teleporter pads appear from the Crypt (maze 21) on; 2 pairs from maze 60.
 const TELEPORT_FROM := 21
 const TELEPORT_TWO_PAIRS := 60
@@ -153,6 +158,45 @@ static func build(level: int, seed_offset := 0) -> Dictionary:
 ## Power-up kinds available in a maze, in POWER_KINDS order.
 static func power_pool(level: int) -> Array:
 	return POWER_KINDS.filter(func(k): return level >= int(POWER_UNLOCK[k]))
+
+
+## v1.3 power-up kinds available in a maze, in EXTRA_POWER_KINDS order.
+static func extra_power_pool(level: int) -> Array:
+	return EXTRA_POWER_KINDS.filter(func(k): return level >= int(EXTRA_POWER_UNLOCK[k]))
+
+
+## Bonus pickups for the v1.3 power-ups: {cell: kind}. One per maze from maze
+## 30 (two from maze 70), on floor already reachable from the start, away from
+## the start, exit, stars, other power-ups, treasure, spike traps and pads.
+## Uses its own seed, so the maze returned by build() is never touched; the
+## game takes the coin off the chosen cell.
+static func extra_powers(d: Dictionary, level: int, seed_offset := 0) -> Dictionary:
+	var pool := extra_power_pool(level)
+	var out := {}
+	if pool.is_empty():
+		return out
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7368787 * level + 101 + seed_offset
+	var reach: Dictionary = GridKit.bfs(d.grid, d.start, func(t): return enemy_blocked(t)).dist
+	var taken := {d.start: true, d.exit: true}
+	for c in d.stars:
+		taken[c] = true
+	for c in d.powers:
+		taken[c] = true
+	for c in d.get("treasures", []):
+		taken[c] = true
+	for tr in d.get("traps", []):
+		taken[tr.cell] = true
+	for pair in d.get("teleports", []):
+		for c in pair:
+			taken[c] = true
+	var free: Array = reach.keys().filter(func(c): return reach[c] > 3 and not taken.has(c))
+	for i in (2 if level >= EXTRA_TWO_FROM else 1):
+		if free.is_empty():
+			break
+		var c: Vector2i = free.pop_at(rng.randi() % free.size())
+		out[c] = pool[rng.randi() % pool.size()]
+	return out
 
 
 ## Paired teleporter pads (from maze TELEPORT_FROM). Returns [[a, b], ...].

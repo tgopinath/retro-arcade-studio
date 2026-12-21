@@ -4,8 +4,13 @@ extends BaseGame
 ##   0 Trampoline · 1 Tightrope · 2 Hoops · 3 Moving platforms · 4 Dodge
 ## Level n = act (n-1) % 5 in round (n-1) / 5, so difficulty climbs every 5 levels.
 ## Each level also hides 3 golden tickets off the main path (see circus_tickets.gd).
+## v1.3: mode "editor" hosts the show editor (circus_editor.gd) and mode
+## "custom" plays a show built there (act CUSTOM_ACT, see circus_custom.gd).
 
 const Tickets := preload("res://games/circus_jump/circus_tickets.gd")
+const Custom := preload("res://games/circus_jump/circus_custom.gd")
+const EDITOR := preload("res://games/circus_jump/circus_editor.gd")
+const CUSTOM_ACT := 5
 
 const ACTS := ["Trampoline", "Tightrope", "Hoops", "Moving platforms", "Dodge"]
 const ENVS := [
@@ -87,6 +92,50 @@ var _hz := 1.0                     # hazard speed factor (difficulty)
 var _btns: Dictionary = {}
 var tickets: Array[Dictionary] = []    # {pos: Vector2, idx: int, got: bool}
 var run_tickets := 0
+var editing := false                   # mode "editor": this node only hosts the show editor
+var _editor: Control
+var custom_layout: Dictionary = {}     # mode "custom": the show being played
+var custom_plan: Array = []            # autopilot plan for custom_layout (set by tests / Check)
+var custom_stars := 0
+var bounces := 0                       # trampoline bounces this attempt
+
+
+# --- show editor host --------------------------------------------------------
+
+## The hub's "Show editor" mode starts this scene with mode "editor"; it then
+## shows the editor screen instead of a run.
+func _ready() -> void:
+	if str(Router.params.get("mode", "")) == "editor":
+		editing = true
+		game_id = str(Router.params.get("game_id", "circus_jump"))
+		game = Games.get_game(game_id)
+		mode = "editor"
+		var layer := CanvasLayer.new()
+		add_child(layer)
+		_editor = EDITOR.new()
+		layer.add_child(_editor)
+		return
+	super._ready()
+
+
+func handle_back() -> bool:
+	if editing:
+		return _editor.handle_back()
+	return super.handle_back()
+
+
+func act_name() -> String:
+	return "Custom show" if act == CUSTOM_ACT else str(ACTS[act])
+
+
+func on_rope() -> bool:
+	return on_surface != -1 and surfaces[on_surface].kind == "rope"
+
+
+## Time base for moving pieces: custom shows use the attempt clock so the
+## editor's autopilot sees exactly the same platforms and birds.
+func _clock() -> float:
+	return act_time if act == CUSTOM_ACT else _t
 
 
 # --- setup -------------------------------------------------------------------
@@ -99,6 +148,11 @@ func _game_setup() -> void:
 	input.swiped.connect(_on_swipe)
 	practice = mode == "practice"
 	_hz = diff(0.85, 1.0, 1.15)
+	if mode == "custom":
+		record_score = false     # custom shows are practice: no scores, stars or unlocks
+		custom_layout = Custom.decode(str(Router.params.get("code", "")))
+		if Custom.piece_count(custom_layout) == 0:
+			custom_layout = Custom.decode(Custom.encode(_fallback_show()))
 	if practice:
 		for spec in [["prev", "left", "left"], ["next", "right", "right"], ["slow", "pause", "center"]]:
 			var b := UIKit.icon_button(spec[1], _practice_button.bind(spec[0]), "IconButton", 96)
@@ -145,6 +199,9 @@ func _game_reset() -> void:
 	elif mode == "test":
 		act = clampi(int(Router.params.get("act", 0)), 0, 4)
 		round_n = 0
+	elif mode == "custom":
+		act = CUSTOM_ACT
+		round_n = 0
 	else:
 		act = int(seed_value % 5)
 		round_n = 2 + int(seed_value % 4)
@@ -156,7 +213,16 @@ func env() -> Dictionary:
 
 
 func _game_start() -> void:
-	hud.banner(ACTS[act].to_upper(), Tokens.ACCENT)
+	hud.banner(act_name().to_upper(), Tokens.ACCENT)
+
+
+## A tiny built-in show, used if a custom run is started without a valid code.
+func _fallback_show() -> Dictionary:
+	var lay := Custom.blank()
+	for c in 8:
+		Custom.paint(lay, c, Custom.ROWS - 1, "=")
+	Custom.paint(lay, 4, Custom.ROWS - 1, "*")
+	return lay
 
 
 # --- act generation ----------------------------------------------------------
@@ -177,6 +243,7 @@ func _build_act() -> void:
 	stars_got = 0
 	_failing = false
 	powerups.clear()
+	bounces = 0
 	set_meta("dodge_power", false)
 	run_speed = (300.0 + round_n * 14.0) * diff(0.9, 1.0, 1.12)
 	var hop_mids: Array = []          # power-up spots on normal trampoline arcs
@@ -281,6 +348,15 @@ func _build_act() -> void:
 			x += 160
 			surfaces.append(_surf(x, x + 700, gy, "ground"))
 			finish_x = x + 260
+		CUSTOM_ACT:   # A show from the editor: the same world the autopilot checked.
+			var w := Custom.world(custom_layout, gy)
+			surfaces.assign(w.surfaces)
+			hazards.assign(w.hazards)
+			stars.assign(w.stars)
+			custom_stars = stars.size()
+			finish_x = w.finish_x
+			px = w.start_x
+			run_speed = Custom.RUN_SPEED
 		4:   # Dodge: stand your ground
 			surfaces.append(_surf(-500, 99999, gy, "ground"))
 			px = view_size.x * 0.3
@@ -292,7 +368,7 @@ func _build_act() -> void:
 			for k in 4:
 				var arrive := 3.5 + k * 3.6 + r.randf() * 1.2
 				ticket_spots.append(Vector2(px + 240.0 * arrive, gy - TICKET_RISE + 10.0))
-	while stars.size() < 3 and act != 4:
+	while stars.size() < 3 and act != 4 and act != CUSTOM_ACT:
 		stars.append(Vector2(r.randf_range(600, finish_x - 300), gy - 300))
 	_place_powerups(r.seed, hop_mids)
 	_place_tickets(r.seed, ticket_spots)
@@ -370,7 +446,7 @@ func _surf(x0: float, x1: float, y: float, kind: String) -> Dictionary:
 
 func _on_touch(p: Vector2) -> void:
 	_touch_x = p.x
-	if not is_playing() or act == 1:
+	if not is_playing() or act == 1 or (act == CUSTOM_ACT and on_rope()):
 		return
 	_tap_t = act_time
 	jump(JUMP_V)
@@ -382,7 +458,7 @@ func _on_swipe(d: Vector2i) -> void:
 	if d == Vector2i.DOWN:
 		ducking = 0.6
 		Audio.play("whoosh", 0.8, -10.0)
-	elif d == Vector2i.UP and act == 1:
+	elif d == Vector2i.UP and (act == 1 or (act == CUSTOM_ACT and on_rope())):
 		jump(HOP_V)
 		_tramp_flight = false
 
@@ -442,7 +518,7 @@ func _game_update(delta: float) -> void:
 	if py > gy + 420:
 		_fail("Fell!")
 		return
-	if act == 1:
+	if act == 1 or act == CUSTOM_ACT:
 		_balance_update(delta)
 	_hazards_update(delta)
 	if _failing:
@@ -465,7 +541,7 @@ func _move_surfaces(delta: float) -> void:
 		if s.kind != "platform":
 			continue
 		var w: float = s.x1 - s.x0
-		var off: float = sin(_t * s.speed + s.phase) * s.amp
+		var off: float = sin(_clock() * s.speed + s.phase) * s.amp
 		if s.axis == 1:
 			s.y = s.base_y + off
 		else:
@@ -480,6 +556,7 @@ func _land(i: int) -> void:
 	var s: Dictionary = surfaces[i]
 	py = s.y
 	if s.kind == "tramp":
+		bounces += 1
 		var perfect: bool = input.holding or act_time - _tap_t < float(diff(0.35, 0.25, 0.18))
 		vy = SUPER_V if perfect else TRAMP_V
 		on_surface = -1
@@ -559,7 +636,7 @@ func _hazards_update(delta: float) -> void:
 					_fail("Tripped on a pot!")
 					return
 			"bird":
-				var by: float = h.y + sin(_t * 3.0 + h.phase) * 6.0
+				var by: float = h.y + sin(_clock() * 3.0 + h.phase) * 6.0
 				if _circle_hits(Vector2(h.x, by), 22.0, br):
 					_fail("Bumped a bird!")
 					return
@@ -659,10 +736,12 @@ func activate(kind: String, at := Vector2.INF) -> void:
 
 
 var last_fail := ""
+var fail_log: Array[String] = []    # every slip this run (tests print it)
 
 
 func _fail(why: String) -> void:
 	last_fail = "%s at x=%d balance=%.2f" % [why, int(px), balance]
+	fail_log.append(last_fail)
 	_failing = true
 	if net or practice:
 		var saved := net and not practice
@@ -701,7 +780,7 @@ func respawn() -> void:
 	var cp := checkpoint_x
 	var keep_stars := stars_got
 	_build_act()
-	if cp <= px + 1.0 or not act in [1, 2, 3]:
+	if cp <= px + 1.0 or not act in [1, 2, 3, CUSTOM_ACT]:
 		return
 	for i in surfaces.size():
 		var s: Dictionary = surfaces[i]
@@ -747,6 +826,9 @@ func _act_complete() -> void:
 	var bonus := 300 + maxi(0, int((45.0 - act_time) * 5.0))
 	add_score(bonus)
 	Audio.play("levelup")
+	if act == CUSTOM_ACT:
+		end_game({"title": "Bravo! Show complete", "won": true})
+		return
 	run_acts += 1
 	if practice:
 		hud.banner("ACT CLEAR!", Tokens.SUCCESS, 0.8)
@@ -790,6 +872,8 @@ func _update_info() -> void:
 
 
 func _result_lines() -> Array:
+	if act == CUSTOM_ACT:
+		return [["Custom show", "Slot %d" % int(Router.params.get("slot", 1))], ["Stars", "%d / %d" % [stars_got, custom_stars]]]
 	var out := [["Act", ACTS[act]], ["Stars this act", stars_got]]
 	if mode == "levels" and level >= 1:
 		out.append(["Golden tickets", "%d / %d" % [Tickets.count(level), Tickets.PER_LEVEL]])
@@ -807,6 +891,8 @@ func _screen(w: Vector2) -> Vector2:
 
 
 func _draw() -> void:
+	if editing:
+		return
 	var e := env()
 	var a := Color(e.a)
 	var b := Color(e.b)
@@ -850,7 +936,7 @@ func _draw() -> void:
 	for h in hazards:
 		if h.kind == "hoop":
 			_draw_hazard(h, false)   # front half of the hoop over the performer
-	if act == 1:
+	if act == 1 or (act == CUSTOM_ACT and on_rope()):
 		var bw := 300.0
 		var bx := (view_size.x - bw) * 0.5
 		var by := gy + 90
@@ -966,7 +1052,7 @@ func _draw_hazard(h: Dictionary, back: bool) -> void:
 				draw_rect(Rect2(p + Vector2(-h.w * 0.5 - 4, -h.h), Vector2(h.w + 8, 10)), Color("#ffc93c"))
 		"bird":
 			if back:
-				var by := sin(_t * 3.0 + h.phase) * 6.0
+				var by := sin(_clock() * 3.0 + h.phase) * 6.0
 				var bp := p + Vector2(0, by)
 				draw_circle(bp, 20, Color("#f4f6ff"))
 				draw_colored_polygon(PackedVector2Array([bp + Vector2(-4, -2), bp + Vector2(18, -22 - sin(_t * 14.0) * 10.0), bp + Vector2(14, 6)]), Color("#dfe3ff"))
@@ -990,7 +1076,7 @@ func _draw_performer() -> void:
 	var hair := Color(cols[2])
 	var feet := _screen(Vector2(px, py))
 	var h := H_DUCK if ducking > 0.0 else H_STAND
-	var tilt := balance * 0.5 if act == 1 else 0.0
+	var tilt := balance * 0.5 if (act == 1 or act == CUSTOM_ACT) else 0.0
 	draw_set_transform(feet, tilt)
 	var air := on_surface == -1
 	var swing := sin(_run_anim * 3.0) * (0.0 if air else 10.0)
@@ -1002,7 +1088,7 @@ func _draw_performer() -> void:
 	draw_rect(Rect2(Vector2(-W_BODY * 0.5, -h * 0.62), Vector2(W_BODY, 7)), _trim)
 	# Arms (raised in the air / out on the rope)
 	var arm_y := -h * 0.72
-	var arm_out := Vector2(30, -24) if (air or act == 1) else Vector2(22, 10 + swing * 0.5)
+	var arm_out := Vector2(30, -24) if (air or act == 1 or on_rope()) else Vector2(22, 10 + swing * 0.5)
 	draw_line(Vector2(-W_BODY * 0.4, arm_y), Vector2(-W_BODY * 0.4, arm_y) + Vector2(-arm_out.x, arm_out.y), suit, 7)
 	draw_line(Vector2(W_BODY * 0.4, arm_y), Vector2(W_BODY * 0.4, arm_y) + arm_out, suit, 7)
 	# Head

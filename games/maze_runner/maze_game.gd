@@ -8,13 +8,25 @@ const PLAYER_SPEED := 5.2
 const BOOTS_SPEED := 8.0
 ## Seconds each power lasts. Bomb: how long struck mazelings stay stunned.
 ## Dash is instant. Shield lasts until it saves you once (or runs out).
+## v1.3: Slow (mazelings at half speed), Heart (+1 life), Key (opens a secret
+## wall that shortcuts to the exit), Coin rain (refills nearby floor with
+## coins) and Reverse (mazelings flee; touching one sends it home for points).
 const POWER_TIME := {"freeze": 4.0, "ghost": 5.0, "boots": 5.0, "magnet": 6.0, "shield": 12.0,
-	"xray": 6.0, "doubler": 8.0, "decoy": 5.0, "bomb": 4.0, "dash": 0.0}
+	"xray": 6.0, "doubler": 8.0, "decoy": 5.0, "bomb": 4.0, "dash": 0.0,
+	"slow": 8.0, "heart": 0.0, "key": 0.0, "coinrain": 0.0, "reverse": 6.0}
 const POWER_COLORS := {"freeze": "#7fe7ff", "ghost": "#e0c9ff", "boots": "#ffc93c", "magnet": "#ff5a7a",
-	"shield": "#5ee38a", "xray": "#9ff7ff", "doubler": "#ffe08a", "decoy": "#ff9ad5", "bomb": "#ff7b3d", "dash": "#ffffff"}
+	"shield": "#5ee38a", "xray": "#9ff7ff", "doubler": "#ffe08a", "decoy": "#ff9ad5", "bomb": "#ff7b3d", "dash": "#ffffff",
+	"slow": "#8fb4ff", "heart": "#ff4f7b", "key": "#ffd23c", "coinrain": "#f7e26b", "reverse": "#c08cff"}
 const POWER_ICONS := {"freeze": "pause", "ghost": "heart", "boots": "bolt", "magnet": "coin",
-	"shield": "lock", "xray": "info", "doubler": "gift", "decoy": "help", "bomb": "bomb", "dash": "right"}
-const INSTANT_POWERS := ["bomb", "dash"]   # take effect at once, no timer
+	"shield": "lock", "xray": "info", "doubler": "gift", "decoy": "help", "bomb": "bomb", "dash": "right",
+	"slow": "down", "heart": "heart", "key": "brick", "coinrain": "medal", "reverse": "restart"}
+const POWER_NAMES := {"xray": "X-RAY", "coinrain": "COIN RAIN", "heart": "EXTRA LIFE", "key": "SECRET KEY", "slow": "SLOW-MO"}
+const INSTANT_POWERS := ["bomb", "dash", "heart", "key", "coinrain"]   # take effect at once, no timer
+const SLOW_ENEMY := 0.5         # Slow: mazeling speed multiplier
+const MAX_LIVES := 5            # Heart can't raise lives above this
+const HEART_TIME := 10.0        # Heart in Time trial: seconds added instead of a life
+const RAIN_COINS := 16          # Coin rain: how many coins fall
+const REVERSE_SCORE := 200      # Reverse: points for tagging a fleeing mazeling
 const BOMB_RADIUS := 3.5        # cells
 const DASH_CELLS := 4
 ## Runner passives (one per skin). Daily always uses Scout's so it stays fair.
@@ -39,7 +51,10 @@ var stars_got := 0
 var treasures: Array = []
 var powers: Dictionary = {}
 var held := ""                          # stored power-up
-var active := {"freeze": 0.0, "ghost": 0.0, "boots": 0.0, "magnet": 0.0, "shield": 0.0, "xray": 0.0, "doubler": 0.0, "decoy": 0.0}
+var active := {"freeze": 0.0, "ghost": 0.0, "boots": 0.0, "magnet": 0.0, "shield": 0.0, "xray": 0.0, "doubler": 0.0, "decoy": 0.0,
+	"slow": 0.0, "reverse": 0.0}
+var key_walls: Array[Vector2i] = []     # walls opened by the Key this maze
+var tagged := 0                         # mazelings tagged while Reverse was on (this run)
 var ability := ""                       # runner passive in effect ("" in test mode)
 var decoy_cell := Vector2i.ZERO
 var xray_route: Array[Vector2i] = []    # path to the exit shown while X-ray is on
@@ -133,6 +148,7 @@ func _game_reset() -> void:
 	combo = 0
 	best_combo = 0
 	teleports = 0
+	tagged = 0
 	time_left = TIME_TRIAL
 	_load()
 
@@ -148,10 +164,10 @@ func _level_number() -> int:
 
 
 func _load() -> void:
+	var off := 0
 	if mode == "test":
 		data = MazeLevels.test_level()
 	else:
-		var off := 0
 		if mode == "daily":
 			off = seed_value
 		elif mode == "time":
@@ -165,6 +181,12 @@ func _load() -> void:
 	stars_got = 0
 	treasures = data.treasures.duplicate()
 	powers = data.powers.duplicate()
+	if mode != "test":
+		var bonus := MazeLevels.extra_powers(data, _level_number(), off)
+		for c in bonus:
+			powers[c] = bonus[c]
+			coins.erase(c)
+	key_walls.clear()
 	traps = data.get("traps", []).duplicate()
 	if mode != "endless" or sections == 0:
 		held = ""
@@ -239,7 +261,7 @@ func use_power() -> void:
 	var kind := held
 	held = ""
 	Achievements.add_stat(game_id, "powers_used")
-	hud.banner(("X-RAY" if kind == "xray" else kind.to_upper()) + "!", Color(POWER_COLORS[kind]), 0.6)
+	hud.banner(str(POWER_NAMES.get(kind, kind.to_upper())) + "!", Color(POWER_COLORS[kind]), 0.6)
 	fx.ring(_px(player.pos), Color(POWER_COLORS[kind]), cell * 4)
 	Audio.play("powerup")
 	_activate(kind)
@@ -255,8 +277,85 @@ func _activate(kind: String) -> void:
 		"decoy":
 			decoy_cell = player.cell
 			active.decoy = power_time(kind)
+		"heart":
+			_heart()
+		"key":
+			_open_key_wall()
+		"coinrain":
+			_coin_rain()
 		_:
 			active[kind] = power_time(kind)
+
+
+## Heart: one more life (up to MAX_LIVES). Time trial has no lives, so it adds time.
+func _heart() -> void:
+	if mode == "time":
+		time_left += HEART_TIME
+		fx.float_text(_px(player.pos), "+%ds" % int(HEART_TIME), Color(POWER_COLORS.heart), 26)
+		return
+	if lives >= MAX_LIVES:
+		add_score(100, _px(player.pos), Color(POWER_COLORS.heart))
+		return
+	lives += 1
+	fx.float_text(_px(player.pos), "+1 LIFE", Color(POWER_COLORS.heart), 26)
+
+
+## Key: opens the wall that cuts the most off the runner's route to the exit.
+## The opened wall becomes a secret passage: the runner can use it, mazelings
+## can't. Returns the opened cell, or (-1, -1) if no wall shortens the route
+## (then it scores a small bonus instead).
+func _open_key_wall() -> Vector2i:
+	var pb := func(t): return MazeLevels.player_blocked(t)
+	var from_p: Dictionary = GridKit.bfs(grid, player.cell, pb).dist
+	var from_e: Dictionary = GridKit.bfs(grid, data.exit, pb).dist
+	var now: int = int(from_p.get(data.exit, 99999))
+	var best := Vector2i(-1, -1)
+	var best_len := now
+	var gh := grid.size()
+	var gw := (grid[0] as PackedInt32Array).size()
+	for y in range(1, gh - 1):
+		for x in range(1, gw - 1):
+			var c := Vector2i(x, y)
+			if GridKit.at(grid, c) != MazeLevels.WALL:
+				continue
+			for pair in [[Vector2i.LEFT, Vector2i.RIGHT], [Vector2i.UP, Vector2i.DOWN]]:
+				var a: Vector2i = c + pair[0]
+				var b: Vector2i = c + pair[1]
+				if not (from_p.has(a) and from_e.has(b)) and not (from_p.has(b) and from_e.has(a)):
+					continue
+				var via := mini(int(from_p.get(a, 99999)) + 2 + int(from_e.get(b, 99999)), int(from_p.get(b, 99999)) + 2 + int(from_e.get(a, 99999)))
+				if via < best_len:
+					best_len = via
+					best = c
+	if best.x < 0:
+		add_score(100, _px(player.pos), Color(POWER_COLORS.key))
+		return best
+	GridKit.set_tile(grid, best, MazeLevels.SECRET)
+	key_walls.append(best)
+	_xray_from = Vector2i(-99, -99)
+	fx.burst(_px(Vector2(best)), Color(POWER_COLORS.key), 22, 260)
+	fx.ring(_px(Vector2(best)), Color(POWER_COLORS.key), cell * 2)
+	if _tiles:
+		_tiles.queue_redraw()
+	return best
+
+
+## Coin rain: fresh coins on the nearest open floor cells around the runner.
+## If there's no room left, it pays a few bonus coins instead. Returns coins placed.
+func _coin_rain() -> int:
+	var eb := func(t): return MazeLevels.enemy_blocked(t)
+	var dist: Dictionary = GridKit.bfs(grid, player.cell, eb).dist
+	var cells: Array = dist.keys().filter(func(c): return c != player.cell and c != data.exit and not coins.has(c) \
+		and not stars_left.has(c) and not powers.has(c) and not treasures.has(c) and not pads.has(c) \
+		and not traps.any(func(tr): return tr.cell == c))
+	cells.sort_custom(func(a, b): return dist[a] < dist[b])
+	var n := mini(RAIN_COINS, cells.size())
+	for i in n:
+		coins[cells[i]] = true
+		fx.burst(_px(Vector2(cells[i])), Color(POWER_COLORS.coinrain), 3, 80, 0)
+	if n == 0:
+		add_bonus_coins(3, _px(player.pos))
+	return n
 
 
 ## Bomb: stuns every mazeling within BOMB_RADIUS cells and calms it down.
@@ -466,6 +565,7 @@ func _step_flood(delta: float) -> bool:
 func _step_enemies(delta: float) -> void:
 	var pc := Vector2i(roundi(player.pos.x), roundi(player.pos.y))
 	var eb := func(t): return MazeLevels.enemy_blocked(t)
+	var ed := delta * (SLOW_ENEMY if active.slow > 0.0 else 1.0)
 	for e in enemies:
 		var m: GridKit.Mover = e.m
 		if active.freeze > 0.0:
@@ -474,18 +574,37 @@ func _step_enemies(delta: float) -> void:
 			e.stun = maxf(0.0, e.stun - delta)
 			continue
 		e.alert = maxf(0.0, e.alert - delta)
-		var arrived := m.update(delta, _enemy_can_enter)
+		var arrived := m.update(ed, _enemy_can_enter)
 		if arrived or m.dir == Vector2i.ZERO:
 			_think(e, pc, eb)
-		# Catch check
-		if m.pos.distance_to(player.pos) < CATCH_DIST and invuln <= 0.0 and active.ghost <= 0.0:
-			_caught()
-			return
+		# Catch check (with Reverse on, the runner tags the mazeling instead)
+		if m.pos.distance_to(player.pos) < CATCH_DIST:
+			if active.reverse > 0.0:
+				_tag(e)
+			elif invuln <= 0.0 and active.ghost <= 0.0:
+				_caught()
+				return
+
+
+## Reverse: a tagged mazeling goes home, stunned, and the runner scores.
+func _tag(e: Dictionary) -> void:
+	tagged += 1
+	add_score(REVERSE_SCORE, _px(e.m.pos), Color(POWER_COLORS.reverse))
+	fx.burst(_px(e.m.pos), Color(POWER_COLORS.reverse), 16, 240)
+	Audio.play("coin", 0.8)
+	e.m.place(e.home)
+	e.mode = "patrol"
+	e.alert = 0.0
+	e.stun = 1.5
 
 
 ## Enemy decision at each cell centre.
 func _think(e: Dictionary, pc: Vector2i, eb: Callable) -> void:
 	var m: GridKit.Mover = e.m
+	if active.reverse > 0.0:
+		e.mode = "flee"
+		m.want = flee_step(m, pc)
+		return
 	if active.decoy > 0.0:
 		# Every mazeling runs for the decoy instead of you.
 		e.mode = "chase"
@@ -511,6 +630,21 @@ func _think(e: Dictionary, pc: Vector2i, eb: Callable) -> void:
 		m.want = step if step != Vector2i.ZERO else _wander(m)
 	else:
 		m.want = _wander(m)
+
+
+## Reverse: the open neighbour that takes the mazeling farthest from the runner.
+func flee_step(m: GridKit.Mover, pc: Vector2i) -> Vector2i:
+	var best := Vector2i.ZERO
+	var best_d := -1.0
+	for d in GridKit.DIRS:
+		var n := m.cell + d
+		if not _enemy_can_enter(n):
+			continue
+		var dd := Vector2(n - pc).length() + (0.0 if d != -m.dir else -0.5)   # avoid dithering back and forth
+		if dd > best_d:
+			best_d = dd
+			best = d
+	return best if best != Vector2i.ZERO else _wander(m)
 
 
 func _wander(m: GridKit.Mover) -> Vector2i:
@@ -587,7 +721,7 @@ func _update_info() -> void:
 	if mode == "time":
 		hud.set_timer(time_left)
 	else:
-		hud.set_lives(lives, 3)
+		hud.set_lives(lives, maxi(3, lives))
 	_action.icon = "bolt" if held == "" else POWER_ICONS[held]
 	_action.color = Color(POWER_COLORS[held]) if held != "" else Color(0.4, 0.4, 0.5)
 	_action.queue_redraw()
@@ -604,6 +738,8 @@ func _result_lines() -> Array:
 
 func _run_stats() -> Dictionary:
 	Achievements.set_stat_max(game_id, "best_combo", best_combo)
+	if tagged > 0:
+		Achievements.add_stat(game_id, "tagged", tagged)
 	return {"mazes": mazes_cleared, "combo": best_combo, "sections": sections}
 
 
@@ -762,6 +898,8 @@ func _draw_enemy(e: Dictionary) -> void:
 	var col := Tokens.DANGER if chasing else base
 	if active.freeze > 0.0:
 		col = Color("#bfefff")
+	elif active.reverse > 0.0:
+		col = Color(POWER_COLORS.reverse).lerp(Color.WHITE, 0.25 + 0.25 * sin(_t * 10.0))
 	var stunned: bool = float(e.get("stun", 0.0)) > 0.0
 	if stunned:
 		col = Color("#8a8aa0")

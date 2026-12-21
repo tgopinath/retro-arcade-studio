@@ -11,9 +11,12 @@ extends RefCounted
 ## from 12 original pattern masks with difficulty rising per level, so
 ## the same level always has the same layout. Levels 51-100 (added later)
 ## keep 1-50 unchanged and add tougher bricks, more steel and more sliders.
+## Levels 101-250 (v1.3) keep 1-100 unchanged, add 4 more masks (16 in all),
+## taller walls and a final ramp in 3-hit bricks, sliders and explosives.
 
 const COLS := 10
-const COUNT := 100
+const COUNT := 250
+const LEGACY_COUNT := 100   # levels 1-100 are frozen; never change their output
 
 const HANDMADE := {
 	1: ["..........", ".11111111.", ".11111111.", ".11111111.", ".........."],
@@ -49,27 +52,32 @@ static func _generate(level: int) -> Array:
 	rng.seed = 7919 * level + 17
 	var d := clampf((level - 10) / 40.0, 0.0, 1.0)  # 0 at level 11 → 1 at level 50
 	var d2 := clampf((level - 50) / 50.0, 0.0, 1.0) # 0 up to level 50 → 1 at level 100
+	var late := level > LEGACY_COUNT
+	var d3 := clampf((level - LEGACY_COUNT) / 150.0, 0.0, 1.0) # 0 up to level 100 → 1 at level 250
 	var n_rows := clampi(6 + level / 8, 6, 11)
 	var pattern := level % 12
+	if late:
+		pattern = level % 16
+		n_rows = 9 + int(d3 * 3)   # 9-12 rows
 	var out: Array = []
 	if is_boss(level):
 		out.append("B.........")
 		out.append("..........")
-		n_rows = 3 + int(d * 3)
+		n_rows = 3 + int(d * 3) + (int(d3 * 2) if late else 0)
 	for r in n_rows:
 		var row := ""
-		var moving := level >= 12 and rng.randf() < 0.15 + 0.3 * d + 0.2 * d2 and r % 2 == 1
+		var moving := level >= 12 and rng.randf() < 0.15 + 0.3 * d + 0.2 * d2 + 0.1 * d3 and r % 2 == 1
 		for c in COLS:
 			if not _mask(pattern, c, r, n_rows):
 				row += "."
 				continue
 			var roll := rng.randf()
-			if roll < 0.04 + 0.08 * d + 0.04 * d2 and not moving:
+			if roll < 0.04 + 0.08 * d + 0.04 * d2 + 0.02 * d3 and not moving:
 				row += "#"
-			elif roll < 0.1 + 0.1 * d + 0.04 * d2:
+			elif roll < 0.1 + 0.1 * d + 0.04 * d2 + 0.03 * d3:
 				row += "x"
-			elif roll < 0.35 + 0.25 * d + 0.15 * d2:
-				row += "3" if rng.randf() < 0.35 + 0.4 * d + 0.2 * d2 else "2"
+			elif roll < 0.35 + 0.25 * d + 0.15 * d2 + 0.1 * d3:
+				row += "3" if rng.randf() < 0.35 + 0.4 * d + 0.2 * d2 + 0.05 * d3 else "2"
 			else:
 				row += "1"
 		out.append((">" if moving else "") + row)
@@ -100,4 +108,8 @@ static func _mask(pattern: int, c: int, r: int, n: int) -> bool:
 		8: return (r < 3 and (absf(c - 2.5) <= 2 - r * 0.5 or absf(c - 6.5) <= 2 - r * 0.5)) or (r >= 2 and mc <= n - r)  # heart
 		9: return (c + r * 2) % 5 < 3                    # zigzag
 		10: return abs(int(round(sin(c * 0.9 + r) * 2))) <= 1  # waves
+		12: return absf(mc - r * 0.5) < 1.5               # chevron
+		13: return (r / 2 + c / 2) % 2 == 0               # big checker
+		14: return absf(c - r) <= 1 or absf(c - (COLS - 1 - r)) <= 1  # cross
+		15: return r < 2 or (c % 4 != 3 and r % 4 != 3)    # towers
 		_: return mc > 1.0 or r % 3 == 0                 # gate

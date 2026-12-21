@@ -6,7 +6,7 @@ static func make() -> Dictionary:
 	return {
 		"id": "circus_jump",
 		"title": "Circus Jump",
-		"tagline": "Five daring acts under the big top: bounce, balance, leap, hop and dodge.",
+		"tagline": "Five daring acts under the big top: bounce, balance, leap, hop and dodge. Build and share your own shows.",
 		"color": "#ff5a5a",
 		"color2": "#ffc93c",
 		"icon": "star",
@@ -20,6 +20,7 @@ static func make() -> Dictionary:
 			{"id": "levels", "title": "Continue", "icon": "play", "desc": "The next act of your circus tour."},
 			{"id": "time", "title": "Grand show", "icon": "bolt", "desc": "All five acts back to back against the clock."},
 			{"id": "practice", "title": "Practice", "icon": "help", "practice": true, "desc": "Rehearse any act you've reached. No lives lost, respawn at checkpoints, optional slow motion. No score or coins."},
+			{"id": "editor", "title": "Show editor", "icon": "grid", "practice": true, "desc": "Build your own show from platforms, trampolines, tightrope, hoops and hazards, check it with the autopilot and share it as a code."},
 			{"id": "daily", "title": "Daily"},
 		],
 		"instructions": [
@@ -30,6 +31,7 @@ static func make() -> Dictionary:
 			{"title": "Dodge", "text": "Jump over low juggling balls and duck under high pies until the curtain falls.", "icon": "heart"},
 			{"title": "Power-ups", "text": "Grab spring shoes (higher jumps), a safety net (saves one slip), slow-time and a star magnet. Active power-ups show under the score.", "icon": "bolt"},
 			{"title": "Golden tickets", "text": "Every level hides 3 golden tickets off the usual path: hold a jump or a hop, or risk a super bounce, to reach them. You never need them to finish. Find all 24 in one act for a 250-coin bonus.", "icon": "gift"},
+			{"title": "Show editor", "text": "Paint a show of up to 40 columns: platforms, moving platforms, trampolines, tightrope, hoops, hazards and stars. Keep 6 shows, play them, and tap Check to let the autopilot try. Only shows it can finish can be shared as a CJ1- code.", "icon": "grid"},
 			{"title": "Tilt", "text": "Turn on Tilt controls in Settings to balance on the tightrope by tilting the phone.", "icon": "gear"},
 			{"title": "Stars", "text": "Every act hides 3 stars, which decide your rating. Unlock new performers and costumes in Skins.", "icon": "star"},
 		],

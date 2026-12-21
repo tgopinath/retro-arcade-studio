@@ -9,6 +9,8 @@ extends BaseGame
 ## speed and count, fuse time, lives and how many / how smart the bots are.
 ## Gamepads and keyboards drive the shared game_* actions (p1_/p2_ in 2P).
 
+const Pass := preload("res://games/bomb_maze/bomb_pass.gd")
+
 const BL := preload("res://games/bomb_maze/bomb_levels.gd")
 const FLAME_TIME := 0.55
 const INVULN := 2.2
@@ -39,6 +41,8 @@ var origin := Vector2.ZERO
 var _stick: TouchControls.Joystick
 var _bomb_btn: TouchControls.ActionButton
 var _colors: Array = []
+var _bomb_cols: Array = ["#3a3f8f", "#ffc93c"]   # equipped bomb paint: body, spark
+var pass_result: Dictionary = {}                # season pass XP paid at game over
 var _t := 0.0
 var _chain := 0
 var _boss_spawn := 6.0
@@ -65,6 +69,7 @@ const MAX_ROUNDS := 5
 
 func _game_setup() -> void:
 	_colors = equipped("bomber").get("colors", ["#f4f6ff", "#3ad1c8"])
+	_bomb_cols = equipped("bombpaint").get("colors", ["#3a3f8f", "#ffc93c"])
 	arena = mode in ["battle", "versus"]
 	_stick = TouchControls.Joystick.new()
 	_bomb_btn = TouchControls.ActionButton.new()
@@ -572,6 +577,21 @@ func _update_info() -> void:
 	hud.set_info("x%d  %d:%02d" % [lives, int(time_left) / 60, int(time_left) % 60], "heart")
 
 
+## Season pass: every finished run (any mode) earns XP while a season runs.
+func end_game(extra: Dictionary = {}) -> void:
+	if state == State.OVER:
+		return
+	if mode != "test":
+		pass_result = Pass.add_xp(Pass.xp_for_run(score, bool(extra.get("won", false))))
+		if not pass_result.is_empty():
+			var lines: Array = extra.get("lines", []).duplicate()
+			lines.append(["Season pass XP", "+%d" % int(pass_result.added)])
+			for n in pass_result.tiers:
+				lines.append(["Pass tier %d" % int(n), Pass.reward_text(int(n))])
+			extra["lines"] = lines
+	super.end_game(extra)
+
+
 func _result_lines() -> Array:
 	if arena:
 		var out: Array = [["Rounds played", round_n]]
@@ -644,10 +664,10 @@ func _draw() -> void:
 		var bp := _px(Vector2(b.cell))
 		var pulse := 1.0 + 0.1 * sin(_t * (8.0 + 12.0 / maxf(0.2, b.fuse)))
 		draw_circle(bp + Vector2(0, cell * 0.08), cell * 0.36 * pulse, Color(0, 0, 0, 0.3))
-		draw_circle(bp, cell * 0.34 * pulse, Color("#3a3f8f"))
+		draw_circle(bp, cell * 0.34 * pulse, Color(_bomb_cols[0]))
 		draw_circle(bp + Vector2(-cell * 0.12, -cell * 0.12), cell * 0.08, Color(1, 1, 1, 0.5))
 		draw_line(bp + Vector2(cell * 0.18, -cell * 0.24), bp + Vector2(cell * 0.3, -cell * 0.4), Color("#e9dcc0"), 3)
-		ArcadeIcon.paint(self, "star", Rect2(bp + Vector2(cell * 0.2, -cell * 0.52), Vector2(cell, cell) * 0.22), Tokens.ACCENT if fmod(_t * 10.0, 2.0) < 1.0 else Color.WHITE)
+		ArcadeIcon.paint(self, "star", Rect2(bp + Vector2(cell * 0.2, -cell * 0.52), Vector2(cell, cell) * 0.22), Color(_bomb_cols[1]) if fmod(_t * 10.0, 2.0) < 1.0 else Color.WHITE)
 	# Blasts: candy-coloured puffs, no realistic fire
 	for c in flames:
 		var fp := _px(Vector2(c))

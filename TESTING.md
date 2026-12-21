@@ -21,11 +21,11 @@ adb shell am start -n com.retroarcadestudio.arcade/com.godot.game.GodotAppLaunch
 adb logcat -s godot:V | grep "fps "
 ```
 
-The process exit code is the number of failed checks. A 15-minute watchdog stops a hung run.
+The process exit code is the number of failed checks. A 25-minute watchdog stops a hung run (the full v1.3 suite takes about 16 minutes on an M1 Pro).
 
 ## Latest result
 
-**1162 checks passed, 0 failed** (headless, Godot 4.7.2, macOS, v1.2 feature-gap pass).
+**1356 checks passed, 0 failed** (headless, Godot 4.7.2, macOS, v1.3 depth pass).
 
 Headless runs use a wide landscape viewport, while windowed runs use the portrait 405×720 phone
 window. Every game is therefore exercised at two very different aspect ratios.
@@ -67,6 +67,20 @@ that key, and `--save=<name>` gives parallel runs separate save files.
 | circus_features | Practice checkpoints and level stepping, 4 power-ups, missions, tilt path, difficulty |
 | bomb_features | Battle vs CPU bombers (dodging, best of 3), 2 players, Crate rush, Gem dash, controller walking and bombing, difficulty |
 | gold_features | Levels 76–150 reachable, free level select, zoom and camera, guards carry and drop gold, difficulty |
+
+### v1.3 suites (`tests/extra/*.gd`)
+
+| Suite | What it verifies |
+|---|---|
+| tank_depth | 250 stages; stages 1–100 identical to v1.2 (md5 fingerprint); stages 101–250: core reachable from every spawn, mirror-symmetric, core present and start/spawns clear, a boss every 10 with twin bosses on 150/200/250, 150 distinct arenas, deterministic, more heavies and snipers; stage 250 loads in the game |
+| bricks_depth | 250 levels; levels 1–100 identical to v1.2 (fingerprint); 101–250 well-formed and breakable, fit 12 rows, a boss every 10, 150 distinct layouts, deterministic, more 3-hit bricks, all 16 patterns used; levels 187 and 250 load (the existing 1–N check in bricks_features now covers all 250) |
+| maze_depth | 15 power-ups with timing/colour/icon; mazes 1–100 identical to v1.2 (fingerprint); none of the new ones before maze 30, 1 bonus pickup per maze from 30 and 2 from 70, all 5 kinds spawn, unlock order respected, placed on reachable floor away from start/exit/stars/power-ups/treasure/traps/pads, deterministic; in play: Slow-mo halves mazeling speed, Heart (+1 life, cap 5, +10 s in Time trial), Coin rain (coins on open floor; bonus coins when full), Reverse (mazelings flee, tagging scores and sends them home), Key (opens the shortcut wall as a runner-only passage; bonus when there's no shortcut); tutorial and achievement |
+| circus_show_editor | Physics constants shared with the game; placement rules; `CJ1-` codes round-trip, compact, whitespace, corrupted/truncated/garbage/foreign/impossible-piece codes rejected; world building (merged surfaces, hazards, finish); the autopilot solves 5 hand-made and 4 generated shows and **the game's `circus_bot` replays each plan in the real game without losing a life**; impossible and empty shows are rejected; tap/hop rules on a tightrope; editor UI (hub mode, 6 slots, 8 brushes, tap and drag painting, refused mid-air hoop, paging, saved slots, Check, copy only when passable, paste into a slot, Play as practice, win, Menu returns to the editor, back to the hub) |
+| bomb_season_pass | 30 tiers with rising XP (3,975 in all), 25 coin tiers and 6 cosmetic tiers, cosmetics are earn-only (never sold, no store product), run XP rule; seasons from `seasons.gd` dates (none off-season, next event named, fresh pass per event key); coins and cosmetics paid on reaching a tier, nothing past 30, Season legend stat, saved per season; next season starts at 0 and owned cosmetics pay 150 coins; Skins shows how to earn locked items and never offers to buy them; game over pays XP and lists it, test mode doesn't; hub card and pass screen (30 tiers, rules, no buy buttons, off-season text) |
+| highway_garage20 | 20 vehicles, 8 new ones, 20 distinct stat sets and body shapes, every shape drawn; Comet fastest, Zippy nimblest/slimmest, Bastion alone with 2 shields, Gala long and slow to turn; on the road: shields, Comet out-runs Apex, scooter changes lanes fastest and limousine slowest |
+
+Existing suites were updated where they pinned old totals (tank_features and bricks_features read the
+count from the level data; maze_gap_features accepts more than 10 power-ups).
 
 ### Test levels
 
@@ -117,7 +131,9 @@ long-press holds and joystick drags):
 - Real phone frame rate. The emulator renders with SwiftShader (a CPU-only GPU) and only has 2 GB of RAM, so its numbers are not representative. Run the device probe above on a real low-end phone before release.
 - Real ad and billing SDKs (stub provider only).
 - v1.1 features on a device: two fingers on the 2P controls at once, real tilt (headless tilt is always 0), physical gamepads, and how new screens look (headless runs take no screenshots).
-- Balance of the new content: Tank stages 51–100, Gold Escape 76–150, Brick Breaker 51–100, Balloon courses and Snake tower floors are checked for solvability only.
+- Balance of the new content: Tank stages 51–250, Gold Escape 76–150, Brick Breaker 51–250, Balloon courses and Snake tower floors are checked for solvability only.
+- v1.3 on a device: the Circus show editor's touch painting and paging, the season pass screens and the new vehicles' drawings were only exercised headless.
+- A known timing flake remains in the Brick Breaker core suite: "ball breaks a brick and bounces off it" failed once in three full v1.3 runs (the sliding brick can still intercept the ball); it passes on rerun and in `--only=bricks`.
 
 ## On-device ad and consent verification (emulator, Gradle debug build, Google test ads)
 

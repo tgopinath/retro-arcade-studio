@@ -111,6 +111,11 @@ func _item_card(slot: String, it: Dictionary) -> Control:
 		status.add_child(UIKit.label("Equipped", "Small"))
 	elif owned:
 		status.add_child(UIKit.label("Tap to equip", "Muted"))
+	elif it.has("earn"):     # earned in play only (e.g. a season pass tier), never sold
+		status.add_child(ArcadeIcon.make("lock", 24, Tokens.TEXT_MUTED))
+		var el := UIKit.label(str(it.earn), "Small")
+		el.name = "Earn_" + it.id
+		status.add_child(el)
 	else:
 		status.add_child(ArcadeIcon.make("coin", 24, Tokens.ACCENT))
 		var pl := UIKit.label(str(price), "Small")
@@ -128,6 +133,10 @@ func _on_item(slot: String, it: Dictionary) -> void:
 	if Economy.owns(game.id, it.id):
 		Economy.equip(game.id, slot, it.id)
 		_render()
+		return
+	if it.has("earn"):
+		Audio.play("error")
+		UI.toast("Earn it: " + str(it.earn), "lock", Tokens.TEXT_MUTED)
 		return
 	if not Economy.can_afford(price):
 		Audio.play("error")

@@ -6,7 +6,7 @@ static func make() -> Dictionary:
 	return {
 		"id": "tank_battle",
 		"title": "Mini Tank Battle",
-		"tagline": "Hold the line! Defend your core against waves of toy tanks. 100 stages, 6 tanks to collect, a map editor, co-op for two.",
+		"tagline": "Hold the line! Defend your core against waves of toy tanks. 250 stages, 6 tanks to collect, a map editor, co-op for two.",
 		"color": "#6c8cff",
 		"color2": "#ffc93c",
 		"icon": "tank",
@@ -14,7 +14,7 @@ static func make() -> Dictionary:
 		"theme": {"pattern": "diamonds"},
 		"scene": "res://games/tank_battle/tank_game.gd",
 		"coins_per_points": 100,
-		"level_count": 100,
+		"level_count": 250,
 		"modes": [
 			{"id": "levels", "title": "Continue", "icon": "play", "desc": "Resume at your highest unlocked stage."},
 			{"id": "coop", "title": "Co-op (2 players)", "icon": "heart", "players": 2, "desc": "Two tanks on one phone. Defend the core together, stage after stage. Shared lives."},

@@ -2,7 +2,7 @@ extends RefCounted
 ## Retro Highway — game 04. Top-down endless highway racer.
 
 
-## The garage: 12 vehicles, each drawn in code (see highway_game._draw_car)
+## The garage: 20 vehicles (12 from v1.2, 8 added in v1.3), each drawn in code (see highway_game._draw_car)
 ## with its own stats. top = top speed, accel = how fast it reaches it,
 ## grip = lane-change speed (all x1.0 = the starter coupe), w / len = body
 ## size as a share of a lane, armor = shield charges at the start of a run.
@@ -31,6 +31,23 @@ const VEHICLES := [
 		"stats": {"top": 0.98, "accel": 0.95, "grip": 1.05, "w": 0.66, "len": 1.15, "armor": 0}},
 	{"id": "apex", "name": "Apex racer", "price": 1800, "shape": "racer", "colors": ["#ff3d3d", "#f4f6ff"],
 		"stats": {"top": 1.22, "accel": 1.35, "grip": 1.2, "w": 0.56, "len": 1.05, "armor": 0}},
+	# v1.3
+	{"id": "zippy", "name": "Zippy scooter", "price": 350, "shape": "scooter", "colors": ["#5ee3c8", "#f4f6ff"],
+		"stats": {"top": 0.86, "accel": 1.32, "grip": 1.5, "w": 0.3, "len": 0.68, "armor": 0}},
+	{"id": "pebble", "name": "Pebble hatchback", "price": 380, "shape": "hatch", "colors": ["#ff9ad5", "#3a2f5a"],
+		"stats": {"top": 0.94, "accel": 1.12, "grip": 1.18, "w": 0.54, "len": 0.84, "armor": 0}},
+	{"id": "sunset", "name": "Sunset roadster", "price": 1400, "shape": "roadster", "colors": ["#ff7a3d", "#ffe0b3"],
+		"stats": {"top": 1.12, "accel": 1.18, "grip": 1.12, "w": 0.58, "len": 0.98, "armor": 0}},
+	{"id": "trail", "name": "Trail 4x4", "price": 950, "shape": "jeep", "colors": ["#6b8f3d", "#e9dcc0"],
+		"stats": {"top": 0.96, "accel": 1.06, "grip": 1.08, "w": 0.62, "len": 1.0, "armor": 1}},
+	{"id": "gala", "name": "Gala limousine", "price": 1300, "shape": "limo", "colors": ["#f4f6ff", "#1b1b2b"],
+		"stats": {"top": 1.04, "accel": 0.8, "grip": 0.76, "w": 0.62, "len": 1.62, "armor": 0}},
+	{"id": "parcel", "name": "Parcel box truck", "price": 850, "shape": "boxtruck", "colors": ["#ffd23c", "#6b4a2a"],
+		"stats": {"top": 0.86, "accel": 0.78, "grip": 0.84, "w": 0.68, "len": 1.45, "armor": 1}},
+	{"id": "bastion", "name": "Bastion armored car", "price": 1600, "shape": "armored", "colors": ["#5a6380", "#c9d1e6"],
+		"stats": {"top": 0.9, "accel": 0.82, "grip": 0.88, "w": 0.68, "len": 1.25, "armor": 2}},
+	{"id": "comet", "name": "Comet hypercar", "price": 2600, "shape": "hyper", "colors": ["#3dfff0", "#1b1b2b"],
+		"stats": {"top": 1.3, "accel": 1.45, "grip": 1.25, "w": 0.58, "len": 1.0, "armor": 0}},
 ]
 
 
@@ -75,7 +92,7 @@ static func make() -> Dictionary:
 			{"title": "Police chase", "text": "The patrol car closes in all the time. Boost and skim past traffic for near misses to pull away. If it catches you, you're busted.", "icon": "heart"},
 			{"title": "Two-way", "text": "The two left lanes carry oncoming traffic, which closes in fast. Driving in them doubles distance points and near misses there are worth +100.", "icon": "right"},
 			{"title": "Career", "text": "Play 30 missions in order from the Career card. Each mission has one goal in one mode. Clear it to earn coins and open the next one.", "icon": "trophy"},
-			{"title": "Coins & upgrades", "text": "Collect coins on the road. Spend them on 12 vehicles in the garage (each with its own top speed, acceleration, grip and size) and on Handling, Magnet, Armor and Coin value upgrades.", "icon": "coin"},
+			{"title": "Coins & upgrades", "text": "Collect coins on the road. Spend them on 20 vehicles in the garage (each with its own top speed, acceleration, grip and size) and on Handling, Magnet, Armor and Coin value upgrades.", "icon": "coin"},
 		],
 		"controls": "Swipe, hold to boost, optional tilt",
 		"skin_slots": [

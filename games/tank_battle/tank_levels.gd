@@ -1,7 +1,9 @@
 class_name TankLevels
 extends RefCounted
-## Stage data for Mini Tank Battle. 100 stages generated deterministically
-## (1-50 ramp up the terrain and AI; 51-100 run at full difficulty with new seeds):
+## Stage data for Mini Tank Battle. 250 stages generated deterministically
+## (1-50 ramp up the terrain and AI; 51-100 run at full difficulty with new seeds;
+## 101-250 add denser terrain, longer rosters of heavies and snipers and a
+## mirrored reachability fix, so every one of them stays exactly symmetric):
 ## a left half is built from seeded terrain clusters and mirrored, so every
 ## arena is fair and symmetric. Bricks always guard the base. Each stage is
 ## validated so enemies can reach the base (bricks count as passable because
@@ -18,7 +20,8 @@ const BRICK_CRACKED := 7
 
 const W := 13
 const H := 13
-const COUNT := 100
+const COUNT := 250
+const LEGACY_COUNT := 100   # stages 1-100 are frozen; never change their output
 const BASE_CELL := Vector2i(6, 12)
 const PLAYER_SPAWN := Vector2i(4, 12)
 const PLAYER2_SPAWN := Vector2i(8, 12)   # co-op: player 2 starts right of the core
@@ -50,6 +53,10 @@ static func build(stage: int) -> Dictionary:
 	var d := clampf((stage - 1) / 49.0, 0.0, 1.0)
 	var g := GridKit.make_grid(W, H, EMPTY)
 	var clusters := 6 + int(d * 6)
+	var late := stage > LEGACY_COUNT
+	var d3 := clampf((stage - LEGACY_COUNT) / 150.0, 0.0, 1.0)   # 0 at 100 -> 1 at 250
+	if late:
+		clusters += 1 + int(d3 * 3)
 	for k in clusters:
 		var kind_roll := rng.randf()
 		var t := BRICK
@@ -75,7 +82,7 @@ static func build(stage: int) -> Dictionary:
 			if c.x <= 6 and c.y >= 1 and c.y <= 10:
 				_put_mirrored(g, c, t)
 	if stage >= 5:
-		for k in 1 + stage / 15:
+		for k in 1 + mini(stage, LEGACY_COUNT) / 15:
 			var bc := Vector2i(rng.randi_range(1, 5), rng.randi_range(3, 9))
 			_put_mirrored(g, bc, BARREL)
 	# Keep spawn lanes and the player's start clear.
@@ -88,7 +95,7 @@ static func build(stage: int) -> Dictionary:
 	for c in [Vector2i(5, 12), Vector2i(7, 12), Vector2i(5, 11), Vector2i(6, 11), Vector2i(7, 11)]:
 		GridKit.set_tile(g, c, BRICK)
 	GridKit.set_tile(g, BASE_CELL, BASE)
-	_ensure_reachable(g)
+	_ensure_reachable(g, late)
 	# Enemy roster
 	var roster: Array[String] = []
 	var total := mini(10 + stage / 3, 24)
@@ -103,10 +110,14 @@ static func build(stage: int) -> Dictionary:
 			kind = "sniper"
 		elif stage >= 3:
 			kind = "heavy"
+		if late and kind == "scout" and rng.randf() < 0.3 + 0.3 * d3:
+			kind = "heavy" if rng.randf() < 0.5 else "sniper"
 		roster.append(kind)
 	if is_boss(stage):
 		roster.append("boss")
-	return {"grid": g, "roster": roster, "max_alive": mini(3 + stage / 12, 6), "iq": 0.25 + 0.6 * d, "boss": is_boss(stage)}
+	if late and is_boss(stage) and stage % 50 == 0:
+		roster.append("boss")   # stages 150, 200, 250: twin bosses
+	return {"grid": g, "roster": roster, "max_alive": mini(3 + stage / 12, 6), "iq": minf(0.25 + 0.6 * d + 0.1 * d3, 0.95), "boss": is_boss(stage)}
 
 
 static func _put_mirrored(g: Array, c: Vector2i, t: int) -> void:
@@ -135,7 +146,9 @@ static func core_reachable(g: Array, spawns: Array, base: Vector2i) -> bool:
 
 
 ## Water/steel walls must never seal a spawn off from the base.
-static func _ensure_reachable(g: Array) -> void:
+## `mirrored` (stages 101+) softens a tile and its mirror together so the
+## arena stays symmetric; stages 1-100 keep the original rule.
+static func _ensure_reachable(g: Array, mirrored := false) -> void:
 	var hard := func(t): return hard_tile(t)
 	for s in SPAWNS:
 		var guard := 0
@@ -144,7 +157,10 @@ static func _ensure_reachable(g: Array) -> void:
 			for y in range(1, H - 1):
 				for x in W:
 					var c := Vector2i(x, y)
-					if hard.call(GridKit.at(g, c)) and (x + y + guard) % 3 == 0:
+					if mirrored:
+						if x <= W / 2 and hard.call(GridKit.at(g, c)) and (x + y + guard) % 3 == 0:
+							_put_mirrored(g, c, BRICK)
+					elif hard.call(GridKit.at(g, c)) and (x + y + guard) % 3 == 0:
 						GridKit.set_tile(g, c, BRICK)
 
 

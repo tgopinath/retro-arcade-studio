@@ -195,7 +195,7 @@ func _powers(t) -> void:
 	g.powers[Vector2i(2, 5)] = "shield"
 	g._on_player_cell(Vector2i(2, 5))
 	t.check(g.held == "shield" and g.active.doubler > 0.0, "a stored power auto-fires when you grab another")
-	t.check(g.POWER_ICONS.size() == 10 and g.POWER_COLORS.size() == 10 and g.POWER_TIME.size() == 10, "every power has an icon, colour and timing")
+	t.check(g.POWER_ICONS.size() >= 10 and g.POWER_COLORS.size() == g.POWER_ICONS.size() and g.POWER_TIME.size() == g.POWER_ICONS.size(), "every power has an icon, colour and timing")
 	await t.leave_game()
 
 

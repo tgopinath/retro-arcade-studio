@@ -22,10 +22,11 @@ func run(t) -> void:
 		if str(rows[0]).begins_with("B"):
 			bosses += 1
 		layouts[str(rows)] = true
-	t.check(BrickLevels.COUNT == 100 and Games.get_game(ID).level_count == 100, "100 levels")
-	t.check(ok, "all 100 levels are well-formed and breakable %s" % str(bad))
-	t.check(bosses == 10, "boss every 10 levels up to 100 (%d)" % bosses)
-	t.check(layouts.size() == 100, "100 distinct layouts")
+	var n_lv := BrickLevels.COUNT
+	t.check(n_lv >= 100 and Games.get_game(ID).level_count == n_lv, "%d levels" % n_lv)
+	t.check(ok, "all %d levels are well-formed and breakable %s" % [n_lv, str(bad)])
+	t.check(bosses == n_lv / 10, "boss every 10 levels up to %d (%d)" % [n_lv, bosses])
+	t.check(layouts.size() == n_lv, "%d distinct layouts" % layouts.size())
 	t.check(str(BrickLevels.rows(37)) == str(BrickLevels._generate(37)) and BrickLevels.rows(77) == BrickLevels.rows(77), "generation deterministic")
 	var count := func(lv_from: int, lv_to: int, ch: String) -> int:
 		var n := 0

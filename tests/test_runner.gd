@@ -22,7 +22,7 @@ func _ready() -> void:
 	get_tree().current_scene = null
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_screens = "--screens" in OS.get_cmdline_user_args()
-	get_tree().create_timer(900.0, true, false, true).timeout.connect(func():
+	get_tree().create_timer(1500.0, true, false, true).timeout.connect(func():
 		print("TIMEOUT: suite hung in section ", _section)
 		get_tree().quit(99))
 	BaseGame.pause_on_focus_loss = false   # windowed runs may lose focus
@@ -1574,6 +1574,37 @@ func circus_bot(g) -> bool:
 					g.jump(g.JUMP_V)
 				elif h.kind == "pie" and ahead2 > 0.0 and ahead2 < 160.0:
 					g.ducking = 0.3
+		5:
+			# Custom show: follow the editor autopilot's plan (g.custom_plan) and
+			# balance on tightropes the same way as act 1.
+			var plan: Array = g.custom_plan
+			if g.act_time < float(g.get_meta("bot_t", 0.0)):
+				g.set_meta("bot_i", 0)      # the show restarted after a slip
+			g.set_meta("bot_t", g.act_time)
+			var i: int = g.get_meta("bot_i", 0)
+			while i < plan.size() and plan[i].k == "bounce" and g.bounces >= int(plan[i].n):
+				i += 1
+			var ev: Dictionary = plan[i] if i < plan.size() else {}
+			if g.on_surface == -1:
+				if g.vy < 0.0 and not g._tramp_flight:
+					g.input.holding = bool(g.get_meta("bot_hold", false))
+				else:
+					g.input.holding = ev.get("k", "") == "bounce" and bool(ev.super)
+			elif g.on_rope() and not (ev.get("k", "") == "bounce" and g.px > float(g.surfaces[g.on_surface].x1) - 20.0):
+				g.input.holding = absf(g.balance) > 0.05
+				g._touch_x = g.view_size.x * (0.15 if g.balance > 0.0 else 0.85)
+			else:
+				# Walking off onto a trampoline bounces in the same frame, so get ready early.
+				g.input.holding = ev.get("k", "") == "bounce" and bool(ev.super)
+			if ev.get("k", "") == "jump" and g.on_surface != -1 and g.px >= float(ev.x):
+				g.set_meta("bot_hold", bool(ev.hold))
+				g.input.holding = bool(ev.hold)
+				if g.on_rope():
+					g._on_swipe(Vector2i.UP)
+				else:
+					g.jump(g.JUMP_V)
+				i += 1
+			g.set_meta("bot_i", i)
 	return false
 
 

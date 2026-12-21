@@ -13,6 +13,7 @@ static func make() -> Dictionary:
 		"orientation": "portrait",
 		"theme": {"pattern": "dots"},
 		"scene": "res://games/bomb_maze/bomb_game.gd",
+		"hub_extras": "res://games/bomb_maze/bomb_pass.gd",
 		"coins_per_points": 60,
 		"level_count": 75,
 		"modes": [
@@ -30,6 +31,7 @@ static func make() -> Dictionary:
 			{"title": "Blasts", "text": "Blasts break crates, stop at stone walls and set off other bombs in a chain reaction.", "icon": "bolt"},
 			{"title": "Hidden stuff", "text": "Crates hide power-ups (+bomb, +range, speed, shield), gems and the exit. The exit opens once every enemy is popped.", "icon": "star"},
 			{"title": "Battle & party", "text": "Battle pits you against CPU bombers, 2 players splits the controls left and right on one phone. Last bomber standing wins the round. Crate rush and Gem dash are 60-second mini-games. Controllers work too: stick or d-pad to walk, A to drop a bomb.", "icon": "trophy"},
+			{"title": "Season pass", "text": "During each seasonal event every finished run earns pass XP. 30 free tiers pay coins, bomb paints and pass-only bombers. There is nothing to buy.", "icon": "medal"},
 			{"title": "Enemies", "text": "Wanderers roam, chasers hunt you, phantoms float through crates and sprinters are quick. Every 15th level has a boss.", "icon": "help"},
 		],
 		"controls": "Joystick or swipe + bomb button",
@@ -39,6 +41,16 @@ static func make() -> Dictionary:
 				{"id": "ember", "name": "Ember", "price": 250, "colors": ["#ffd1b3", "#ff6b3d"]},
 				{"id": "mint", "name": "Mint", "price": 400, "colors": ["#d9ffe6", "#2fbf71"]},
 				{"id": "noir", "name": "Noir", "price": 650, "colors": ["#3a3a5a", "#ffc93c"]},
+				# Season pass only (never sold): see bomb_pass.gd
+				{"id": "frost", "name": "Frost", "price": -1, "earn": "Season pass tier 10", "colors": ["#e8f8ff", "#7fe7ff"]},
+				{"id": "comet", "name": "Comet", "price": -1, "earn": "Season pass tier 20", "colors": ["#2a1630", "#ff9ad5"]},
+				{"id": "royal", "name": "Royal", "price": -1, "earn": "Season pass tier 30", "colors": ["#ffe08a", "#b46cff"]},
+			]},
+			{"slot": "bombpaint", "title": "Bomb paint", "items": [
+				{"id": "bp_classic", "name": "Classic", "price": 0, "colors": ["#3a3f8f", "#ffc93c"]},
+				{"id": "bp_candy", "name": "Candy", "price": -1, "earn": "Season pass tier 5", "colors": ["#ff7ab6", "#f4f6ff"]},
+				{"id": "bp_neon", "name": "Neon", "price": -1, "earn": "Season pass tier 15", "colors": ["#1b1b2b", "#3dfff0"]},
+				{"id": "bp_gold", "name": "Gold", "price": -1, "earn": "Season pass tier 25", "colors": ["#d9a520", "#fff4c2"]},
 			]},
 		],
 		"upgrades": [
@@ -52,6 +64,7 @@ static func make() -> Dictionary:
 			{"id": "chain_3", "title": "Chain reaction", "desc": "Set off 3 bombs in one chain.", "coins": 40, "stat": "best_chain", "goal": 3},
 			{"id": "boss_1", "title": "Boss popper", "desc": "Defeat a boss.", "coins": 60, "stat": "bosses", "goal": 1},
 			{"id": "level_75", "title": "Maze master", "desc": "Clear level 75.", "coins": 200, "stat": "top_level", "goal": 75},
+			{"id": "pass_30", "title": "Season legend", "desc": "Reach tier 30 of a season pass.", "coins": 100, "stat": "pass_complete", "goal": 1},
 		],
 		"daily": {"title": "Daily demolition", "base_target": 2000, "step": 300, "variants": 5, "reward": 50},
 		"music": {
