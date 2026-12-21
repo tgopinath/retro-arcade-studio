@@ -46,6 +46,8 @@ func _build() -> void:
 
 	left.add_child(_hero(th))
 	left.add_child(_stats_row())
+	if not game.profile.is_empty():
+		left.add_child(ProfileCard.make(game.id))
 
 	# Play: the first mode is the hero CTA in the game's own colour.
 	var first := true
@@ -63,6 +65,9 @@ func _build() -> void:
 			first = false
 		else:
 			modes.add_child(_mode_card(m, th))
+	if game.hub_extras != "":
+		for c in load(game.hub_extras).build(game, th):
+			left.add_child(c)
 	if game.level_count > 0:
 		var lv := _mode_card({"id": "levels_btn", "title": "Level select", "icon": "grid",
 			"desc": "%d / %d stars collected" % [Progression.total_stars(game.id), game.level_count * 3]}, th, func(): Router.goto(LEVELS, {"game_id": game.id}))

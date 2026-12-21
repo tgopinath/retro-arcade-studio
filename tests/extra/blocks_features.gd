@@ -58,3 +58,49 @@ func run(t) -> void:
 	g = await t.start_game(ID, "classic")
 	t.check(is_equal_approx(g._fall_interval(), 0.8) and g.show_ghost, "Normal plays exactly as before")
 	await t.leave_game()
+
+	await _avatars(t)
+
+
+func _avatars(t) -> void:
+	t.section("Block Master: avatars")
+	var avs := Profile.items(ID, "avatar")
+	var ids := {}
+	for a in avs:
+		ids[a.id] = true
+	t.check(avs.size() >= 8 and ids.size() == avs.size(), "%d distinct code-drawn avatars" % avs.size())
+	t.check(Profile.unlocked_count(ID, "avatar") == avs.size(), "every avatar can be picked")
+	SaveManager.section("profile").erase(ID)
+	t.check(Profile.selected(ID, "avatar").id == avs[0].id, "first avatar is the default")
+	var hub = await t.goto_and_wait("res://framework/ui/screens/game_hub.gd", {"game_id": ID})
+	var card = t.find(hub, "ProfileCard")
+	t.check(card != null and t.find(card, "ProfileBadge").avatar.id == avs[0].id, "hub shows the profile card with the avatar")
+	t.check_buttons_wired(hub, "blocks hub (profile)")
+	t.press(t.find(card, "EditProfile"))
+	await t.until(func(): return Router.current_path.ends_with("profile_screen.gd") and not Router._busy, 3.0)
+	await t.wait(0.35)
+	var ps = t.scene()
+	var all_tiles := true
+	for a in avs:
+		if t.find(ps, "Avatar_" + a.id) == null:
+			all_tiles = false
+	t.check(all_tiles and t.find(ps, "Grid_title") == null and t.find(ps, "Grid_frame") == null, "profile screen lists every avatar (no frames/titles here)")
+	t.check_buttons_wired(ps, "blocks profile screen")
+	t.press(t.find(ps, "Avatar_robot"))
+	await t.wait(0.1)
+	t.check(Profile.selected(ID, "avatar").id == "robot" and t.find(t.scene(), "ProfileBadge").avatar.id == "robot", "picking an avatar selects it and updates the preview")
+	SaveManager.mark_dirty()
+	SaveManager.flush()
+	var disk = JSON.parse_string(FileAccess.get_file_as_string(SaveManager.path))
+	t.check(typeof(disk) == TYPE_DICTIONARY and disk.get("profile", {}).get(ID, {}).get("avatar") == "robot", "avatar pick is written to the save file")
+	t.check(not Profile.select(ID, "avatar", "unicorn"), "unknown avatars are refused")
+	Router.back()
+	await t.until(func(): return Router.current_path.ends_with("game_hub.gd") and not Router._busy, 3.0)
+	await t.wait(0.3)
+	t.check(t.find(t.scene(), "ProfileBadge").avatar.id == "robot", "hub shows the picked avatar")
+	var g = await t.start_game(ID, "classic")
+	g.end_game({})
+	await t.until(func(): return Router.top_modal() is GameOverModal, 3.0)
+	var b = t.find(Router.top_modal(), "ProfileBadge")
+	t.check(b != null and b.avatar.id == "robot", "game-over card shows the picked avatar")
+	await t.leave_game()
