@@ -2,6 +2,7 @@ extends Screen
 ## Level grid with stars and locks. Params: {game_id}.
 
 var game: GameDescriptor
+var _extras = null      # game.level_extras script (static level_note / summary), if any
 
 
 func _init() -> void:
@@ -16,6 +17,11 @@ func _build() -> void:
 	if game == null:
 		return
 	body.add_child(UIKit.label("%d / %d stars" % [Progression.total_stars(game.id), game.level_count * 3], "Muted", HORIZONTAL_ALIGNMENT_CENTER))
+	if game.level_extras != "":
+		_extras = load(game.level_extras)
+		var sm := UIKit.label(_extras.summary(game.id), "Muted", HORIZONTAL_ALIGNMENT_CENTER, true)
+		sm.name = "LevelExtrasSummary"
+		body.add_child(sm)
 	var grid := GridContainer.new()
 	grid.columns = 4 if size.x < 900 else 6
 	grid.add_theme_constant_override("h_separation", 12)
@@ -45,6 +51,10 @@ func _cell(level: int) -> Control:
 		for k in 3:
 			stars.add_child(ArcadeIcon.make("star" if k < n else "star_empty", 22, Tokens.ACCENT))
 		v.add_child(stars)
+		if _extras:
+			var note := UIKit.label(_extras.level_note(game.id, level), "Small", HORIZONTAL_ALIGNMENT_CENTER)
+			note.name = "LevelNote_%d" % level
+			v.add_child(note)
 	else:
 		var ic := ArcadeIcon.make("lock", 40, Tokens.TEXT_MUTED)
 		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

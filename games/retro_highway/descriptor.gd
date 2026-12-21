@@ -2,6 +2,50 @@ extends RefCounted
 ## Retro Highway — game 04. Top-down endless highway racer.
 
 
+## The garage: 12 vehicles, each drawn in code (see highway_game._draw_car)
+## with its own stats. top = top speed, accel = how fast it reaches it,
+## grip = lane-change speed (all x1.0 = the starter coupe), w / len = body
+## size as a share of a lane, armor = shield charges at the start of a run.
+const VEHICLES := [
+	{"id": "zip", "name": "Zip coupe", "price": 0, "shape": "coupe", "colors": ["#ff5a7a", "#ffd6e0"],
+		"stats": {"top": 1.0, "accel": 1.0, "grip": 1.0, "w": 0.6, "len": 1.0, "armor": 0}},
+	{"id": "bolt", "name": "Bolt muscle", "price": 300, "shape": "muscle", "colors": ["#ffc93c", "#2a1630"],
+		"stats": {"top": 1.08, "accel": 1.15, "grip": 0.85, "w": 0.62, "len": 1.05, "armor": 0}},
+	{"id": "dune", "name": "Dune buggy", "price": 500, "shape": "buggy", "colors": ["#ff8f4a", "#5ee38a"],
+		"stats": {"top": 0.95, "accel": 1.25, "grip": 1.15, "w": 0.58, "len": 0.9, "armor": 0}},
+	{"id": "hauler", "name": "Hauler van", "price": 700, "shape": "van", "colors": ["#6c8cff", "#f4f6ff"],
+		"stats": {"top": 0.92, "accel": 0.85, "grip": 0.9, "w": 0.66, "len": 1.25, "armor": 0}},
+	{"id": "nova", "name": "Nova super", "price": 1200, "shape": "super", "colors": ["#b46cff", "#3dfff0"],
+		"stats": {"top": 1.15, "accel": 1.3, "grip": 1.1, "w": 0.6, "len": 1.0, "armor": 0}},
+	{"id": "auto", "name": "Auto rickshaw", "price": 400, "shape": "rickshaw", "colors": ["#ffd23c", "#2f9e5a"],
+		"stats": {"top": 0.85, "accel": 1.1, "grip": 1.3, "w": 0.5, "len": 0.85, "armor": 0}},
+	{"id": "thumper", "name": "Thumper cruiser bike", "price": 650, "shape": "cruiser", "colors": ["#2a2a3a", "#c9a24a"],
+		"stats": {"top": 1.05, "accel": 1.2, "grip": 1.4, "w": 0.34, "len": 0.75, "armor": 0}},
+	{"id": "heritage", "name": "Heritage taxi", "price": 550, "shape": "taxi", "colors": ["#1b1b2b", "#ffd23c"],
+		"stats": {"top": 0.9, "accel": 0.9, "grip": 0.95, "w": 0.62, "len": 1.1, "armor": 0}},
+	{"id": "coach", "name": "Intercity coach", "price": 900, "shape": "bus", "colors": ["#ff7a2f", "#f4f6ff"],
+		"stats": {"top": 0.88, "accel": 0.75, "grip": 0.8, "w": 0.7, "len": 1.7, "armor": 1}},
+	{"id": "ranch", "name": "Ranch pickup", "price": 450, "shape": "pickup", "colors": ["#3a7bd5", "#d9e1ff"],
+		"stats": {"top": 1.0, "accel": 1.05, "grip": 0.95, "w": 0.64, "len": 1.2, "armor": 0}},
+	{"id": "monsoon", "name": "Monsoon SUV", "price": 800, "shape": "suv", "colors": ["#3d8f6b", "#e9dcc0"],
+		"stats": {"top": 0.98, "accel": 0.95, "grip": 1.05, "w": 0.66, "len": 1.15, "armor": 0}},
+	{"id": "apex", "name": "Apex racer", "price": 1800, "shape": "racer", "colors": ["#ff3d3d", "#f4f6ff"],
+		"stats": {"top": 1.22, "accel": 1.35, "grip": 1.2, "w": 0.56, "len": 1.05, "armor": 0}},
+]
+
+
+## Garage items with a one-line stat summary for the shop card.
+static func vehicles() -> Array:
+	var out: Array = []
+	for v in VEHICLES:
+		var it: Dictionary = v.duplicate(true)
+		var s: Dictionary = it.stats
+		it["desc"] = "Spd %d · Acc %d · Grip %d%s" % [int(round(s.top * 100)), int(round(s.accel * 100)), int(round(s.grip * 100)),
+			" · +%d shield" % int(s.armor) if int(s.armor) > 0 else ""]
+		out.append(it)
+	return out
+
+
 static func make() -> Dictionary:
 	return {
 		"id": "retro_highway",
@@ -19,6 +63,8 @@ static func make() -> Dictionary:
 			{"id": "night", "title": "Night drive", "icon": "star", "desc": "Always night, with headlights only. Points x1.5."},
 			{"id": "trial", "title": "Time trial", "icon": "bolt", "desc": "Race 3,000 m against the clock. Checkpoints add time; crashes cost time. Finish to bank a time bonus."},
 			{"id": "police", "title": "Police chase", "icon": "heart", "desc": "A patrol car is on your tail. Near misses and boosting shake it off. Points x1.2."},
+			{"id": "twoway", "title": "Two-way", "icon": "right", "desc": "The left lanes carry oncoming traffic. Drive against it for double distance points and bigger near misses."},
+			{"id": "career", "title": "Career", "icon": "trophy", "practice": true, "desc": "30 missions in a fixed order across every mode. Coins for each, a new vehicle every 10."},
 			{"id": "daily", "title": "Daily"},
 		],
 		"instructions": [
@@ -27,17 +73,13 @@ static func make() -> Dictionary:
 			{"title": "Near misses", "text": "Pass right next to a car without touching it for a +50 bonus.", "icon": "star"},
 			{"title": "Time trial", "text": "Reach the 3,000 m flag before the clock runs out. Each checkpoint gate adds time and a crash costs 5 s. Your score is the distance plus a finish bonus of 2,000 + 50 per second left.", "icon": "bolt"},
 			{"title": "Police chase", "text": "The patrol car closes in all the time. Boost and skim past traffic for near misses to pull away. If it catches you, you're busted.", "icon": "heart"},
-			{"title": "Coins & upgrades", "text": "Collect coins on the road. Spend them on new vehicles and on Handling, Magnet, Armor and Coin value upgrades.", "icon": "coin"},
+			{"title": "Two-way", "text": "The two left lanes carry oncoming traffic, which closes in fast. Driving in them doubles distance points and near misses there are worth +100.", "icon": "right"},
+			{"title": "Career", "text": "Play 30 missions in order from the Career card. Each mission has one goal in one mode. Clear it to earn coins and open the next one.", "icon": "trophy"},
+			{"title": "Coins & upgrades", "text": "Collect coins on the road. Spend them on 12 vehicles in the garage (each with its own top speed, acceleration, grip and size) and on Handling, Magnet, Armor and Coin value upgrades.", "icon": "coin"},
 		],
 		"controls": "Swipe, hold to boost, optional tilt",
 		"skin_slots": [
-			{"slot": "vehicle", "title": "Vehicles", "items": [
-				{"id": "zip", "name": "Zip coupe", "price": 0, "shape": "coupe", "colors": ["#ff5a7a", "#ffd6e0"]},
-				{"id": "bolt", "name": "Bolt muscle", "price": 300, "shape": "muscle", "colors": ["#ffc93c", "#2a1630"]},
-				{"id": "dune", "name": "Dune buggy", "price": 500, "shape": "buggy", "colors": ["#ff8f4a", "#5ee38a"]},
-				{"id": "hauler", "name": "Hauler van", "price": 700, "shape": "van", "colors": ["#6c8cff", "#f4f6ff"]},
-				{"id": "nova", "name": "Nova super", "price": 1200, "shape": "super", "colors": ["#b46cff", "#3dfff0"]},
-			]},
+			{"slot": "vehicle", "title": "Garage", "items": vehicles()},
 			{"slot": "paint", "title": "Paint", "items": [
 				{"id": "paint_factory", "name": "Factory", "price": 0, "factory": true, "colors": ["#9aa4c7", "#f4f6ff"]},
 				{"id": "paint_cherry", "name": "Cherry", "price": 120, "colors": ["#ff3d5a", "#ffe0e6"]},
@@ -77,6 +119,8 @@ static func make() -> Dictionary:
 			{"id": "dist_3k", "title": "Road warrior", "desc": "Drive 3,000 m in one run.", "coins": 40, "stat": "best_distance", "goal": 3000},
 			{"id": "near_10", "title": "Close shave", "desc": "10 near misses in one run.", "coins": 40, "stat": "best_near", "goal": 10},
 			{"id": "collector", "title": "Garage", "desc": "Own 3 vehicles.", "coins": 50, "stat": "vehicles", "goal": 3},
+			{"id": "career_10", "title": "Career driver", "desc": "Complete 10 career missions.", "coins": 60, "stat": "career_done", "goal": 10},
+			{"id": "wrong_way", "title": "Wrong way hero", "desc": "Drive 1,000 m in oncoming lanes in one run.", "coins": 50, "stat": "best_oncoming", "goal": 1000},
 			{"id": "night_owl", "title": "Night owl", "desc": "Drive 5,000 m at night in total.", "coins": 50, "stat": "night_total", "goal": 5000},
 		],
 		"daily": {"title": "Rush hour", "base_target": 2500, "step": 400, "variants": 5, "reward": 50},

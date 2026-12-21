@@ -98,6 +98,11 @@ func _item_card(slot: String, it: Dictionary) -> Control:
 	var name_l := UIKit.label(str(it.name), "", HORIZONTAL_ALIGNMENT_CENTER)
 	name_l.clip_text = true
 	v.add_child(name_l)
+	if it.has("desc"):     # optional one-line detail, e.g. a vehicle's stats
+		var d := UIKit.label(str(it.desc), "Small", HORIZONTAL_ALIGNMENT_CENTER, true)
+		d.name = "Desc_" + str(it.id)
+		d.add_theme_color_override("font_color", Tokens.TEXT_MUTED)
+		v.add_child(d)
 	var status := UIKit.hbox(6)
 	status.alignment = BoxContainer.ALIGNMENT_CENTER
 	status.mouse_filter = Control.MOUSE_FILTER_IGNORE

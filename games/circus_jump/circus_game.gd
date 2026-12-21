@@ -3,6 +3,9 @@ extends BaseGame
 ## jump, duck, surface landing) drives five acts generated per level:
 ##   0 Trampoline · 1 Tightrope · 2 Hoops · 3 Moving platforms · 4 Dodge
 ## Level n = act (n-1) % 5 in round (n-1) / 5, so difficulty climbs every 5 levels.
+## Each level also hides 3 golden tickets off the main path (see circus_tickets.gd).
+
+const Tickets := preload("res://games/circus_jump/circus_tickets.gd")
 
 const ACTS := ["Trampoline", "Tightrope", "Hoops", "Moving platforms", "Dodge"]
 const ENVS := [
@@ -31,6 +34,10 @@ const POWERUPS := {
 const SPRING_MULT := 1.15
 const SLOW_MULT := 0.6
 const PRACTICE_SLOW_MULT := 0.7
+## Golden tickets float this high above the surface below them: a tap jump
+## (or a plain hop) tops out below them, a held jump reaches them.
+const TICKET_RISE := 300.0
+const TICKET_SCORE := 150
 
 var act := 0
 var round_n := 0
@@ -78,6 +85,8 @@ var run_perfect := 0
 var run_powerups := 0
 var _hz := 1.0                     # hazard speed factor (difficulty)
 var _btns: Dictionary = {}
+var tickets: Array[Dictionary] = []    # {pos: Vector2, idx: int, got: bool}
+var run_tickets := 0
 
 
 # --- setup -------------------------------------------------------------------
@@ -118,6 +127,7 @@ func _game_reset() -> void:
 	run_acts = 0
 	run_perfect = 0
 	run_powerups = 0
+	run_tickets = 0
 	spring_left = 0.0
 	slow_left = 0.0
 	magnet_left = 0.0
@@ -170,6 +180,7 @@ func _build_act() -> void:
 	set_meta("dodge_power", false)
 	run_speed = (300.0 + round_n * 14.0) * diff(0.9, 1.0, 1.12)
 	var hop_mids: Array = []          # power-up spots on normal trampoline arcs
+	var ticket_spots: Array = []      # candidate golden-ticket spots, all off the main path
 	var x := 0.0
 	match act:
 		0:   # Trampoline: every bounce covers a fixed distance, so trampolines are
@@ -195,27 +206,48 @@ func _build_act() -> void:
 			var end_x := land_x + d_n - half_w
 			surfaces.append(_surf(end_x, end_x + 900, gy, "ground"))
 			finish_x = end_x + 400
+			# Tickets: a held jump on the starting floor, the top of a super
+			# bounce off the last trampoline (a normal bounce lands safely but
+			# tops out lower), and a held jump on the floor before the flag.
+			var super_apex := SUPER_V * SUPER_V / (2.0 * GRAVITY)
+			ticket_spots.append(Vector2(120.0 + run_speed * 0.75, gy - TICKET_RISE))
+			ticket_spots.append(Vector2(land_x + d_s * 0.5, gy - super_apex - 45.0))
+			ticket_spots.append(Vector2(land_x + d_n + run_speed * 0.75, gy - TICKET_RISE))
 		1:   # Tightrope over a drop; birds need a hop
 			var rope_y := gy - 150.0
 			surfaces.append(_surf(0, 300, rope_y, "ground"))      # start platform at rope height
 			var length := 2400.0 + round_n * 250.0
 			surfaces.append(_surf(300, 300 + length, rope_y, "rope"))
 			var bx := 900.0
+			var bird_xs: Array = []
 			while bx < 300 + length - 300:
 				hazards.append({"kind": "bird", "x": bx, "y": rope_y - 26.0, "vx": (-80.0 - 30 * d) * _hz, "phase": r.randf() * TAU})
+				bird_xs.append(bx)
 				hop_mids.append(Vector2(bx - 300.0, rope_y - 45.0))
 				if stars.size() < 3 and r.randf() < 0.5:
 					stars.append(Vector2(bx - 160, rope_y - 170))
 				bx += r.randf_range(520, 760) - d * 140
 			surfaces.append(_surf(300 + length, 300 + length + 700, rope_y, "ground"))
 			finish_x = 300 + length + 260
+			# Tickets: above the gaps between birds (where the gap will be when
+			# you get there), reached by holding a hop. Not above a star.
+			var bvx := (-80.0 - 30 * d) * _hz
+			ticket_spots.append(Vector2(120.0 + run_speed * 0.7, rope_y - TICKET_RISE + 30.0))
+			for i in range(bird_xs.size() - 1):
+				var tx := _meet_x((bird_xs[i] + bird_xs[i + 1]) * 0.5, bvx)
+				if stars.all(func(st): return absf(st.x - tx) > 140.0):
+					ticket_spots.append(Vector2(tx, rope_y - TICKET_RISE + 30.0))
+			if not bird_xs.is_empty():
+				ticket_spots.append(Vector2(_meet_x(bird_xs.back() + 260.0, bvx), rope_y - TICKET_RISE + 30.0))
 		2:   # Hoops (and pots on the floor in later rounds)
 			surfaces.append(_surf(0, 99999, gy, "ground"))
 			x = 700.0
+			var hoop_xs: Array = []
 			for i in 8 + round_n:
 				var rad := lerpf(100.0, 86.0, d)
 				var hy := gy - rad - r.randf_range(70.0, 90.0)   # a tap-jump arc threads the centre
 				hazards.append({"kind": "hoop", "x": x, "y": hy, "r": rad, "vx": (-40.0 - 50.0 * d) * _hz})
+				hoop_xs.append(x)
 				if stars.size() < 3 and i % 3 == 1:
 					stars.append(Vector2(x, hy))
 				elif i % 3 == 2:
@@ -224,6 +256,10 @@ func _build_act() -> void:
 					hazards.append({"kind": "pot", "x": x + r.randf_range(240, 300), "y": gy, "w": 46.0, "h": 44.0, "vx": 0.0})
 				x += r.randf_range(520, 680) - d * 100
 			finish_x = x + 200
+			# Tickets: high above the floor halfway between two hoops (where the
+			# hoops will be when you arrive). A held jump reaches them.
+			for i in range(hoop_xs.size() - 1):
+				ticket_spots.append(Vector2(_meet_x((hoop_xs[i] + hoop_xs[i + 1]) * 0.5, (-40.0 - 50.0 * d) * _hz), gy - TICKET_RISE))
 		3:   # Moving platforms over a pit
 			surfaces.append(_surf(0, 420, gy, "ground"))
 			x = 420.0
@@ -240,6 +276,7 @@ func _build_act() -> void:
 					stars.append(Vector2(x + w * 0.5, s.y - 200))
 				else:
 					hop_mids.append(Vector2(x + w * 0.5, s.base_y - 45.0))
+					ticket_spots.append(Vector2(x + w * 0.5, s.base_y - TICKET_RISE + 20.0))   # held jump from this platform
 				x += w
 			x += 160
 			surfaces.append(_surf(x, x + 700, gy, "ground"))
@@ -251,9 +288,14 @@ func _build_act() -> void:
 			dodge_left = 18.0 + round_n * 3.0
 			_spawn_t = 1.2
 			finish_x = 1e9
+			# Tickets drift in high over the pies; jump with a long hold to catch one.
+			for k in 4:
+				var arrive := 3.5 + k * 3.6 + r.randf() * 1.2
+				ticket_spots.append(Vector2(px + 240.0 * arrive, gy - TICKET_RISE + 10.0))
 	while stars.size() < 3 and act != 4:
 		stars.append(Vector2(r.randf_range(600, finish_x - 300), gy - 300))
 	_place_powerups(r.seed, hop_mids)
+	_place_tickets(r.seed, ticket_spots)
 	checkpoint_x = px
 	py = surfaces[0].y
 	on_surface = 0
@@ -281,6 +323,43 @@ func _place_powerups(level_seed: int, spots: Array) -> void:
 		var i := pr.randi() % pool.size()
 		powerups.append({"pos": pool[i], "kind": kinds[pr.randi() % kinds.size()]})
 		pool.remove_at(i)
+
+
+## World x where the performer (starting at x = 120, running at run_speed)
+## meets a point that starts at x0 and drifts at vx (a hoop or bird gap).
+func _meet_x(x0: float, vx: float) -> float:
+	return 120.0 + run_speed * maxf(0.0, (x0 - 120.0) / maxf(1.0, run_speed - vx))
+
+
+func tickets_enabled() -> bool:
+	return mode == "levels" or (mode == "test" and bool(Router.params.get("tickets", false)))
+
+
+## Golden tickets: 3 of the act's off-path spots, chosen from a seed derived
+## from the level, so every device gets the same ones. Index 0..2 runs left to
+## right. Tickets already found on an earlier attempt show as faint outlines.
+func _place_tickets(level_seed: int, spots: Array) -> void:
+	tickets.clear()
+	if not tickets_enabled():
+		return
+	var pool := spots.filter(func(sp): return stars.all(func(st): return st.distance_to(sp) > 90.0) \
+		and powerups.all(func(pu): return pu.pos.distance_to(sp) > 90.0))
+	if pool.size() < Tickets.PER_LEVEL:
+		pool = spots.duplicate()
+	var k := 1
+	while pool.size() < Tickets.PER_LEVEL:      # never expected; keeps 3 per level regardless
+		pool.append(Vector2(minf(finish_x - 300.0, 600.0 + 400.0 * k), gy - TICKET_RISE))
+		k += 1
+	var tr := RandomNumberGenerator.new()
+	tr.seed = level_seed * 53 + 4421
+	var picked: Array = []
+	for i in Tickets.PER_LEVEL:
+		var j := tr.randi() % pool.size()
+		picked.append(pool[j])
+		pool.remove_at(j)
+	picked.sort_custom(func(a, b): return a.x < b.x)
+	for i in picked.size():
+		tickets.append({"pos": picked[i], "idx": i, "got": mode == "levels" and Tickets.has(level, i)})
 
 
 func _surf(x0: float, x1: float, y: float, kind: String) -> Dictionary:
@@ -369,6 +448,7 @@ func _game_update(delta: float) -> void:
 	if _failing:
 		return
 	_collect_stars()
+	_collect_tickets(delta)
 	_collect_powerups(delta)
 	if on_surface != -1 and surfaces[on_surface].kind in ["ground", "rope"] and px > checkpoint_x + 500.0:
 		checkpoint_x = px
@@ -525,6 +605,27 @@ func _collect_stars() -> void:
 			add_score(100, sp, Tokens.ACCENT)
 			fx.burst(sp, Tokens.ACCENT, 16, 260, 0)
 			Audio.play("powerup")
+
+
+func _collect_tickets(delta: float) -> void:
+	var br := _body_rect().grow(18)
+	for t in tickets:
+		if act == 4:
+			t.pos.x -= 240.0 * delta
+		if t.got or not br.has_point(t.pos):
+			continue
+		t.got = true
+		run_tickets += 1
+		var sp := _screen(t.pos)
+		add_score(TICKET_SCORE, sp, Color("#ffd23c"))
+		fx.burst(sp, Color("#ffd23c"), 20, 300, 0)
+		Audio.play("levelup", 1.4, -4.0)
+		UI.haptic(20)
+		var res := Tickets.collect(level, int(t.idx)) if mode == "levels" else {}
+		if int(res.get("act_reward", 0)) > 0:
+			hud.banner("ALL %s TICKETS! +%d" % [ACTS[act].to_upper(), int(res.act_reward)], Color("#ffd23c"), 1.2)
+		else:
+			hud.banner("GOLDEN TICKET!", Color("#ffd23c"), 0.7)
 
 
 func _collect_powerups(delta: float) -> void:
@@ -689,11 +790,14 @@ func _update_info() -> void:
 
 
 func _result_lines() -> Array:
-	return [["Act", ACTS[act]], ["Stars this act", stars_got]]
+	var out := [["Act", ACTS[act]], ["Stars this act", stars_got]]
+	if mode == "levels" and level >= 1:
+		out.append(["Golden tickets", "%d / %d" % [Tickets.count(level), Tickets.PER_LEVEL]])
+	return out
 
 
 func _run_stats() -> Dictionary:
-	return {"stars": run_stars, "acts": run_acts if mode == "time" else 0, "perfect": run_perfect, "powerups": run_powerups}
+	return {"stars": run_stars, "acts": run_acts if mode == "time" else 0, "perfect": run_perfect, "powerups": run_powerups, "tickets": run_tickets}
 
 
 # --- rendering -----------------------------------------------------------------
@@ -731,6 +835,8 @@ func _draw() -> void:
 		_draw_hazard(h, true)
 	for p in powerups:
 		_draw_powerup(_screen(p.pos), str(p.kind))
+	for t in tickets:
+		_draw_ticket(_screen(t.pos), t.got)
 	for st in stars:
 		var sp := _screen(st)
 		var sz := 26.0 + 3.0 * sin(_t * 6.0)
@@ -758,6 +864,28 @@ func _draw() -> void:
 	_draw_active_powerups()
 	if practice_slow:
 		draw_rect(Rect2(Vector2.ZERO, view_size), Color(0.5, 0.8, 1.0, 0.06))
+
+
+## A golden ticket: a notched gold stub with a star. Found ones are a faint outline.
+func _draw_ticket(c: Vector2, got: bool) -> void:
+	if c.x < -60 or c.x > view_size.x + 60:
+		return
+	var gold := Color("#ffd23c")
+	var rot := 0.0 if Settings.reduced_motion else sin(_t * 2.5 + c.x * 0.01) * 0.15
+	draw_set_transform(c, rot)
+	var r := Rect2(Vector2(-26, -16), Vector2(52, 32))
+	if got:
+		draw_rect(r, Color(gold, 0.35), false, 2)
+		draw_set_transform(Vector2.ZERO)
+		return
+	draw_rect(Rect2(r.position + Vector2(3, 4), r.size), Color(0, 0, 0, 0.3))
+	draw_rect(r, gold)
+	draw_circle(Vector2(-26, 0), 6, Color("#c98f1c"))
+	draw_circle(Vector2(26, 0), 6, Color("#c98f1c"))
+	draw_rect(r.grow(-5), Color("#c98f1c"), false, 2)
+	draw_line(Vector2(10, -11), Vector2(10, 11), Color("#c98f1c"), 2)
+	ArcadeIcon.paint(self, "star", Rect2(Vector2(-18, -10), Vector2(20, 20)), Color("#ff5a5a"))
+	draw_set_transform(Vector2.ZERO)
 
 
 func _draw_powerup(p: Vector2, kind: String) -> void:
