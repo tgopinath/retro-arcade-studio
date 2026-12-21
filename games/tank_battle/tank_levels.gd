@@ -114,12 +114,32 @@ static func _put_mirrored(g: Array, c: Vector2i, t: int) -> void:
 	GridKit.set_tile(g, Vector2i(W - 1 - c.x, c.y), t)
 
 
+## Terrain an enemy tank can never get through: steel (enemy shells can't
+## break it) and water. Bricks, barrels and bushes count as passable.
+static func hard_tile(t: int) -> bool:
+	return t == STEEL or t == WATER
+
+
+## True if an enemy starting at `from` can reach `goal` (shooting through bricks).
+static func reaches(g: Array, from: Vector2i, goal: Vector2i) -> bool:
+	return GridKit.bfs(g, from, func(t): return t == STEEL or t == WATER).dist.has(goal)
+
+
+## The reachability rule every arena must pass (generated stages and custom
+## maps): the core can be reached from every enemy spawn.
+static func core_reachable(g: Array, spawns: Array, base: Vector2i) -> bool:
+	for s in spawns:
+		if not reaches(g, s, base):
+			return false
+	return true
+
+
 ## Water/steel walls must never seal a spawn off from the base.
 static func _ensure_reachable(g: Array) -> void:
-	var hard := func(t): return t == STEEL or t == WATER
+	var hard := func(t): return hard_tile(t)
 	for s in SPAWNS:
 		var guard := 0
-		while not GridKit.bfs(g, s, hard).dist.has(BASE_CELL + Vector2i(0, -1)) and guard < 60:
+		while not reaches(g, s, BASE_CELL + Vector2i(0, -1)) and guard < 60:
 			guard += 1
 			for y in range(1, H - 1):
 				for x in W:

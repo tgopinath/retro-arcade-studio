@@ -9,9 +9,28 @@ const PLAYER_SHELL := 11.0
 const PLAYER_RELOAD := 0.5
 const SPAWN_TIME := 1.0
 const POWER_LIFE := 12.0
-const POWERS := ["shield", "star", "bomb", "freeze", "shovel", "life"]
-const POWER_COLORS := {"shield": "#7fe7ff", "star": "#ffc93c", "bomb": "#ff5a7a", "freeze": "#bfefff", "shovel": "#c9965a", "life": "#5ee38a"}
-const POWER_ICON := {"shield": "heart", "star": "star", "bomb": "bolt", "freeze": "pause", "shovel": "grid", "life": "plus"}
+const POWERS := ["shield", "star", "bomb", "freeze", "shovel", "life", "boat"]
+const POWER_COLORS := {"shield": "#7fe7ff", "star": "#ffc93c", "bomb": "#ff5a7a", "freeze": "#bfefff", "shovel": "#c9965a", "life": "#5ee38a", "boat": "#e0b06a"}
+const POWER_ICON := {"shield": "heart", "star": "star", "bomb": "bolt", "freeze": "pause", "shovel": "grid", "life": "plus", "boat": "up"}
+## Boat power-up (like Battle City's ship): drive over water for BOAT_TIME
+## seconds or until the first hit, which the boat absorbs. A tank left on
+## water when the boat ends can still drive back to land, but not further in.
+const BOAT_TIME := 20.0
+## Player chassis (skin slot "chassis", bought and equipped in the Skins shop).
+## speed and reload are multipliers, armor is extra hit points, shell is the
+## cannon's shell type: standard, fast (+40% shell speed), heavy (power shells
+## that break steel, one at a time) or twin (two parallel shells per shot).
+## Daily always uses the stock Ranger so scores compare fairly; in co-op both
+## tanks share player 1's chassis so the two players are on equal footing.
+const CHASSIS := {
+	"ranger":   {"speed": 1.0,  "armor": 0, "reload": 1.0,  "shell": "standard"},
+	"hornet":   {"speed": 1.3,  "armor": 0, "reload": 1.0,  "shell": "fast"},
+	"bulwark":  {"speed": 0.8,  "armor": 2, "reload": 1.2,  "shell": "standard"},
+	"viper":    {"speed": 1.1,  "armor": 0, "reload": 0.65, "shell": "standard"},
+	"mauler":   {"speed": 0.85, "armor": 1, "reload": 1.35, "shell": "heavy"},
+	"twinfang": {"speed": 1.0,  "armor": 0, "reload": 1.15, "shell": "twin"},
+}
+const DEFAULT_CHASSIS := "ranger"
 ## Weapon arsenal. "cannon" is the default (endless ammo); the rest come from
 ## weapon crates dropped by flashing tanks and run out.
 const WEAPONS := {
@@ -59,6 +78,39 @@ var _armor := 0
 var _reload_lv := 0
 var _engine := 0
 var _power_lv := 0
+var chassis_id := DEFAULT_CHASSIS
+## Arena layout: the generated stages use TankLevels' fixed cells, custom maps their own.
+var base_cell := TankLevels.BASE_CELL
+var spawns: Array[Vector2i] = []
+var player_spawn := TankLevels.PLAYER_SPAWN
+var editing := false          # mode "editor": this node only hosts the map editor
+var _editor: Control
+const EDITOR := preload("res://games/tank_battle/tank_editor.gd")
+const Codes := preload("res://games/tank_battle/tank_codes.gd")
+
+
+# --- map editor host -----------------------------------------------------------
+
+## The hub's "Map editor" mode starts this scene with mode "editor"; it then
+## shows the editor screen instead of a run.
+func _ready() -> void:
+	if str(Router.params.get("mode", "")) == "editor":
+		editing = true
+		game_id = str(Router.params.get("game_id", "tank_battle"))
+		game = Games.get_game(game_id)
+		mode = "editor"
+		var layer := CanvasLayer.new()
+		add_child(layer)
+		_editor = EDITOR.new()
+		layer.add_child(_editor)
+		return
+	super._ready()
+
+
+func handle_back() -> bool:
+	if editing:
+		return _editor.handle_back()
+	return super.handle_back()
 
 
 # --- setup -------------------------------------------------------------------
@@ -69,6 +121,11 @@ func _game_setup() -> void:
 	_reload_lv = Economy.upgrade_level(game_id, "reload")
 	_engine = Economy.upgrade_level(game_id, "engine")
 	_power_lv = Economy.upgrade_level(game_id, "power")
+	if mode == "custom":
+		record_score = false     # custom maps are practice: no scores, stars or unlocks
+	chassis_id = DEFAULT_CHASSIS if mode == "daily" else str(equipped("chassis").get("id", DEFAULT_CHASSIS))
+	if not CHASSIS.has(chassis_id):
+		chassis_id = DEFAULT_CHASSIS
 	_stick = TouchControls.Joystick.new()
 	_fire = TouchControls.ActionButton.new()
 	_fire.icon = "bolt"
@@ -123,8 +180,19 @@ func _game_reset() -> void:
 
 
 func _load_stage() -> void:
-	stage_data = TankLevels.test_stage() if mode == "test" else TankLevels.build(stage)
+	if mode == "test":
+		stage_data = TankLevels.test_stage()
+	elif mode == "custom":
+		var rows := Codes.decode(str(Router.params.get("code", "")))
+		stage_data = Codes.to_stage(rows) if Codes.playable(rows) else TankLevels.build(1)
+	else:
+		stage_data = TankLevels.build(stage)
 	grid = stage_data.grid
+	base_cell = stage_data.get("base", base_cell)
+	spawns.clear()
+	for sp in stage_data.get("spawns", TankLevels.SPAWNS):
+		spawns.append(sp)
+	player_spawn = stage_data.get("player", TankLevels.PLAYER_SPAWN)
 	roster = stage_data.roster.duplicate()
 	if mode == "survival":
 		roster.clear()
@@ -168,8 +236,9 @@ func _tune_roster(r: Array[String]) -> Array[String]:
 
 
 func _spawn_player(fresh: bool, idx := 0) -> void:
-	var hp := 1 + _armor
-	var power := 2 if _power_lv > 0 else 1
+	var ch: Dictionary = CHASSIS[chassis_id]
+	var hp := 1 + _armor + int(ch.armor)
+	var power := 2 if (_power_lv > 0 or ch.shell == "heavy") else 1
 	var old: Dictionary = player if idx == 0 else player2
 	# A tank keeps its weapon over stages, but loses it when destroyed.
 	var weapon := "cannon"
@@ -177,9 +246,10 @@ func _spawn_player(fresh: bool, idx := 0) -> void:
 	if fresh and not old.is_empty() and old.hp > 0:
 		weapon = old.get("weapon", "cannon")
 		ammo = int(old.get("ammo", 0))
-	var p := {"pos": Vector2(TankLevels.PLAYER_SPAWN if idx == 0 else TankLevels.PLAYER2_SPAWN), "dir": Vector2i.UP, "hp": hp,
-		"speed": PLAYER_SPEED + _engine * 0.5, "reload": 0.0, "shield": 3.0, "power": power, "is_player": true,
-		"kind": "player", "tread": 0.0, "idx": idx, "weapon": weapon, "ammo": ammo}
+	var p := {"pos": Vector2(player_spawn if idx == 0 else TankLevels.PLAYER2_SPAWN), "dir": Vector2i.UP, "hp": hp,
+		"speed": (PLAYER_SPEED + _engine * 0.5) * float(ch.speed), "reload": 0.0, "shield": 3.0, "power": power, "is_player": true,
+		"kind": "player", "tread": 0.0, "idx": idx, "weapon": weapon, "ammo": ammo, "boat": 0.0,
+		"chassis": chassis_id, "shell": ch.shell, "reload_mult": float(ch.reload)}
 	if idx == 0:
 		player = p
 	else:
@@ -205,7 +275,9 @@ func _target_for(e: Dictionary) -> Dictionary:
 
 
 func _game_start() -> void:
-	if mode == "levels" or mode == "daily" or mode == "coop":
+	if mode == "custom":
+		hud.banner("CUSTOM MAP", Tokens.ACCENT)
+	elif mode == "levels" or mode == "daily" or mode == "coop":
 		hud.banner(("BOSS STAGE %d" % stage) if stage_data.boss else ("STAGE %d" % stage), Tokens.ACCENT)
 
 
@@ -218,15 +290,34 @@ func _tile(c: Vector2i) -> int:
 func _rect_blocked(p: Vector2, half: float, self_tank: Dictionary) -> bool:
 	if p.x - half < -0.5 or p.y - half < -0.5 or p.x + half > TankLevels.W - 0.5 or p.y + half > TankLevels.H - 0.5:
 		return true
-	for y in range(floori(p.y - half + 0.5), floori(p.y + half + 0.5) + 1):
-		for x in range(floori(p.x - half + 0.5), floori(p.x + half + 0.5) + 1):
-			if TankLevels.tank_blocked(_tile(Vector2i(x, y))):
-				return true
+	var boat: bool = float(self_tank.get("boat", 0.0)) > 0.0
+	var under: Array = _cells_under(self_tank.pos, half) if self_tank.has("pos") else []
+	for c in _cells_under(p, half):
+		var t := _tile(c)
+		if t == TankLevels.WATER and (boat or c in under):
+			continue     # boats float; a stranded tank may still leave the water
+		if TankLevels.tank_blocked(t):
+			return true
 	for o in enemies:
 		if not is_same(o, self_tank) and _overlap(o.pos, p, half):
 			return true
 	for pl in _players():
 		if not is_same(pl, self_tank) and _overlap(pl.pos, p, half):
+			return true
+	return false
+
+
+func _cells_under(p: Vector2, half: float) -> Array:
+	var out: Array = []
+	for y in range(floori(p.y - half + 0.5), floori(p.y + half + 0.5) + 1):
+		for x in range(floori(p.x - half + 0.5), floori(p.x + half + 0.5) + 1):
+			out.append(Vector2i(x, y))
+	return out
+
+
+func on_water(t: Dictionary) -> bool:
+	for c in _cells_under(t.pos, HALF):
+		if _tile(c) == TankLevels.WATER:
 			return true
 	return false
 
@@ -317,6 +408,10 @@ func _step_player(delta: float) -> void:
 		var idx: int = p.idx
 		p.shield = maxf(0.0, p.shield - delta)
 		p.reload = maxf(0.0, p.reload - delta)
+		if p.boat > 0.0:
+			p.boat = maxf(0.0, p.boat - delta)
+			if p.boat <= 0.0:
+				hud.banner("BOAT GONE", Color(POWER_COLORS.boat), 0.5)
 		_drive(p, _input_dir(idx), delta)
 		var btn: TouchControls.ActionButton = _fire if idx == 0 else _fire2
 		var firing: bool = (btn != null and btn.is_down) or Input.is_action_pressed(_prefix(idx) + "_action")
@@ -331,7 +426,7 @@ func player_fire(p: Dictionary) -> void:
 		if s.owner == "player" and s.get("who", 0) == p.idx:
 			own += 1
 	var w: String = p.get("weapon", "cannon")
-	var reload := PLAYER_RELOAD * (1.0 - 0.18 * _reload_lv)
+	var reload := PLAYER_RELOAD * (1.0 - 0.18 * _reload_lv) * float(p.get("reload_mult", 1.0))
 	match w:
 		"spread":
 			if own >= 6:
@@ -361,9 +456,26 @@ func player_fire(p: Dictionary) -> void:
 			mines.append({"pos": c, "life": MINE_LIFE})
 			Audio.play("tick", 0.4, -2.0)
 		_:
-			if own >= (2 if p.power >= 2 else 1):
+			# The cannon fires the chassis' shell type.
+			var shell: String = p.get("shell", "standard")
+			var cap := 2 if p.power >= 2 else 1
+			if shell == "heavy":
+				cap = 1          # one big shell at a time
+			elif shell == "twin":
+				cap *= 2
+			if own >= cap:
 				return
-			_fire_from(p, PLAYER_SHELL, p.power)
+			match shell:
+				"fast":
+					_fire_from(p, PLAYER_SHELL * 1.4, p.power)
+				"heavy":
+					_fire_from(p, PLAYER_SHELL * 0.9, 2)
+				"twin":
+					var sd := Vector2(-p.dir.y, p.dir.x)
+					for k in [-1, 1]:
+						_fire_from(p, PLAYER_SHELL, p.power, {"offset": sd * 0.2 * k})
+				_:
+					_fire_from(p, PLAYER_SHELL, p.power)
 	p.reload = reload
 	if w != "cannon":
 		p.ammo = int(p.ammo) - 1
@@ -428,7 +540,7 @@ func _step_spawns(delta: float) -> void:
 	spawn_t -= delta
 	if spawn_t > 0.0 or roster.is_empty() or enemies.size() >= int(stage_data.max_alive):
 		return
-	var sp: Vector2i = TankLevels.SPAWNS[spawn_i % TankLevels.SPAWNS.size()]
+	var sp: Vector2i = spawns[spawn_i % spawns.size()]
 	spawn_i += 1
 	if _rect_blocked(Vector2(sp), HALF, {}):
 		spawn_t = 0.3
@@ -482,9 +594,14 @@ func _think(e: Dictionary) -> void:
 				_enemy_fire(e)
 				return
 	# 2) Target the core when lined up with it.
-	var bp := Vector2(TankLevels.BASE_CELL)
-	if absf(bp.x - ep.x) < 0.45 and ep.y < bp.y and rng.randf() < 0.3 + 0.5 * e.iq:
-		e.dir = Vector2i.DOWN
+	var bp := Vector2(base_cell)
+	var to_core := Vector2i.ZERO
+	if absf(bp.x - ep.x) < 0.45:
+		to_core = Vector2i.DOWN if ep.y < bp.y else Vector2i.UP
+	elif absf(bp.y - ep.y) < 0.45 and mode == "custom":
+		to_core = Vector2i.RIGHT if ep.x < bp.x else Vector2i.LEFT
+	if to_core != Vector2i.ZERO and rng.randf() < 0.3 + 0.5 * e.iq and _clear_line_or_brick(ep, bp):
+		e.dir = to_core
 		_enemy_fire(e)
 		return
 	# 3) Patrol: periodically re-pick a heading, biased toward the core and player.
@@ -493,6 +610,12 @@ func _think(e: Dictionary) -> void:
 		e.dir = _free_dir(e)
 	if rng.randf() < 0.08 + 0.1 * e.iq:
 		_enemy_fire(e)
+
+
+## Line to the core blocked only by things a shell can break through.
+func _clear_line_or_brick(a: Vector2, b: Vector2) -> bool:
+	var ca := Vector2i(roundi(a.x), roundi(a.y))
+	return GridKit.line_of_sight(grid, ca, Vector2i(b), func(t): return t == TankLevels.STEEL)
 
 
 func _free_dir(e: Dictionary) -> Vector2i:
@@ -508,7 +631,7 @@ func _free_dir(e: Dictionary) -> Vector2i:
 		if _rect_blocked(test, HALF, e):
 			continue
 		var w := 1.0
-		var to_base := Vector2(TankLevels.BASE_CELL) - ep
+		var to_base := Vector2(base_cell) - ep
 		if Vector2(d).dot(to_base.normalized()) > 0.3:
 			w += 1.5 + e.iq * 2.0
 		var tgt := _target_for(e)
@@ -672,6 +795,13 @@ func _damage_tank(tk: Dictionary, n: int) -> void:
 		if tk.shield > 0.0 or tk.hp <= 0:
 			fx.burst(_px(tk.pos), Color(POWER_COLORS.shield), 8, 140, 0)
 			return
+		if float(tk.get("boat", 0.0)) > 0.0:
+			# The boat takes the hit and is lost.
+			tk.boat = 0.0
+			fx.burst(_px(tk.pos), Color(POWER_COLORS.boat), 14, 200, 0)
+			hud.banner("BOAT SUNK", Color(POWER_COLORS.boat), 0.5)
+			Audio.play("hit", 0.8, -4.0)
+			return
 		tk.hp -= n
 		Audio.play("hit")
 		shake(10)
@@ -743,18 +873,18 @@ func _destroy_base() -> void:
 	base_hp -= 1
 	if base_hp > 0:
 		# Easy: armoured core shrugs off a hit.
-		fx.burst(_px(Vector2(TankLevels.BASE_CELL)), Color("#3dfff0"), 14, 220)
+		fx.burst(_px(Vector2(base_cell)), Color("#3dfff0"), 14, 220)
 		hud.banner("CORE HIT! %d LEFT" % base_hp, Tokens.DANGER, 0.6)
 		Audio.play("hit")
 		shake(10)
 		return
 	base_alive = false
-	GridKit.set_tile(grid, TankLevels.BASE_CELL, TankLevels.EMPTY)
+	GridKit.set_tile(grid, base_cell, TankLevels.EMPTY)
 	Audio.play("explode")
 	shake(24)
 	UI.haptic(150)
-	fx.burst(_px(Vector2(TankLevels.BASE_CELL)), Color("#3dfff0"), 32, 420)
-	fx.ring(_px(Vector2(TankLevels.BASE_CELL)), Color.WHITE, cell * 4)
+	fx.burst(_px(Vector2(base_cell)), Color("#3dfff0"), 32, 420)
+	fx.ring(_px(Vector2(base_cell)), Color.WHITE, cell * 4)
 	end_game({"title": "Core destroyed!"})
 
 
@@ -797,10 +927,26 @@ func apply_power(kind: String, who: Dictionary = {}) -> void:
 			_set_base_walls(TankLevels.STEEL)
 		"life":
 			lives += 1
+		"boat":
+			who.boat = BOAT_TIME
+
+
+## The ring of cells around the core (on the stock stages: the 5-brick fort).
+func base_walls() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			var c := base_cell + Vector2i(dx, dy)
+			if c == base_cell or not GridKit.in_bounds(grid, c) or c == player_spawn or c in spawns:
+				continue
+			if two_player and c == TankLevels.PLAYER2_SPAWN:
+				continue
+			out.append(c)
+	return out
 
 
 func _set_base_walls(t: int) -> void:
-	for c in [Vector2i(5, 12), Vector2i(7, 12), Vector2i(5, 11), Vector2i(6, 11), Vector2i(7, 11)]:
+	for c in base_walls():
 		GridKit.set_tile(grid, c, t)
 
 
@@ -808,6 +954,9 @@ func _stage_clear() -> void:
 	add_score(1000 + lives * 200)
 	Audio.play("levelup")
 	var stars := 3 if deaths == 0 else (2 if deaths == 1 else 1)
+	if mode == "custom":
+		end_game({"title": "Your map is cleared!", "won": true, "stars": stars, "lines": [["Tanks destroyed", kills]]})
+		return
 	if mode == "coop":
 		if stage >= TankLevels.COUNT:
 			end_game({"title": "Co-op victory!", "won": true, "lines": [["Tanks destroyed", kills]]})
@@ -829,6 +978,8 @@ func _update_info() -> void:
 
 
 func _result_lines() -> Array:
+	if mode == "custom":
+		return [["Custom map", "Slot %d" % int(Router.params.get("slot", 1))], ["Kills", kills]]
 	return [["Stage" if mode != "survival" else "Wave", stage if mode != "survival" else wave], ["Kills", kills]]
 
 
@@ -846,6 +997,8 @@ func _px(c: Vector2) -> Vector2:
 
 
 func _draw() -> void:
+	if editing:
+		return
 	draw_rect(Rect2(Vector2.ZERO, view_size), Color("#1a2236"))
 	if grid.is_empty():
 		return
@@ -861,7 +1014,7 @@ func _draw() -> void:
 			var t: int = grid[y][x]
 			if t != TankLevels.EMPTY and t != TankLevels.BUSH:
 				_draw_tile(t, Rect2(origin + Vector2(x, y) * cell, Vector2(cell, cell)))
-	for s in TankLevels.SPAWNS:
+	for s in spawns:
 		draw_arc(_px(Vector2(s)), cell * 0.4, 0, TAU, 16, Color(1, 1, 1, 0.08), 2)
 	for m in mines:
 		var mp := _px(m.pos)
@@ -878,6 +1031,9 @@ func _draw() -> void:
 			if is_w:
 				# Weapon crate: banded box with the weapon's icon.
 				draw_rect(Rect2(p - Vector2(cell * 0.3, cell * 0.04), Vector2(cell * 0.6, cell * 0.08)), Color("#1b1b2b", 0.6))
+			if pk.kind == "boat":
+				_draw_hull(p + Vector2(0, cell * 0.05), cell * 0.5, Vector2i.RIGHT, Color("#1b1b2b"))
+				continue
 			var ic: String = wdef.icon if is_w else (POWER_ICON[pk.kind] if pk.kind != "life" else "heart")
 			ArcadeIcon.paint(self, ic, Rect2(p - Vector2(cell, cell) * 0.22, Vector2(cell, cell) * 0.44), Color("#1b1b2b"))
 	for e in enemies:
@@ -909,6 +1065,8 @@ func _draw() -> void:
 	elif not player.is_empty():
 		var wd: Dictionary = WEAPONS[player.get("weapon", "cannon")]
 		draw_string(font, Vector2(arena.end.x - 300, wy), weapon_text(player), HORIZONTAL_ALIGNMENT_RIGHT, 300, 24, Color(wd.color))
+		if float(player.get("boat", 0.0)) > 0.0:
+			draw_string(font, Vector2(arena.end.x - 300, wy + 30), "Boat %ds" % ceili(player.boat), HORIZONTAL_ALIGNMENT_RIGHT, 300, 24, Color(POWER_COLORS.boat))
 	if freeze_t > 0.0:
 		draw_rect(arena, Color(0.7, 0.9, 1.0, 0.12))
 
@@ -974,6 +1132,8 @@ func _draw_tank(t: Dictionary) -> void:
 			body = body.lerp(Color("#bfefff"), 0.6)
 	var d: Vector2 = Vector2(t.dir)
 	var side := Vector2(-d.y, d.x)
+	if t.is_player and float(t.get("boat", 0.0)) > 0.0 and (t.boat > 3.0 or fmod(_t * 6.0, 2.0) < 1.2):
+		_draw_hull(p, s * 1.15, t.dir, Color(POWER_COLORS.boat))
 	# Treads
 	for sgn in [-1.0, 1.0]:
 		var tc: Vector2 = p + side * s * 0.36 * sgn
@@ -983,13 +1143,82 @@ func _draw_tank(t: Dictionary) -> void:
 			var o: float = fposmod(k * 0.25 + float(t.get("tread", 0.0)) * 0.25, 1.0) - 0.5
 			var a: Vector2 = tc + d * o * s - side * s * 0.12
 			draw_line(a, a + side * s * 0.24, Color("#4a4a5e"), 2)
-	draw_rect(Rect2(p - Vector2(s, s) * 0.32, Vector2(s, s) * 0.64), dark)
-	draw_rect(Rect2(p - Vector2(s, s) * 0.27, Vector2(s, s) * 0.54), body)
-	draw_line(p, p + d * s * 0.6, dark, s * 0.16)
-	draw_circle(p, s * 0.2, dark)
-	draw_circle(p, s * 0.14, body.lightened(0.2))
+	if t.is_player:
+		_draw_chassis(str(t.get("chassis", DEFAULT_CHASSIS)), p, s, d, side, body, dark)
+	else:
+		draw_rect(Rect2(p - Vector2(s, s) * 0.32, Vector2(s, s) * 0.64), dark)
+		draw_rect(Rect2(p - Vector2(s, s) * 0.27, Vector2(s, s) * 0.54), body)
+		draw_line(p, p + d * s * 0.6, dark, s * 0.16)
+		draw_circle(p, s * 0.2, dark)
+		draw_circle(p, s * 0.14, body.lightened(0.2))
 	if not t.is_player and t.hp > 1:
 		for k in t.hp:
 			draw_circle(p + Vector2(-s * 0.3 + k * 7.0, -s * 0.55), 2.5, Color.WHITE)
 	if t.is_player and t.shield > 0.0:
 		draw_arc(p, s * 0.72, 0, TAU, 28, Color(POWER_COLORS.shield, 0.4 + 0.3 * sin(_t * 10.0)), 4, true)
+
+
+## Wooden boat hull under a tank (also the boat pickup's icon).
+func _draw_hull(p: Vector2, s: float, dir: Vector2i, col: Color) -> void:
+	var d := Vector2(dir)
+	var side := Vector2(-d.y, d.x)
+	var pts := PackedVector2Array([p + d * s * 0.6, p + d * s * 0.3 + side * s * 0.42, p - d * s * 0.5 + side * s * 0.36,
+		p - d * s * 0.5 - side * s * 0.36, p + d * s * 0.3 - side * s * 0.42])
+	draw_colored_polygon(pts, col.darkened(0.25))
+	pts.append(pts[0])
+	draw_polyline(pts, col.lightened(0.2), 2.0)
+
+
+## Each chassis has its own silhouette, drawn in code (treads are shared).
+func _draw_chassis(id: String, p: Vector2, s: float, d: Vector2, side: Vector2, body: Color, dark: Color) -> void:
+	var quad := func(f: float, b: float, w: float, col: Color):
+		draw_colored_polygon(PackedVector2Array([p + d * s * f + side * s * w, p + d * s * f - side * s * w,
+			p - d * s * b - side * s * w, p - d * s * b + side * s * w]), col)
+	match id:
+		"hornet":
+			# Slim wedge with fins: the fast one.
+			draw_colored_polygon(PackedVector2Array([p + d * s * 0.42, p - d * s * 0.3 + side * s * 0.3, p - d * s * 0.3 - side * s * 0.3]), dark)
+			draw_colored_polygon(PackedVector2Array([p + d * s * 0.32, p - d * s * 0.24 + side * s * 0.22, p - d * s * 0.24 - side * s * 0.22]), body)
+			for sg in [-1.0, 1.0]:
+				draw_line(p - d * s * 0.3 + side * s * 0.2 * sg, p - d * s * 0.46 + side * s * 0.34 * sg, dark, 3)
+			draw_line(p, p + d * s * 0.62, dark, s * 0.1)
+			draw_circle(p, s * 0.12, body.lightened(0.25))
+		"bulwark":
+			# Wide armoured box with bolted plates.
+			quad.call(0.38, 0.38, 0.38, dark)
+			quad.call(0.32, 0.32, 0.32, body)
+			for q in [Vector2(0.2, 0.2), Vector2(0.2, -0.2), Vector2(-0.2, 0.2), Vector2(-0.2, -0.2)]:
+				draw_circle(p + d * s * q.x + side * s * q.y, s * 0.04, dark)
+			draw_line(p, p + d * s * 0.55, dark, s * 0.2)
+			draw_rect(Rect2(p - Vector2(s, s) * 0.17, Vector2(s, s) * 0.34), dark)
+			draw_rect(Rect2(p - Vector2(s, s) * 0.12, Vector2(s, s) * 0.24), body.lightened(0.2))
+		"viper":
+			# Long narrow hull and a long thin barrel: quick reload.
+			quad.call(0.36, 0.34, 0.22, dark)
+			quad.call(0.3, 0.28, 0.17, body)
+			draw_line(p, p + d * s * 0.75, dark, s * 0.08)
+			draw_circle(p - d * s * 0.05, s * 0.14, dark)
+			draw_circle(p - d * s * 0.05, s * 0.09, body.lightened(0.25))
+		"mauler":
+			# Squat hull, huge turret, short fat barrel with a muzzle brake.
+			quad.call(0.3, 0.34, 0.32, dark)
+			draw_line(p, p + d * s * 0.5, dark, s * 0.26)
+			draw_line(p + d * s * 0.42, p + d * s * 0.52, body.darkened(0.2), s * 0.32)
+			draw_circle(p, s * 0.27, dark)
+			draw_circle(p, s * 0.2, body)
+			draw_circle(p, s * 0.08, body.lightened(0.35))
+		"twinfang":
+			# Two barrels side by side.
+			quad.call(0.32, 0.32, 0.3, dark)
+			quad.call(0.27, 0.27, 0.25, body)
+			for sg in [-1.0, 1.0]:
+				draw_line(p + side * s * 0.12 * sg, p + d * s * 0.62 + side * s * 0.12 * sg, dark, s * 0.09)
+			draw_circle(p, s * 0.19, dark)
+			draw_circle(p, s * 0.13, body.lightened(0.2))
+		_:
+			# Ranger: the classic square tank.
+			draw_rect(Rect2(p - Vector2(s, s) * 0.32, Vector2(s, s) * 0.64), dark)
+			draw_rect(Rect2(p - Vector2(s, s) * 0.27, Vector2(s, s) * 0.54), body)
+			draw_line(p, p + d * s * 0.6, dark, s * 0.16)
+			draw_circle(p, s * 0.2, dark)
+			draw_circle(p, s * 0.14, body.lightened(0.2))
