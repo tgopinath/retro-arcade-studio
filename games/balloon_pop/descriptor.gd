@@ -27,8 +27,10 @@ static func make() -> Dictionary:
 			{"title": "Bonuses", "text": "Gold balloons drop coins, rainbow balloons give a bubble shield, magnet balloons pull nearby pickups to you, and stars are worth extra points.", "icon": "star"},
 			{"title": "Sky courses", "text": "Each numbered course ends at a checkered finish line. Finish for 1 star, reach the pop goal for 2 and also collect the star goal for 3.", "icon": "grid"},
 			{"title": "Stay safe", "text": "Thorny vines, spinning pinwheels and grumpy birds will pop you, and so will the spiky ground.", "icon": "close"},
+			{"title": "Rides", "text": "Unlock rides with coins under Skins. Hot-air basket: survives one hit. Paper glider: falls slowly. Festival kite: pulls pickups in. Rocket pack: rises fast but is bigger. Daily runs always use the Classic balloon.", "icon": "palette"},
+			{"title": "Gadgets", "text": "Buttons at the bottom right: Gust dash (Z) bursts forward through hazards, Slow time (X) slows the sky for 3 s, Pop burst (C, 2 per run) pops every balloon on screen.", "icon": "bolt"},
 		],
-		"controls": "Hold to rise, release to fall",
+		"controls": "Hold to rise, release to fall; gadget buttons (Z / X / C)",
 		"skin_slots": [
 			{"slot": "balloon", "title": "Balloons", "items": [
 				{"id": "cherry", "name": "Cherry", "price": 0, "colors": ["#ff5a7a", "#ffd6e0"]},
@@ -37,6 +39,15 @@ static func make() -> Dictionary:
 				{"id": "sunny", "name": "Sunny", "price": 350, "colors": ["#ffc93c", "#fff4c2"]},
 				{"id": "sky", "name": "Sky", "price": 450, "colors": ["#3dc5ff", "#d6f3ff"]},
 				{"id": "ghost", "name": "Ghosty", "price": 700, "colors": ["#e9ecff", "#9aa4c7"]},
+			]},
+			# Rides change how the balloon flies (traits live in BalloonGame.RIDES).
+			# Daily runs always use the free Classic balloon so everyone flies the same.
+			{"slot": "ride", "title": "Rides", "items": [
+				{"id": "ride_classic", "name": "Classic", "price": 0, "colors": ["#ff5a7a", "#ffffff"], "desc": "The original. No tricks."},
+				{"id": "ride_glider", "name": "Paper glider", "price": 300, "colors": ["#f4f6ff", "#7fe7ff"], "desc": "Falls much more slowly."},
+				{"id": "ride_basket", "name": "Hot-air basket", "price": 450, "colors": ["#ff8f4a", "#8a5a3a"], "desc": "Survives one hit per run."},
+				{"id": "ride_kite", "name": "Festival kite", "price": 600, "colors": ["#ffc93c", "#ff5a7a"], "desc": "Pulls nearby pickups in."},
+				{"id": "ride_rocket", "name": "Rocket pack", "price": 900, "colors": ["#9aa4c7", "#ff7a3d"], "desc": "Rises fast, bigger hitbox."},
 			]},
 		],
 		"missions": [
