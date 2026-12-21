@@ -25,7 +25,7 @@ The process exit code is the number of failed checks. A 15-minute watchdog stops
 
 ## Latest result
 
-**845 checks passed, 0 failed** (headless, Godot 4.7.2, macOS, v1.1 + Tank map editor, boat and chassis).
+**1162 checks passed, 0 failed** (headless, Godot 4.7.2, macOS, v1.2 feature-gap pass).
 
 Headless runs use a wide landscape viewport, while windowed runs use the portrait 405×720 phone
 window. Every game is therefore exercised at two very different aspect ratios.

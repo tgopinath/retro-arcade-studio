@@ -5,8 +5,8 @@ A portfolio of **ten original Android arcade games** inspired by 8-bit console g
 effect and music loop is original and generated in code. The project ships no third-party art,
 audio or level layouts.
 
-> **Status: v1.1 (feature-gap pass) on top of Batch 1 and Batch 2.** Ten playable games plus **Pop Lab**, a framework test
-> game that only appears in debug builds. Latest automated run: **762 checks passed, 0 failed**.
+> **Status: v1.2 (second feature-gap pass) on top of v1.1, Batch 1 and Batch 2.** Ten playable games plus **Pop Lab**, a framework test
+> game that only appears in debug builds. Latest automated run: **1162 checks passed, 0 failed**.
 > The v1.0 games were played on the Android emulator; v1.1 features are tested headless. See [TESTING.md](TESTING.md).
 
 ## Games
@@ -43,6 +43,17 @@ shared framework.
 - **Game controllers.** Any gamepad drives every game (d-pad / left stick, A or X = action,
   Start = pause, B = back). A second gamepad drives player 2. With a controller connected, menu
   buttons take focus and show a ring, so menus work without touch.
+
+**Added in v1.2 (all offline, tested headless):**
+- **Snake Evolution:** Swipe / D-pad / Joystick control choice; a profile card with 8 frames and 13 titles earned by play, plus 10 avatars.
+- **Block Master:** 10 avatars on the shared profile card (hub and game-over).
+- **Brick Breaker:** 5 brick themes (Classic, Neon, Candy, Temple stone, Kolam) and 2 more balls.
+- **Retro Highway:** Two-way mode with oncoming lanes, 12 vehicles with their own stats (incl. auto rickshaw, heritage taxi, intercity coach), and a 30-mission career.
+- **Balloon Pop:** 5 rides with real traits (glider, hot-air basket, kite, rocket pack) and 3 gadgets (gust dash, slow time, pop burst). Daily always uses the classic balloon.
+- **Maze Runner:** 6 more power-ups (shield, x-ray, doubler, decoy, bomb, dash; 10 in all), a passive ability for each runner, and paired teleporter pads from maze 21.
+- **Mini Tank Battle:** map editor with 6 slots and `TK1-` share codes, a boat power-up, and 6 tanks with their own stats. Daily uses the starter tank.
+- **Circus Jump:** 3 hidden golden tickets per level, counted on the level select, with an act reward.
+- **Gold Escape:** 5 colour palettes and a Stick / D-pad / Swipe control choice.
 
 ## Asset list
 
