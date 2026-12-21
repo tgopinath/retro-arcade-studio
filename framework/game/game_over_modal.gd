@@ -23,6 +23,8 @@ static func create(g: BaseGame, r: Dictionary) -> GameOverModal:
 
 func _build() -> void:
 	var score: int = result.get("score", 0)
+	if game and game.game and not game.game.profile.is_empty():
+		content.add_child(ProfileCard.make(game.game.id, false, true))
 	if result.get("is_best", false) and score > 0:
 		var b := UIKit.badge("NEW BEST!", Tokens.ACCENT)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

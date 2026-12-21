@@ -56,8 +56,8 @@ that key, and `--save=<name>` gives parallel runs separate save files.
 | Suite | What it verifies |
 |---|---|
 | framework_features | Difficulty default/remembered/score keys, hub selector, daily forced to Normal, per-difficulty score tabs; seasonal event dates, year keys, tiers paid once, badge, game-over line; gamepad + P1/P2 input map, Start pauses, two-player swipe zones |
-| snake_features | Difficulty speeds and rocks, rival snakes (roam, trapped → food, respawn, biting a rival ends the run), boss hearts and defeat, 30 tower floors (deterministic, boss every 5th, unlocks), 2 players (halves, d-pads, P2 keys, winner, draw, unranked) |
-| blocks_features | All 32 puzzles solved within par by their stored solutions on the real rules, fail when pieces run out, stars, unlocks, difficulty |
+| snake_features | Difficulty speeds and rocks, rival snakes (roam, trapped → food, respawn, biting a rival ends the run), boss hearts and defeat, 30 tower floors (deterministic, boss every 5th, unlocks), 2 players (halves, d-pads, P2 keys, winner, draw, unranked); joystick scheme (nearest-of-4 mapping, dead zone, no reversal, hub setting saved, 2P unchanged); profile frames/titles (unlock rules from achievements, tower floors, boss kills, high scores, event badge; picks saved; hub card, profile screen, game-over card) |
+| blocks_features | All 32 puzzles solved within par by their stored solutions on the real rules, fail when pieces run out, stars, unlocks, difficulty; avatars (pick saved, shown on hub and game-over card) |
 | bricks_features | Levels 51–100 valid with bosses, difficulty, share-code round trip and rejection of corrupted/truncated codes, editor painting, slots, test-play as practice |
 | highway_features | Paint and wheels, time trial checkpoints and scoring, police chase, difficulty |
 | balloon_features | 40 courses, finish and stars, missions, magnet, difficulty |

@@ -29,6 +29,7 @@ static func make() -> Dictionary:
 			{"title": "Puzzles", "text": "Each puzzle gives you a board and a fixed list of blocks. Clear the board (or the lines asked for) before the blocks run out. Use fewer blocks for more stars.", "icon": "grid"},
 		],
 		"controls": "Swipe, tap, or on-screen buttons",
+		"profile": {"avatars": true},   # 10 code-drawn avatars, shown on the hub and game-over card
 		"skin_slots": [
 			{"slot": "blocks", "title": "Block themes", "items": [
 				{"id": "jewel", "name": "Jewel", "price": 0, "colors": ["#ff5a7a", "#ffc93c", "#5ee38a", "#3ad1c8", "#6c8cff", "#b46cff", "#ff8f4a"]},

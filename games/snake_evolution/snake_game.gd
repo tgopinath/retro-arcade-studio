@@ -7,6 +7,7 @@ extends BaseGame
 ## second player's snake in 2 players mode.
 
 const Tower := preload("res://games/snake_evolution/snake_tower.gd")
+const Ctl := preload("res://games/snake_evolution/snake_controls.gd")
 
 const COLS := 17
 const START_STEP := 0.165
@@ -48,6 +49,8 @@ var _anim := 0.0
 var _dead := false
 var _colors: Array = []
 var _dpad: Control
+var _stick: TouchControls.Joystick    # Joystick scheme (single player)
+var control_scheme := "swipe"
 var _sb_board := StyleBoxFlat.new()
 var _sb_rock := StyleBoxFlat.new()
 # Difficulty-tuned speeds (Normal = the original constants).
@@ -90,11 +93,19 @@ func _game_setup() -> void:
 		_setup_versus_controls()
 	else:
 		input.swiped.connect(_turn)
-		if onscreen_controls_enabled():
+		control_scheme = Ctl.scheme()
+		if control_scheme == "dpad":
 			_dpad = TouchControls.DPad.new()
 			_dpad.custom_minimum_size = Vector2(250, 250)
 			_dpad.direction.connect(_turn)
 			hud.place_control(_dpad, "center", Vector2(0, 24))
+		elif control_scheme == "joystick":
+			_stick = TouchControls.Joystick.new()
+			_stick.name = "SnakeJoystick"
+			_stick.custom_minimum_size = Vector2(270, 270)
+			_stick.dead_zone = Ctl.DEAD_ZONE
+			_stick.color = Color(_colors[0])
+			hud.place_control(_stick, "center", Vector2(0, 20))
 	_layout(true)
 	_sb_rock.bg_color = Color("#56607f")
 	_sb_rock.border_color = Color("#3a4260")
@@ -108,7 +119,7 @@ func _game_setup() -> void:
 func _layout(pick_rows := false) -> void:
 	var safe := Router.safe_margins()
 	var top := 168.0 + safe.y
-	var bottom_reserved := (300.0 if _dpad else (250.0 if _dpad2 else 36.0)) + safe.w
+	var bottom_reserved := (300.0 if (_dpad or _stick) else (250.0 if _dpad2 else 36.0)) + safe.w
 	var avail := Vector2(view_size.x - 32.0 - safe.x - safe.z, view_size.y - top - bottom_reserved)
 	if pick_rows:
 		cell = floorf(minf(avail.x / COLS, 52.0))
@@ -283,6 +294,17 @@ func _turn(d: Vector2i) -> void:
 	Audio.play("move")
 
 
+## Joystick scheme: the stick's nearest grid direction becomes a turn, read
+## every frame so a held direction applies as soon as it becomes legal.
+func steer_stick() -> void:
+	if _stick == null:
+		return
+	var heading: Vector2i = queue.back() if not queue.is_empty() else dir
+	var d := Ctl.stick_dir(_stick.vector, heading)
+	if d != Vector2i.ZERO and d != heading:
+		_turn(d)
+
+
 func _turn_p2(d: Vector2i) -> void:
 	if not is_playing() or p2.is_empty() or not p2.alive:
 		return
@@ -305,6 +327,7 @@ func _step_time() -> float:
 
 func _game_update(delta: float) -> void:
 	_anim += delta
+	steer_stick()
 	if slow_left > 0.0:
 		slow_left -= delta
 	if mode == "time" or two_player:

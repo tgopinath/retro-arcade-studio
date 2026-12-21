@@ -1,9 +1,11 @@
 extends RefCounted
 ## Snake Evolution: difficulty, rival snakes, boss snake, Challenge tower and
-## 2 players on one phone.
+## 2 players on one phone, joystick controls, profile frames and titles.
 
 const ID := "snake_evolution"
 const Tower := preload("res://games/snake_evolution/snake_tower.gd")
+const Ctl := preload("res://games/snake_evolution/snake_controls.gd")
+const PROFILE_SCREEN := "res://framework/ui/screens/profile_screen.gd"
 
 
 ## Freezes automatic ticking so a test can drive _tick() by hand.
@@ -251,3 +253,182 @@ func run(t) -> void:
 	t.check(g.p2.dir == Vector2i.DOWN, "P2 d-pad steers P2")
 	await t.leave_game()
 	Settings.set_value("onscreen_controls", false)
+
+	await _joystick(t)
+	await _profile(t)
+
+
+func _saved_file(t) -> Dictionary:
+	SaveManager.mark_dirty()
+	SaveManager.flush()
+	var d = JSON.parse_string(FileAccess.get_file_as_string(SaveManager.path))
+	return d if typeof(d) == TYPE_DICTIONARY else {}
+
+
+func _joystick(t) -> void:
+	t.section("Snake: joystick controls")
+	# Direction mapping: nearest of the 4 grid directions.
+	t.check(Ctl.stick_dir(Vector2(0.9, 0.2), Vector2i.UP) == Vector2i.RIGHT and Ctl.stick_dir(Vector2(-0.1, -0.8), Vector2i.RIGHT) == Vector2i.UP
+		and Ctl.stick_dir(Vector2(0.3, 0.9), Vector2i.RIGHT) == Vector2i.DOWN and Ctl.stick_dir(Vector2(-0.7, 0.4), Vector2i.UP) == Vector2i.LEFT,
+		"stick maps to the nearest of 4 directions")
+	t.check(Ctl.stick_dir(Vector2(0.6, -0.55), Vector2i.UP) == Vector2i.RIGHT and Ctl.stick_dir(Vector2(0.5, -0.6), Vector2i.RIGHT) == Vector2i.UP,
+		"near-diagonals pick the dominant axis")
+	# Dead zone.
+	t.check(Ctl.stick_dir(Vector2.ZERO, Vector2i.UP) == Vector2i.ZERO and Ctl.stick_dir(Vector2(0.2, 0.15), Vector2i.UP) == Vector2i.ZERO
+		and Ctl.stick_dir(Vector2(Ctl.DEAD_ZONE - 0.01, 0), Vector2i.UP) == Vector2i.ZERO and Ctl.stick_dir(Vector2(Ctl.DEAD_ZONE + 0.01, 0), Vector2i.UP) == Vector2i.RIGHT,
+		"small stick moves inside the dead zone do nothing")
+	# No instant reversal.
+	t.check(Ctl.stick_dir(Vector2(-1, 0), Vector2i.RIGHT) == Vector2i.ZERO and Ctl.stick_dir(Vector2(0, 1), Vector2i.UP) == Vector2i.ZERO
+		and Ctl.stick_dir(Vector2(0, -1), Vector2i.DOWN) == Vector2i.ZERO and Ctl.stick_dir(Vector2(1, 0), Vector2i.LEFT) == Vector2i.ZERO,
+		"pulling the stick straight back never reverses the snake")
+	# Default follows the global on-screen controls switch.
+	Ctl.clear_scheme()
+	Settings.set_value("onscreen_controls", true)
+	var dflt_on := Ctl.scheme()
+	Settings.set_value("onscreen_controls", false)
+	t.check(dflt_on == "dpad" and Ctl.scheme() == "swipe", "with no pick, controls follow the on-screen controls setting")
+	t.check(not Ctl.set_scheme("tilt"), "unknown schemes are refused")
+	# Hub setting, saved.
+	var hub = await t.goto_and_wait("res://framework/ui/screens/game_hub.gd", {"game_id": ID})
+	t.check(t.find(hub, "ControlsRow") != null and t.find(hub, "Controls_swipe") != null and t.find(hub, "Controls_dpad") != null and t.find(hub, "Controls_joystick") != null,
+		"hub control setting offers Swipe, D-pad and Joystick")
+	t.check_buttons_wired(hub, "snake hub (controls + profile)")
+	t.press(t.find(hub, "Controls_joystick"))
+	t.check(Ctl.scheme() == "joystick" and str(SaveManager.section("snake_evolution").get("controls")) == "joystick", "picking Joystick saves the setting")
+	var disk := _saved_file(t)
+	t.check(str(disk.get("snake_evolution", {}).get("controls", "")) == "joystick", "control setting is written to the save file")
+	Settings.set_value("onscreen_controls", true)
+	t.check(Ctl.scheme() == "joystick", "an explicit pick wins over the global switch")
+	Settings.set_value("onscreen_controls", false)
+	# In play.
+	var g = await t.start_game(ID, "classic")
+	t.check(g._stick != null and g._dpad == null and t.find(g.hud.root, "SnakeJoystick") != null and g.control_scheme == "joystick", "joystick scheme shows a floating joystick, no d-pad")
+	t.check(g.origin.y + g.rows * g.cell <= g._stick.position.y + 8.0, "the board leaves room for the joystick")
+	_freeze(g)
+	g.snake = _row(10, 8, 5)
+	g.prev = g.snake.duplicate()
+	g.dir = Vector2i.RIGHT
+	g.queue.clear()
+	g._stick.set_direction(Vector2i.LEFT)
+	g.steer_stick()
+	t.check(g.queue.is_empty(), "joystick can't reverse the snake")
+	g._stick.vector = Vector2(0.1, -0.2)
+	g.steer_stick()
+	t.check(g.queue.is_empty(), "joystick dead zone ignores a resting thumb")
+	g._stick.vector = Vector2(0.3, -0.9)
+	g.steer_stick()
+	g.steer_stick()
+	t.check(g.queue.size() == 1 and g.queue[0] == Vector2i.UP, "stick up-ish turns up (once, even when held)")
+	g._tick()
+	t.check(g.dir == Vector2i.UP and g.snake[0] == Vector2i(8, 9), "the snake turns on the next tick")
+	g._stick.set_direction(Vector2i.LEFT)
+	g.steer_stick()
+	g._tick()
+	t.check(g.dir == Vector2i.LEFT, "a held direction applies once it is legal")
+	g._stick.release()
+	g.acc = 0.0
+	g.input.swiped.emit(Vector2i.UP)
+	await t.until(func(): return g.dir == Vector2i.UP, 1.0)
+	t.check(g.dir == Vector2i.UP, "swipes still work with the joystick on")
+	await t.leave_game()
+	g = await t.start_game(ID, "versus")
+	t.check(g._stick == null and g._zones.size() == 2, "2 players mode keeps its own controls")
+	await t.leave_game()
+	Ctl.set_scheme("swipe")
+	g = await t.start_game(ID, "classic")
+	t.check(g._stick == null and g._dpad == null, "Swipe scheme shows no on-screen controls")
+	await t.leave_game()
+	Ctl.set_scheme("dpad")
+	g = await t.start_game(ID, "classic")
+	t.check(g._dpad != null and g._stick == null, "D-pad scheme shows the d-pad")
+	await t.leave_game()
+	Ctl.clear_scheme()
+
+
+func _wipe_progress() -> void:
+	var a: Dictionary = SaveManager.section("achievements")
+	for k in ["stats", "done"]:
+		for key in a.get(k, {}).keys():
+			if str(key).begins_with(ID + ":"):
+				a[k].erase(key)
+	SaveManager.section("scores").erase(ID)
+	SaveManager.section("profile").erase(ID)
+
+
+func _open(item_id: String, kind: String) -> bool:
+	return Profile.is_unlocked(ID, Profile.find(ID, kind, item_id))
+
+
+func _profile(t) -> void:
+	t.section("Snake: profile frames and titles")
+	var frames := Profile.items(ID, "frame")
+	var titles := Profile.items(ID, "title")
+	t.check(frames.size() >= 6 and titles.size() >= 8 and Profile.items(ID, "avatar").size() >= 8,
+		"%d frames, %d titles, %d avatars" % [frames.size(), titles.size(), Profile.items(ID, "avatar").size()])
+	t.check(frames.all(func(f): return str(f.style) in ProfileCard.FRAME_STYLES), "every frame uses a code-drawn style")
+	_wipe_progress()
+	t.check(Profile.unlocked_count(ID, "frame") == 1 and Profile.unlocked_count(ID, "title") == 1, "a new player starts with one frame and one title")
+	t.check(Profile.selected(ID, "frame").id == "hatchling" and Profile.selected(ID, "title").id == "hatchling", "defaults are the starter frame and title")
+	t.check(not Profile.select(ID, "frame", "crown") and not Profile.select(ID, "title", "legend"), "locked frames and titles can't be selected")
+	var texts_ok := true
+	for it in frames + titles:
+		if not Profile.is_unlocked(ID, it) and Profile.rule_text(ID, it.get("unlock", {})) in ["", "Locked", "Free"]:
+			texts_ok = false
+	t.check(texts_ok, "every locked item says what unlocks it")
+	# Unlocks follow real progress.
+	Achievements.add_stat(ID, "food", 49)
+	t.check(not _open("forager", "frame"), "49 foods: not yet")
+	Achievements.add_stat(ID, "food")
+	t.check(_open("forager", "frame") and _open("hungry", "title"), "50 foods unlock Forager and Hungry Hatchling")
+	Achievements.set_stat_max(ID, "max_length", 20)
+	t.check(Achievements.is_unlocked(ID, "length_20") and _open("scales", "frame") and _open("long_boi", "title") and not _open("serpent_king", "title"),
+		"the Long boi achievement unlocks Scales and Long Boi")
+	Achievements.set_stat_max(ID, "top_floor", 10)
+	t.check(_open("laurel", "frame") and _open("climber", "title") and not _open("crown", "frame") and not _open("summit", "title"), "tower floor 10 unlocks the laurel and Tower Climber")
+	Achievements.set_stat_max(ID, "top_floor", 30)
+	t.check(_open("crown", "frame") and _open("summit", "title"), "the top floor unlocks the crown")
+	Achievements.add_stat(ID, "bosses")
+	t.check(_open("fangs", "frame") and _open("charmer", "title") and not _open("slayer", "title"), "a boss kill unlocks Boss fangs and Snake Charmer")
+	Achievements.add_stat(ID, "bosses", 4)
+	t.check(_open("slayer", "title"), "5 boss kills unlock Boss Slayer")
+	Scores.submit(ID, "classic", 1200)
+	t.check(_open("sunburst", "frame") and _open("big_appetite", "title") and not _open("legend", "title"), "high score 1200 unlocks Sunburst and Big Appetite, not Legend")
+	t.check(not _open("festival", "frame"), "the festival frame needs an event badge")
+	Achievements.add_stat(ID, "event_badges")
+	t.check(_open("festival", "frame") and _open("festival", "title"), "a seasonal event badge unlocks the festival frame and title")
+	# Selection is saved.
+	t.check(Profile.select(ID, "frame", "crown") and Profile.select(ID, "title", "slayer") and Profile.select(ID, "avatar", "dragon"), "unlocked items can be selected")
+	t.check(Profile.selected(ID, "frame").id == "crown" and Profile.selected(ID, "title").id == "slayer" and Profile.selected(ID, "avatar").id == "dragon", "picks are remembered")
+	var disk: Dictionary = _saved_file(t).get("profile", {}).get(ID, {})
+	t.check(disk.get("frame") == "crown" and disk.get("title") == "slayer" and disk.get("avatar") == "dragon", "picks are written to the save file")
+	SaveManager.section("profile")[ID]["title"] = "no_such_title"
+	t.check(Profile.selected(ID, "title").id == "hatchling", "an unknown saved title falls back to an unlocked one")
+	Profile.select(ID, "title", "slayer")
+	# Card on the hub and the profile screen.
+	var hub = await t.goto_and_wait("res://framework/ui/screens/game_hub.gd", {"game_id": ID})
+	var card = t.find(hub, "ProfileCard")
+	t.check(card != null and t.find(card, "ProfileTitle").text == "Boss Slayer" and t.find(card, "ProfileBadge").frame.id == "crown", "hub profile card shows the picked title and frame")
+	t.press(t.find(card, "EditProfile"))
+	await t.until(func(): return Router.current_path == PROFILE_SCREEN and not Router._busy, 3.0)
+	await t.wait(0.35)
+	var ps = t.scene()
+	t.check(Router.current_path == PROFILE_SCREEN and t.find(ps, "Frame_crown") != null and t.find(ps, "Title_legend") != null and t.find(ps, "Avatar_fox") != null,
+		"Edit opens the profile screen with frames, titles and avatars")
+	t.check_buttons_wired(ps, "profile screen")
+	t.press(t.find(ps, "Title_legend"))
+	t.check(Profile.selected(ID, "title").id == "slayer", "tapping a locked title doesn't select it")
+	t.press(t.find(ps, "Title_climber"))
+	await t.wait(0.1)
+	t.check(Profile.selected(ID, "title").id == "climber" and t.find(t.scene(), "ProfileTitle").text == "Tower Climber", "tapping an unlocked title selects it and updates the preview")
+	t.press(t.find(t.scene(), "Frame_laurel"))
+	t.check(Profile.selected(ID, "frame").id == "laurel", "frames are picked on the profile screen")
+	Router.back()
+	await t.until(func(): return Router.current_path.ends_with("game_hub.gd") and not Router._busy, 3.0)
+	await t.wait(0.3)
+	t.check(t.find(t.scene(), "ProfileTitle").text == "Tower Climber", "back on the hub the card shows the new title")
+	var g = await t.start_game(ID, "classic")
+	g.end_game({})
+	await t.until(func(): return Router.top_modal() is GameOverModal, 3.0)
+	var b = t.find(Router.top_modal(), "ProfileBadge")
+	t.check(b != null and b.frame.id == "laurel" and b.avatar.id == "dragon", "game-over card shows the profile")
+	await t.leave_game()

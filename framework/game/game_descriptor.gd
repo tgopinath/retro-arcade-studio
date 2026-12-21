@@ -27,6 +27,8 @@ var coins_per_points := 10          # points needed for 1 coin at game over
 var dev_only := false               # only shown in debug builds
 var free_levels := false            # level select opens every level (no unlock order)
 var difficulty_modes := true        # hub offers Easy / Normal / Hard (see Difficulty)
+var profile: Dictionary = {}        # optional player profile card: avatars, frames, titles (see Profile)
+var hub_extras := ""                # optional res:// script with static build(game, theme) -> Array[Control] for the hub
 ## Mode entries may also carry "players": 2 (local two-player on one phone,
 ## not recorded in high scores) or "practice": true (not recorded either).
 
