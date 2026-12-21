@@ -25,7 +25,7 @@ The process exit code is the number of failed checks. A 15-minute watchdog stops
 
 ## Latest result
 
-**762 checks passed, 0 failed** (headless, Godot 4.7.2, macOS, v1.1).
+**845 checks passed, 0 failed** (headless, Godot 4.7.2, macOS, v1.1 + Tank map editor, boat and chassis).
 
 Headless runs use a wide landscape viewport, while windowed runs use the portrait 405×720 phone
 window. Every game is therefore exercised at two very different aspect ratios.
@@ -63,6 +63,7 @@ that key, and `--save=<name>` gives parallel runs separate save files.
 | balloon_features | 40 courses, finish and stars, missions, magnet, difficulty |
 | maze_features | Endless lava run, magnet, spike traps, combos, difficulty |
 | tank_features | Stages 51–100, 6 weapons and ammo, co-op controls and shared lives, difficulty |
+| tank_custom | Map rules (one core, one start, 1–3 spawns kept away from both, core reachable from every spawn via `TankLevels.core_reachable`), `TK1-` share-code round trip and rejection of corrupted/truncated/foreign codes, editor painting/erasing/markers/slots/copy/paste, playing a custom map as practice, boat over water, expiry (stranded tank can only leave the water) and the hit it absorbs, all 6 chassis' stats applied, Daily forced to the Ranger, co-op sharing one chassis, buying and equipping tanks in the shop |
 | circus_features | Practice checkpoints and level stepping, 4 power-ups, missions, tilt path, difficulty |
 | bomb_features | Battle vs CPU bombers (dodging, best of 3), 2 players, Crate rush, Gem dash, controller walking and bombing, difficulty |
 | gold_features | Levels 76–150 reachable, free level select, zoom and camera, guards carry and drop gold, difficulty |
