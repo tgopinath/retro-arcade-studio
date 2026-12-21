@@ -12,6 +12,14 @@ const FLOOR := 0
 const WALL := 1
 const SECRET := 2
 const COUNT := 100
+## Stored power-ups, in the order they join the maze set. Each kind first
+## appears in maze POWER_UNLOCK[kind] (other modes use their own level numbers).
+const POWER_KINDS := ["freeze", "ghost", "boots", "magnet", "shield", "doubler", "dash", "xray", "decoy", "bomb"]
+const POWER_UNLOCK := {"freeze": 1, "ghost": 1, "boots": 1, "magnet": 1, "shield": 4, "doubler": 8,
+	"dash": 12, "xray": 16, "decoy": 20, "bomb": 24}
+## Paired teleporter pads appear from the Crypt (maze 21) on; 2 pairs from maze 60.
+const TELEPORT_FROM := 21
+const TELEPORT_TWO_PAIRS := 60
 const WORLDS := [
 	{"name": "Garden", "wall": "#3f8f5a", "top": "#5ec27a", "floor": "#1c2a24", "accent": "#ffc93c"},
 	{"name": "Crypt", "wall": "#5a5478", "top": "#7d77a3", "floor": "#1a1826", "accent": "#b46cff"},
@@ -106,7 +114,7 @@ static func build(level: int, seed_offset := 0) -> Dictionary:
 
 	# Power-ups
 	var powers := {}
-	var kinds := ["freeze", "ghost", "boots", "magnet"]
+	var kinds := power_pool(level)
 	var free: Array = reach.keys().filter(func(c): return c != start and c != exit and not stars.has(c) and reach[c] > 3)
 	for i in 1 + mini(2, level / 15):
 		if free.is_empty():
@@ -133,11 +141,91 @@ static func build(level: int, seed_offset := 0) -> Dictionary:
 	for c in reach:
 		if c != start and c != exit and not stars.has(c) and not powers.has(c):
 			coins[c] = true
+	var trap_list := traps(g, start, exit, stars, powers, reach, level, seed_offset)
 	return {
 		"grid": g, "start": start, "exit": exit, "stars": stars, "coins": coins, "treasures": treasures,
 		"powers": powers, "enemies": enemies, "par": 25 + reach.size() / 6, "speed": 3.0 + d * 1.6,
-		"traps": traps(g, start, exit, stars, powers, reach, level, seed_offset),
+		"traps": trap_list,
+		"teleports": teleporters(g, start, exit, stars, powers, trap_list, reach, level, seed_offset),
 	}
+
+
+## Power-up kinds available in a maze, in POWER_KINDS order.
+static func power_pool(level: int) -> Array:
+	return POWER_KINDS.filter(func(k): return level >= int(POWER_UNLOCK[k]))
+
+
+## Paired teleporter pads (from maze TELEPORT_FROM). Returns [[a, b], ...].
+## Pads only go on floor cells that are already reachable from the start
+## without secrets, so a pad is never *required*: the plain solvability check
+## still holds, and reach_with_teleports() proves pads add no unreachable
+## area. They avoid the start, exit, stars, power-ups and spike traps, and the
+## two ends of a pair are far apart (by path) so a hop is worth taking.
+## Uses its own RNG so the rest of the layout matches older versions.
+static func teleporters(g: Array, start: Vector2i, exit: Vector2i, stars: Array, powers: Dictionary, trap_list: Array, reach: Dictionary, level: int, seed_offset := 0) -> Array:
+	var out: Array = []
+	if level < TELEPORT_FROM:
+		return out
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6151 * level + 17 + seed_offset
+	var trap_cells := trap_list.map(func(t): return t.cell)
+	var spots: Array = []
+	for c in reach:
+		if reach[c] < 3 or c == exit or stars.has(c) or powers.has(c) or trap_cells.has(c):
+			continue
+		if (c - exit).length_squared() <= 1 or (c - start).length_squared() <= 4:
+			continue
+		if GridKit.at(g, c) != FLOOR:
+			continue
+		spots.append(c)
+	spots.sort()
+	var pairs := 2 if level >= TELEPORT_TWO_PAIRS else 1
+	var used: Array = []
+	var tries := 0
+	while out.size() < pairs and spots.size() >= 2 and tries < 200:
+		tries += 1
+		var a: Vector2i = spots[rng.randi() % spots.size()]
+		var b: Vector2i = spots[rng.randi() % spots.size()]
+		if a == b or absi(int(reach[a]) - int(reach[b])) < 8 or absi(a.x - b.x) + absi(a.y - b.y) < 5:
+			continue
+		if used.any(func(u): return (u - a).length_squared() <= 4 or (u - b).length_squared() <= 4):
+			continue
+		used.append(a)
+		used.append(b)
+		out.append([a, b])
+	return out
+
+
+## Pad lookup: cell -> partner cell.
+static func pad_map(pairs: Array) -> Dictionary:
+	var m := {}
+	for p in pairs:
+		m[p[0]] = p[1]
+		m[p[1]] = p[0]
+	return m
+
+
+## Teleporter-aware solver: BFS where standing on a pad also lets you hop to
+## its partner (one step). Returns {cell: distance}.
+static func reach_with_teleports(g: Array, start: Vector2i, pairs: Array, blocked: Callable) -> Dictionary:
+	var pads := pad_map(pairs)
+	var dist := {start: 0}
+	var q: Array[Vector2i] = [start]
+	var i := 0
+	while i < q.size():
+		var c := q[i]
+		i += 1
+		var nexts: Array = []
+		for d in GridKit.DIRS:
+			nexts.append(c + d)
+		if pads.has(c):
+			nexts.append(pads[c])
+		for n in nexts:
+			if dist.has(n) or not GridKit.in_bounds(g, n) or blocked.call(GridKit.at(g, n)):
+				continue
+			dist[n] = dist[c] + 1
+			q.append(n)
+	return dist
 
 
 ## Spike traps from maze 8 on: straight corridor cells whose spikes rise and
@@ -192,7 +280,7 @@ static func test_level() -> Dictionary:
 		"#########",
 	]
 	var g := GridKit.make_grid(rows[0].length(), rows.size(), WALL)
-	var out := {"stars": [], "coins": {}, "treasures": [], "powers": {}, "enemies": [], "par": 20, "speed": 2.5}
+	var out := {"stars": [], "coins": {}, "treasures": [], "powers": {}, "enemies": [], "par": 20, "speed": 2.5, "teleports": []}
 	for y in rows.size():
 		for x in rows[y].length():
 			var ch: String = rows[y][x]
