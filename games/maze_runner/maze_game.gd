@@ -6,9 +6,22 @@ extends BaseGame
 const LIVES := 3
 const PLAYER_SPEED := 5.2
 const BOOTS_SPEED := 8.0
-const POWER_TIME := {"freeze": 4.0, "ghost": 5.0, "boots": 5.0, "magnet": 6.0}
-const POWER_COLORS := {"freeze": "#7fe7ff", "ghost": "#e0c9ff", "boots": "#ffc93c", "magnet": "#ff5a7a"}
-const POWER_ICONS := {"freeze": "pause", "ghost": "heart", "boots": "bolt", "magnet": "coin"}
+## Seconds each power lasts. Bomb: how long struck mazelings stay stunned.
+## Dash is instant. Shield lasts until it saves you once (or runs out).
+const POWER_TIME := {"freeze": 4.0, "ghost": 5.0, "boots": 5.0, "magnet": 6.0, "shield": 12.0,
+	"xray": 6.0, "doubler": 8.0, "decoy": 5.0, "bomb": 4.0, "dash": 0.0}
+const POWER_COLORS := {"freeze": "#7fe7ff", "ghost": "#e0c9ff", "boots": "#ffc93c", "magnet": "#ff5a7a",
+	"shield": "#5ee38a", "xray": "#9ff7ff", "doubler": "#ffe08a", "decoy": "#ff9ad5", "bomb": "#ff7b3d", "dash": "#ffffff"}
+const POWER_ICONS := {"freeze": "pause", "ghost": "heart", "boots": "bolt", "magnet": "coin",
+	"shield": "lock", "xray": "info", "doubler": "gift", "decoy": "help", "bomb": "bomb", "dash": "right"}
+const INSTANT_POWERS := ["bomb", "dash"]   # take effect at once, no timer
+const BOMB_RADIUS := 3.5        # cells
+const DASH_CELLS := 4
+## Runner passives (one per skin). Daily always uses Scout's so it stays fair.
+const ABILITIES := ["scout", "ranger", "mystic", "blaze"]
+const RANGER_SPEED := 1.12      # Swift: run speed multiplier
+const MYSTIC_POWER := 1.5       # Long charm: power-up duration multiplier
+const BLAZE_COMBO := 1.6        # Hot streak: combo window multiplier
 const MAGNET_RADIUS := 3.2      # cells
 const COMBO_WINDOW := 0.55      # seconds between coins to keep a combo going
 const COMBO_STEP := 5           # every 5 chained coins adds x1 (up to x5)
@@ -26,7 +39,15 @@ var stars_got := 0
 var treasures: Array = []
 var powers: Dictionary = {}
 var held := ""                          # stored power-up
-var active := {"freeze": 0.0, "ghost": 0.0, "boots": 0.0, "magnet": 0.0}
+var active := {"freeze": 0.0, "ghost": 0.0, "boots": 0.0, "magnet": 0.0, "shield": 0.0, "xray": 0.0, "doubler": 0.0, "decoy": 0.0}
+var ability := ""                       # runner passive in effect ("" in test mode)
+var decoy_cell := Vector2i.ZERO
+var xray_route: Array[Vector2i] = []    # path to the exit shown while X-ray is on
+var _xray_from := Vector2i(-99, -99)
+var pads: Dictionary = {}               # teleporter cell -> partner cell
+var teleports := 0                      # hops this run
+var _tp_lock := Vector2i(-99, -99)      # pad just arrived on (no instant bounce back)
+var _facing := Vector2i.RIGHT
 var traps: Array = []                   # [{cell, phase}] spike tiles (see MazeLevels.traps)
 var combo := 0
 var combo_t := 0.0
@@ -61,6 +82,7 @@ func _game_setup() -> void:
 	_tiles.show_behind_parent = true
 	add_child(_tiles)
 	_colors = equipped("runner").get("colors", ["#ffc93c", "#8a5a3a"])
+	ability = resolve_ability()
 	input.swiped.connect(_on_dir)
 	input.min_swipe_px = 30.0
 	_action = TouchControls.ActionButton.new()
@@ -76,6 +98,29 @@ func _game_setup() -> void:
 		hud.place_control(_dpad, "left", Vector2(24, 24))
 
 
+## The passive in effect: none in automated test mazes, Scout's in Daily
+## (everyone owns Scout, so the daily board stays fair), else the equipped runner's.
+func resolve_ability() -> String:
+	if mode == "test":
+		return ""
+	if mode == "daily":
+		return "scout"
+	var id := str(equipped("runner").get("id", "scout"))
+	return id if ABILITIES.has(id) else "scout"
+
+
+func run_speed() -> float:
+	return (BOOTS_SPEED if active.boots > 0.0 else PLAYER_SPEED) * (RANGER_SPEED if ability == "ranger" else 1.0)
+
+
+func power_time(kind: String) -> float:
+	return float(POWER_TIME[kind]) * (MYSTIC_POWER if ability == "mystic" else 1.0)
+
+
+func combo_window() -> float:
+	return COMBO_WINDOW * (BLAZE_COMBO if ability == "blaze" else 1.0)
+
+
 func _on_dir(d: Vector2i) -> void:
 	if player and is_playing():
 		player.want = d
@@ -87,6 +132,7 @@ func _game_reset() -> void:
 	sections = 0
 	combo = 0
 	best_combo = 0
+	teleports = 0
 	time_left = TIME_TRIAL
 	_load()
 
@@ -122,12 +168,18 @@ func _load() -> void:
 	traps = data.get("traps", []).duplicate()
 	if mode != "endless" or sections == 0:
 		held = ""
+	if ability == "scout" and held == "":
+		held = "freeze"        # Lucky start
 	for k in active:
 		active[k] = 0.0
+	xray_route.clear()
+	_xray_from = Vector2i(-99, -99)
+	pads = MazeLevels.pad_map(data.get("teleports", []))
+	_tp_lock = Vector2i(-99, -99)
 	level_time = 0.0
 	_world = MazeLevels.world(maxi(1, _level_number()))
 	player = GridKit.Mover.new(data.start)
-	player.speed = PLAYER_SPEED
+	player.speed = run_speed()
 	enemies.clear()
 	var roster: Array = data.enemies
 	if difficulty == "easy" and roster.size() > 1:
@@ -135,7 +187,7 @@ func _load() -> void:
 	for e in roster:
 		var m := GridKit.Mover.new(e.cell)
 		m.speed = float(data.speed) * (1.25 if e.kind == "hunter" else 1.0) * float(diff(0.8, 1.0, 1.18))
-		enemies.append({"m": m, "kind": e.kind, "home": e.cell, "mode": "patrol", "alert": 0.0})
+		enemies.append({"m": m, "kind": e.kind, "home": e.cell, "mode": "patrol", "alert": 0.0, "stun": 0.0})
 	flood_on = mode == "endless"
 	flood_front = -1.0
 	flood_delay = FLOOD_DELAY
@@ -184,12 +236,95 @@ func use_power() -> void:
 	if not is_playing() or held == "":
 		Audio.play("error", 1.3, -8.0)
 		return
-	active[held] = POWER_TIME[held]
-	Achievements.add_stat(game_id, "powers_used")
-	hud.banner(held.to_upper() + "!", Color(POWER_COLORS[held]), 0.6)
-	fx.ring(_px(player.pos), Color(POWER_COLORS[held]), cell * 4)
-	Audio.play("powerup")
+	var kind := held
 	held = ""
+	Achievements.add_stat(game_id, "powers_used")
+	hud.banner(("X-RAY" if kind == "xray" else kind.to_upper()) + "!", Color(POWER_COLORS[kind]), 0.6)
+	fx.ring(_px(player.pos), Color(POWER_COLORS[kind]), cell * 4)
+	Audio.play("powerup")
+	_activate(kind)
+
+
+## Starts a power's effect (timed powers set their timer; bomb and dash act now).
+func _activate(kind: String) -> void:
+	match kind:
+		"bomb":
+			_bomb()
+		"dash":
+			_dash()
+		"decoy":
+			decoy_cell = player.cell
+			active.decoy = power_time(kind)
+		_:
+			active[kind] = power_time(kind)
+
+
+## Bomb: stuns every mazeling within BOMB_RADIUS cells and calms it down.
+func _bomb() -> int:
+	var hit := 0
+	for e in enemies:
+		if (e.m as GridKit.Mover).pos.distance_to(player.pos) <= BOMB_RADIUS:
+			e.stun = power_time("bomb")
+			e.mode = "patrol"
+			e.alert = 0.0
+			hit += 1
+			fx.burst(_px(e.m.pos), Color(POWER_COLORS.bomb), 14, 260)
+	shake(10)
+	fx.ring(_px(player.pos), Color(POWER_COLORS.bomb), cell * BOMB_RADIUS * 2.0)
+	return hit
+
+
+## Dash: jump up to DASH_CELLS open cells ahead (collecting along the way),
+## with a short moment of invulnerability. Stops at walls, the exit or a pad.
+func _dash() -> int:
+	var d := player.dir
+	if d == Vector2i.ZERO:
+		d = player.want if player.want != Vector2i.ZERO else _facing
+	var c := player.cell
+	var steps := 0
+	var from := _px(player.pos)
+	for i in DASH_CELLS:
+		var n := c + d
+		if not _player_can_enter(n):
+			break
+		c = n
+		steps += 1
+		player.place(c)
+		_on_player_cell(c)
+		if state != State.PLAYING or player.cell != c:
+			break      # escaped, or a teleporter moved us
+	if state == State.PLAYING:
+		player.want = d
+		invuln = maxf(invuln, 0.4)
+		fx.burst(from, Color(POWER_COLORS.dash), 10, 200, 0)
+	return steps
+
+
+## Teleporter hop: land on the partner pad and keep running the same way.
+func _teleport(c: Vector2i) -> void:
+	var to: Vector2i = pads[c]
+	var d := player.dir if player.dir != Vector2i.ZERO else player.want
+	fx.ring(_px(Vector2(c)), Color("#9ff7ff"), cell * 2)
+	player.place(to)
+	if d != Vector2i.ZERO and player.want == Vector2i.ZERO:
+		player.want = d
+	_tp_lock = to
+	teleports += 1
+	Audio.play("powerup", 1.6, -8.0)
+	fx.ring(_px(Vector2(to)), Color("#9ff7ff"), cell * 2)
+	_on_player_cell(to)
+
+
+## X-ray: shortest route to the exit (secret passages allowed), refreshed as you move.
+func _refresh_xray() -> void:
+	if active.xray <= 0.0:
+		xray_route.clear()
+		_xray_from = Vector2i(-99, -99)
+		return
+	if player.cell == _xray_from:
+		return
+	_xray_from = player.cell
+	xray_route = GridKit.path(grid, player.cell, data.exit, func(t): return MazeLevels.player_blocked(t))
 
 
 # --- simulation ------------------------------------------------------------
@@ -217,11 +352,14 @@ func _game_update(delta: float) -> void:
 	combo_t -= delta
 	if combo_t <= 0.0:
 		combo = 0
-	player.speed = BOOTS_SPEED if active.boots > 0.0 else PLAYER_SPEED
+	player.speed = run_speed()
 	if player.update(delta, _player_can_enter):
 		_on_player_cell(player.cell)
 	if state != State.PLAYING:
 		return
+	if player.dir != Vector2i.ZERO:
+		_facing = player.dir
+	_refresh_xray()
 	if active.magnet > 0.0:
 		_magnet_pull()
 	if _step_traps():
@@ -251,7 +389,7 @@ func _on_player_cell(c: Vector2i) -> void:
 		fx.burst(_px(Vector2(c)), Tokens.ACCENT, 26, 320)
 	if powers.has(c):
 		if held != "":
-			active[held] = POWER_TIME[held]   # auto-use the old one rather than lose it
+			_activate(held)   # auto-use the old one rather than lose it
 		held = powers[c]
 		powers.erase(c)
 		Audio.play("buy")
@@ -260,6 +398,11 @@ func _on_player_cell(c: Vector2i) -> void:
 		fx.burst(_px(Vector2(c)), Color(_world.top), 6, 120, 0)
 	if c == data.exit:
 		_escape()
+		return
+	if pads.has(c) and c != _tp_lock:
+		_teleport(c)
+	elif c != _tp_lock:
+		_tp_lock = Vector2i(-99, -99)
 
 
 ## Coin pickup with combo scoring: chained coins within COMBO_WINDOW raise the
@@ -267,10 +410,10 @@ func _on_player_cell(c: Vector2i) -> void:
 func _take_coin(c: Vector2i) -> void:
 	coins.erase(c)
 	combo = combo + 1 if combo_t > 0.0 else 1
-	combo_t = COMBO_WINDOW
+	combo_t = combo_window()
 	best_combo = maxi(best_combo, combo)
 	var mult := combo_mult()
-	add_score(10 * mult)
+	add_score(10 * mult * (2 if active.doubler > 0.0 else 1))
 	if mult > 1:
 		fx.float_text(_px(Vector2(c)), "x%d" % mult, Tokens.ACCENT, 22)
 	if combo >= 10 and combo % 10 == 0:
@@ -327,6 +470,9 @@ func _step_enemies(delta: float) -> void:
 		var m: GridKit.Mover = e.m
 		if active.freeze > 0.0:
 			continue
+		if e.stun > 0.0:
+			e.stun = maxf(0.0, e.stun - delta)
+			continue
 		e.alert = maxf(0.0, e.alert - delta)
 		var arrived := m.update(delta, _enemy_can_enter)
 		if arrived or m.dir == Vector2i.ZERO:
@@ -340,6 +486,13 @@ func _step_enemies(delta: float) -> void:
 ## Enemy decision at each cell centre.
 func _think(e: Dictionary, pc: Vector2i, eb: Callable) -> void:
 	var m: GridKit.Mover = e.m
+	if active.decoy > 0.0:
+		# Every mazeling runs for the decoy instead of you.
+		e.mode = "chase"
+		e.alert = 1.0
+		var to_decoy := GridKit.step_toward(grid, m.cell, decoy_cell, eb)
+		m.want = to_decoy if to_decoy != Vector2i.ZERO else _wander(m)
+		return
 	var sight := 6 + level / 20 + (3 if e.kind == "hunter" else 0) + int(diff(-2, 0, 2))
 	var sees := GridKit.line_of_sight(grid, m.cell, pc, eb) and (m.cell - pc).length() <= sight + 2
 	var near := false
@@ -374,6 +527,19 @@ func _wander(m: GridKit.Mover) -> Vector2i:
 
 
 func _caught(why := "Caught!") -> void:
+	if active.shield > 0.0:
+		# Shield takes the hit: knock nearby mazelings home and run.
+		active.shield = 0.0
+		invuln = 1.2
+		Audio.play("hit", 1.5, -6.0)
+		hud.banner("SHIELD SAVED YOU!", Color(POWER_COLORS.shield), 0.6)
+		fx.ring(_px(player.pos), Color(POWER_COLORS.shield), cell * 3)
+		for e in enemies:
+			if e.m.pos.distance_to(player.pos) < 1.6:
+				e.m.place(e.home)
+				e.mode = "patrol"
+				e.alert = 0.0
+		return
 	lives -= 1
 	combo = 0
 	Audio.play("hit")
@@ -429,6 +595,8 @@ func _update_info() -> void:
 
 func _result_lines() -> Array:
 	var out: Array = [["Coins left", coins.size()], ["Best coin combo", best_combo]]
+	if teleports > 0:
+		out.append(["Teleporter hops", teleports])
 	if mode == "endless":
 		out.push_front(["Sections escaped", sections])
 	return out
@@ -461,6 +629,9 @@ func _draw() -> void:
 					draw_rect(Rect2(r0.position, Vector2(cell, 3)), Color("#ffc93c", 0.6 + 0.3 * sin(_t * 8.0 + dd)))
 	for tr in traps:
 		_draw_trap(tr)
+	_draw_pads()
+	if active.xray > 0.0:
+		_draw_xray()
 	if active.magnet > 0.0:
 		draw_arc(_px(player.pos), MAGNET_RADIUS * cell, 0, TAU, 40, Color(POWER_COLORS.magnet, 0.35), 2, true)
 	for c in coins:
@@ -478,10 +649,14 @@ func _draw() -> void:
 		var col := Color(POWER_COLORS[powers[c]])
 		draw_circle(p3, cell * 0.34, Color(col, 0.25 + 0.1 * sin(_t * 6.0)))
 		draw_circle(p3, cell * 0.22, col)
+		var ir := cell * 0.15
+		ArcadeIcon.paint(self, POWER_ICONS[powers[c]], Rect2(p3 - Vector2(ir, ir), Vector2(ir, ir) * 2.0), Color("#1b1b2b"))
 	# Exit portal
 	var ex := _px(Vector2(data.exit))
 	for k in 3:
 		draw_arc(ex, cell * (0.2 + k * 0.12) + sin(_t * 4.0 + k) * 2.0, 0, TAU, 20, Color(_world.accent, 0.9 - k * 0.25), 3, true)
+	if active.decoy > 0.0:
+		_draw_decoy()
 	# Enemies
 	for e in enemies:
 		_draw_enemy(e)
@@ -504,6 +679,55 @@ func _draw_trap(tr: Dictionary) -> void:
 		draw_colored_polygon(PackedVector2Array([Vector2(x0, r.end.y), Vector2(x0 + w * 0.5, tip_y), Vector2(x0 + w, r.end.y)]), steel)
 
 
+## Teleporter pads: a spinning ring per pad, one colour per pair.
+func _draw_pads() -> void:
+	var cols := [Color("#3dfff0"), Color("#ff3df2")]
+	var i := 0
+	var seen := {}
+	for c in pads:
+		if seen.has(c):
+			continue
+		var pair := [c, pads[c]]
+		seen[pads[c]] = true
+		var col: Color = cols[i % cols.size()]
+		i += 1
+		for pc in pair:
+			var p := _px(Vector2(pc))
+			draw_circle(p, cell * 0.4, Color(col, 0.18))
+			var a0 := _t * 3.0
+			for k in 3:
+				draw_arc(p, cell * 0.36, a0 + k * TAU / 3.0, a0 + k * TAU / 3.0 + 1.3, 8, col, 3, true)
+			draw_circle(p, cell * 0.12, Color(col, 0.6 + 0.3 * sin(_t * 6.0)))
+
+
+## X-ray: dotted route to the exit, glowing secret walls and treasure.
+func _draw_xray() -> void:
+	var col := Color(POWER_COLORS.xray)
+	for k in xray_route.size():
+		var p := _px(Vector2(xray_route[k]))
+		draw_circle(p, cell * (0.09 + 0.04 * sin(_t * 8.0 - k * 0.6)), Color(col, 0.85))
+	var gw := (grid[0] as PackedInt32Array).size()
+	for y in grid.size():
+		for x in gw:
+			if GridKit.at(grid, Vector2i(x, y)) == MazeLevels.SECRET:
+				draw_rect(Rect2(origin + Vector2(x, y) * cell, Vector2(cell, cell)).grow(-2), Color(col, 0.8), false, 3)
+	for c in treasures:
+		draw_circle(_px(Vector2(c)), cell * (0.5 + 0.06 * sin(_t * 6.0)), Color(Tokens.ACCENT, 0.3))
+	var ex := _px(Vector2(data.exit))
+	draw_arc(ex, cell * (0.7 + 0.15 * sin(_t * 5.0)), 0, TAU, 24, Color(col, 0.9), 3, true)
+
+
+## Decoy: a hollow copy of the runner that mazelings run for.
+func _draw_decoy() -> void:
+	var p := _px(Vector2(decoy_cell))
+	var r := cell * 0.38
+	var col := Color(POWER_COLORS.decoy)
+	draw_arc(p, r * (1.4 + 0.2 * sin(_t * 8.0)), 0, TAU, 20, Color(col, 0.7), 2, true)
+	draw_circle(p, r, Color(_colors[0], 0.45))
+	draw_rect(Rect2(p + Vector2(-r * 1.1, -r * 0.75), Vector2(r * 2.2, r * 0.25)), Color(_colors[1], 0.5))
+	draw_rect(Rect2(p + Vector2(-r * 0.6, -r * 1.25), Vector2(r * 1.2, r * 0.55)), Color(_colors[1], 0.5))
+
+
 func _draw_player() -> void:
 	var p := _px(player.pos)
 	var r := cell * 0.38
@@ -512,6 +736,13 @@ func _draw_player() -> void:
 		draw_circle(p, r * 1.4, Color(POWER_COLORS.ghost, 0.3))
 	if active.boots > 0.0:
 		draw_arc(p, r * 1.3, 0, TAU, 16, Color(POWER_COLORS.boots, 0.6), 3, true)
+	if active.shield > 0.0:
+		var hex := PackedVector2Array()
+		for k in 7:
+			hex.append(p + Vector2.from_angle(k * TAU / 6.0 + _t) * r * 1.55)
+		draw_polyline(hex, Color(POWER_COLORS.shield, 0.85), 3, true)
+	if active.doubler > 0.0:
+		draw_string(ThemeDB.fallback_font, p + Vector2(-r, -r * 1.6), "x2", HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, int(cell * 0.4), Color(POWER_COLORS.doubler))
 	draw_circle(p + Vector2(0, 3), r, Color(0, 0, 0, 0.3))
 	draw_circle(p + Vector2(0, bob), r, Color(_colors[0]))
 	# Explorer hat
@@ -531,6 +762,9 @@ func _draw_enemy(e: Dictionary) -> void:
 	var col := Tokens.DANGER if chasing else base
 	if active.freeze > 0.0:
 		col = Color("#bfefff")
+	var stunned: bool = float(e.get("stun", 0.0)) > 0.0
+	if stunned:
+		col = Color("#8a8aa0")
 	# Blob body with wavy skirt
 	draw_circle(p + Vector2(0, -r * 0.1), r, col)
 	var pts := PackedVector2Array([p + Vector2(-r, -r * 0.1)])
@@ -546,7 +780,11 @@ func _draw_enemy(e: Dictionary) -> void:
 		draw_circle(ep + look, r * 0.12, Color("#1b1b2b"))
 		if chasing:
 			draw_line(ep + Vector2(-r * 0.25 * s, -r * 0.35), ep + Vector2(r * 0.15 * s, -r * 0.2), Color("#1b1b2b"), 3)
-	if chasing:
+	if stunned:
+		for k in 3:
+			var sp := p + Vector2.from_angle(_t * 4.0 + k * TAU / 3.0) * Vector2(r * 0.9, r * 0.35) + Vector2(0, -r * 1.15)
+			draw_circle(sp, r * 0.12, Tokens.ACCENT)
+	elif chasing:
 		var font := ThemeDB.fallback_font
 		draw_string(font, p + Vector2(-8, -r * 1.25), "!", HORIZONTAL_ALIGNMENT_CENTER, 16, int(cell * 0.6), Tokens.ACCENT)
 

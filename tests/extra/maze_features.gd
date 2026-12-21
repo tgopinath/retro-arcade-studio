@@ -31,7 +31,7 @@ func run(t) -> void:
 	for lv in range(1, 40):
 		for c in MazeLevels.build(lv).powers:
 			kinds[MazeLevels.build(lv).powers[c]] = true
-	t.check(kinds.has("magnet") and kinds.size() == 4, "magnet joins the power-up set")
+	t.check(kinds.has("magnet") and kinds.size() == MazeLevels.POWER_KINDS.size(), "magnet joins the power-up set (%d kinds by maze 39)" % kinds.size())
 
 	var hub = await t.goto_and_wait("res://framework/ui/screens/game_hub.gd", {"game_id": ID})
 	t.check(t.find(hub, "Mode_endless") != null, "hub offers Endless lava run")

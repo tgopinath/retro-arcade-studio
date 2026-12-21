@@ -84,7 +84,8 @@ func _item_card(slot: String, it: Dictionary) -> Control:
 	var owned := Economy.owns(game.id, it.id)
 	var equipped: bool = game.equipped_item(slot).get("id", "") == it.id
 	var price := int(it.get("price", 0))
-	var b := UIKit.tile(262, game.color)
+	var has_desc := it.has("desc")   # optional gameplay note (e.g. a runner's passive)
+	var b := UIKit.tile(262 + (70 if has_desc else 0), game.color)
 	if equipped:
 		b.face = Tokens.SURFACE.lerp(game.color, 0.38)
 	b.name = "Item_" + it.id
@@ -98,6 +99,10 @@ func _item_card(slot: String, it: Dictionary) -> Control:
 	var name_l := UIKit.label(str(it.name), "", HORIZONTAL_ALIGNMENT_CENTER)
 	name_l.clip_text = true
 	v.add_child(name_l)
+	if has_desc:
+		var dl := UIKit.label(str(it.desc), "Muted", HORIZONTAL_ALIGNMENT_CENTER, true)
+		dl.name = "Desc_" + it.id
+		v.add_child(dl)
 	var status := UIKit.hbox(6)
 	status.alignment = BoxContainer.ALIGNMENT_CENTER
 	status.mouse_filter = Control.MOUSE_FILTER_IGNORE
