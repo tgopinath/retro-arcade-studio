@@ -268,6 +268,8 @@ func _chassis(t) -> void:
 		g.shells.clear()
 		p.dir = Vector2i.UP
 		p.pos = Vector2(6, 8)
+		p.weapon = "cannon"      # a start_weapon tank (Blaster) is tested on its cannon here
+		p.ammo = 0
 		g.player_fire(p)
 		var mine: Array = g.shells.filter(func(s): return s.owner == "player")
 		var ok_reload: bool = absf(p.reload - g.PLAYER_RELOAD * (1.0 - 0.18 * g._reload_lv) * float(c.reload)) < 0.001
@@ -279,6 +281,16 @@ func _chassis(t) -> void:
 				ok_shell = mine.size() == 1 and absf(mine[0].speed - g.PLAYER_SHELL * 1.4) < 0.01
 			"heavy":
 				ok_shell = mine.size() == 1 and mine[0].power == 2 and p.power == 2
+			"rear":
+				ok_shell = mine.size() == 2 and mine.any(func(s): return s.dir == Vector2i.UP) and mine.any(func(s): return s.dir == Vector2i.DOWN)
+			"blast":
+				ok_shell = mine.size() == 1 and mine[0].get("rocket", false)
+			"bounce":
+				ok_shell = mine.size() == 1 and int(mine[0].get("bounces", 0)) == 1
+			"pierce":
+				ok_shell = mine.size() == 1 and int(mine[0].get("pierce", 0)) == 1
+			"stun":
+				ok_shell = mine.size() == 1 and float(mine[0].get("stun", 0.0)) > 0.0
 			_:
 				ok_shell = mine.size() == 1 and absf(mine[0].speed - g.PLAYER_SHELL) < 0.01
 		t.check(g.chassis_id == id and p.chassis == id and ok_speed and ok_hp and ok_reload and ok_shell,

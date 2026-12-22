@@ -728,7 +728,9 @@ func _draw_police() -> void:
 
 
 const SPECIAL_SHAPES := ["rickshaw", "cruiser", "taxi", "bus", "pickup", "suv", "racer",
-	"scooter", "hatch", "roadster", "jeep", "limo", "boxtruck", "armored", "hyper"]
+	"scooter", "hatch", "roadster", "jeep", "limo", "boxtruck", "armored", "hyper",
+	"kei", "bubble", "kart", "wagon", "tractor", "icecream", "sidecar", "camper", "ambulance",
+	"rally", "tanker", "fire", "ev", "monster", "sportbike", "gt", "dragster"]
 
 
 func _draw_car(r: Rect2, col: Color, shape: String, is_player: bool, night: bool, trim := Color.WHITE, onc := false) -> void:
@@ -1005,7 +1007,241 @@ func _draw_special(r: Rect2, col: Color, trim: Color, shape: String, night: bool
 				draw_rect(Rect2(p + Vector2(w * sx, h * 0.52), Vector2(w * 0.14, h * 0.16)), Color("#1b1b2b"))   # intakes
 			draw_rect(Rect2(p + Vector2(-w * 0.06, h * 0.9), Vector2(w * 1.12, h * 0.1)), trim)   # rear wing
 			draw_line(p + Vector2(w * 0.5, h * 0.03), p + Vector2(w * 0.5, h * 0.2), lamp, 3)
-	if not shape in ["cruiser", "scooter"] and str(_paint.get("pattern", "")) == "flames":
+		"kei":
+			# Tiny cab-over kei van: flat nose, tall glass, roof rack bars.
+			for wy in [0.12, 0.72]:
+				for wx in [-5.0, w - 3.0]:
+					draw_rect(Rect2(p + Vector2(wx, h * wy), Vector2(8, h * 0.16)), tyre)
+			draw_rect(r, col)
+			draw_rect(Rect2(p + Vector2(4, h * 0.04), Vector2(w - 8, h * 0.18)), glass)            # big windscreen
+			draw_rect(Rect2(p + Vector2(4, h * 0.26), Vector2(w - 8, h * 0.68)), trim)            # roof
+			for k in 3:
+				draw_rect(Rect2(p + Vector2(7, h * (0.4 + k * 0.16)), Vector2(w - 14, 3)), col.darkened(0.2))
+			draw_rect(Rect2(p + Vector2(3, 0), Vector2(9, 5)), lamp)
+			draw_rect(Rect2(p + Vector2(w - 12, 0), Vector2(9, 5)), lamp)
+		"bubble":
+			# Round vintage bubble car: domed roof, round fenders and lamps.
+			for wy in [0.14, 0.7]:
+				for wx in [-5.0, w - 3.0]:
+					draw_rect(Rect2(p + Vector2(wx, h * wy), Vector2(8, h * 0.16)), tyre)
+			draw_circle(p + Vector2(w * 0.5, h * 0.5), w * 0.5, col)
+			draw_rect(Rect2(p + Vector2(0, h * 0.22), Vector2(w, h * 0.56)), col)
+			draw_circle(p + Vector2(w * 0.5, h * 0.22), w * 0.48, col)
+			draw_circle(p + Vector2(w * 0.5, h * 0.8), w * 0.46, col)
+			draw_circle(p + Vector2(w * 0.5, h * 0.52), w * 0.32, trim)                           # domed roof
+			draw_rect(Rect2(p + Vector2(w * 0.22, h * 0.26), Vector2(w * 0.56, h * 0.08)), glass)
+			draw_circle(p + Vector2(w * 0.2, h * 0.04), 5, lamp)
+			draw_circle(p + Vector2(w * 0.8, h * 0.04), 5, lamp)
+		"kart":
+			# Go-kart: open frame, four exposed tyres, driver, bumper bar.
+			for wy in [0.06, 0.7]:
+				for wx in [-w * 0.2, w * 0.86]:
+					draw_rect(Rect2(p + Vector2(wx, h * wy), Vector2(w * 0.34, h * 0.24)), tyre)
+			draw_rect(Rect2(p + Vector2(w * 0.12, h * 0.1), Vector2(w * 0.76, h * 0.82)), col)
+			draw_rect(Rect2(p + Vector2(-w * 0.1, h * 0.0), Vector2(w * 1.2, h * 0.06)), trim)    # front bumper
+			draw_circle(p + Vector2(w * 0.5, h * 0.55), w * 0.28, Color("#2a2a3a"))               # seat
+			draw_circle(p + Vector2(w * 0.5, h * 0.5), w * 0.2, trim)                             # helmet
+			draw_line(p + Vector2(w * 0.25, h * 0.3), p + Vector2(w * 0.75, h * 0.3), Color("#c9d1e6"), 3)   # wheel
+		"wagon":
+			# Long estate wagon: long roof, wood side panels, roof rails.
+			for wy in [0.14, 0.74]:
+				for wx in [-5.0, w - 3.0]:
+					draw_rect(Rect2(p + Vector2(wx, h * wy), Vector2(8, h * 0.14)), tyre)
+			draw_rect(r, col)
+			draw_rect(Rect2(p + Vector2(0, h * 0.3), Vector2(4, h * 0.6)), trim)                  # wood trim
+			draw_rect(Rect2(p + Vector2(w - 4, h * 0.3), Vector2(4, h * 0.6)), trim)
+			draw_rect(Rect2(p + Vector2(7, h * 0.16), Vector2(w - 14, h * 0.12)), glass)
+			draw_rect(Rect2(p + Vector2(7, h * 0.32), Vector2(w - 14, h * 0.56)), col.lightened(0.12))   # long roof
+			draw_rect(Rect2(p + Vector2(9, h * 0.34), Vector2(3, h * 0.52)), trim)                # roof rails
+			draw_rect(Rect2(p + Vector2(w - 12, h * 0.34), Vector2(3, h * 0.52)), trim)
+			draw_rect(Rect2(p + Vector2(7, h * 0.9), Vector2(w - 14, h * 0.06)), glass)
+			draw_rect(Rect2(p + Vector2(4, 0), Vector2(12, 6)), lamp)
+			draw_rect(Rect2(p + Vector2(w - 16, 0), Vector2(12, 6)), lamp)
+		"tractor":
+			# Farm tractor: small front wheels, huge rear wheels, bonnet, open seat.
+			for wx in [-4.0, w - 4.0]:
+				draw_rect(Rect2(p + Vector2(wx, h * 0.08), Vector2(8, h * 0.18)), tyre)
+			for wx in [-w * 0.22, w * 0.86]:
+				draw_rect(Rect2(p + Vector2(wx, h * 0.56), Vector2(w * 0.36, h * 0.4)), tyre)
+				for k in 4:
+					draw_line(p + Vector2(wx, h * (0.6 + k * 0.09)), p + Vector2(wx + w * 0.36, h * (0.6 + k * 0.09)), Color("#3a3a4a"), 2)   # treads
+			draw_rect(Rect2(p + Vector2(w * 0.25, 0), Vector2(w * 0.5, h * 0.5)), col)            # bonnet
+			draw_rect(Rect2(p + Vector2(w * 0.32, h * 0.04), Vector2(w * 0.36, 4)), Color("#2a2a3a"))   # grille
+			draw_rect(Rect2(p + Vector2(w * 0.12, h * 0.46), Vector2(w * 0.76, h * 0.5)), col.darkened(0.15))
+			draw_circle(p + Vector2(w * 0.5, h * 0.72), w * 0.2, trim)                            # seat
+			draw_line(p + Vector2(w * 0.62, h * 0.12), p + Vector2(w * 0.62, h * 0.28), Color("#5a5a6a"), 4)   # exhaust
+			draw_circle(p + Vector2(w * 0.32, h * 0.03), 4, lamp)
+			draw_circle(p + Vector2(w * 0.68, h * 0.03), 4, lamp)
+		"icecream":
+			# Ice-cream truck: cab, serving hatch, giant cone on the roof.
+			for wy in [0.12, 0.74]:
+				for wx in [-5.0, w - 3.0]:
+					draw_rect(Rect2(p + Vector2(wx, h * wy), Vector2(8, h * 0.13)), tyre)
+			draw_rect(r, col)
+			draw_rect(Rect2(p + Vector2(6, h * 0.05), Vector2(w - 12, h * 0.12)), glass)
+			for k in 4:
+				draw_rect(Rect2(p + Vector2(k * w / 4.0, h * 0.22), Vector2(w / 8.0, h * 0.05)), trim)   # awning stripes
+			draw_colored_polygon(PackedVector2Array([p + Vector2(w * 0.5, h * 0.82), p + Vector2(w * 0.68, h * 0.48),
+				p + Vector2(w * 0.32, h * 0.48)]), Color("#e0b06a"))                              # cone
+			draw_circle(p + Vector2(w * 0.5, h * 0.44), w * 0.2, trim)                            # scoop
+			draw_circle(p + Vector2(w * 0.5, h * 0.36), w * 0.08, Color("#ff3d5a"))               # cherry
+			draw_rect(Rect2(p + Vector2(4, 0), Vector2(12, 5)), lamp)
+			draw_rect(Rect2(p + Vector2(w - 16, 0), Vector2(12, 5)), lamp)
+		"sidecar":
+			# Motorbike with a sidecar on the right: three wheels, rider, bubble car.
+			draw_rect(Rect2(p + Vector2(w * 0.3 - 4, 0), Vector2(8, h * 0.24)), tyre)
+			draw_rect(Rect2(p + Vector2(w * 0.3 - 5, h * 0.74), Vector2(10, h * 0.26)), tyre)
+			draw_rect(Rect2(p + Vector2(w - 4, h * 0.5), Vector2(7, h * 0.2)), tyre)
+			draw_rect(Rect2(p + Vector2(w * 0.18, h * 0.16), Vector2(w * 0.24, h * 0.62)), col)
+			draw_line(p + Vector2(-w * 0.05, h * 0.18), p + Vector2(w * 0.65, h * 0.18), Color("#c9d1e6"), 3)
+			draw_circle(p + Vector2(w * 0.3, h * 0.55), w * 0.2, Color("#5a3a2a"))                # rider
+			draw_circle(p + Vector2(w * 0.3, h * 0.48), w * 0.15, trim)                           # helmet
+			draw_circle(p + Vector2(w * 0.74, h * 0.55), w * 0.24, col)                           # sidecar tub
+			draw_circle(p + Vector2(w * 0.74, h * 0.6), w * 0.14, trim.darkened(0.3))
+			draw_circle(p + Vector2(w * 0.3, h * 0.04), 4, lamp)
+		"camper":
+			# Camper van: split windscreen, pop-up roof, spare wheel on the back.
+			for wy in [0.12, 0.74]:
+				for wx in [-5.0, w - 3.0]:
+					draw_rect(Rect2(p + Vector2(wx, h * wy), Vector2(8, h * 0.13)), tyre)
+			draw_rect(r, col)
+			draw_rect(Rect2(p + Vector2(0, 0), Vector2(w, h * 0.22)), trim)                       # two-tone nose
+			draw_rect(Rect2(p + Vector2(5, h * 0.06), Vector2(w * 0.5 - 7, h * 0.1)), glass)      # split screen
+			draw_rect(Rect2(p + Vector2(w * 0.5 + 2, h * 0.06), Vector2(w * 0.5 - 7, h * 0.1)), glass)
+			draw_rect(Rect2(p + Vector2(6, h * 0.3), Vector2(w - 12, h * 0.5)), trim)             # pop-up roof
+			draw_rect(Rect2(p + Vector2(9, h * 0.34), Vector2(w - 18, h * 0.42)), trim.darkened(0.12))
+			draw_circle(p + Vector2(w * 0.5, h * 0.94), w * 0.18, Color("#1b1b2b"))               # spare wheel
+			draw_circle(p + Vector2(w * 0.2, h * 0.03), 4, lamp)
+			draw_circle(p + Vector2(w * 0.8, h * 0.03), 4, lamp)
+		"ambulance":
+			# Ambulance: cab, white box with a red cross and a light bar.
+			for wy in [0.12, 0.74]:
+				for wx in [-5.0, w - 3.0]:
+					draw_rect(Rect2(p + Vector2(wx, h * wy), Vector2(8, h * 0.13)), tyre)
+			draw_rect(r, col)
+			draw_rect(Rect2(p + Vector2(6, h * 0.05), Vector2(w - 12, h * 0.12)), glass)
+			var lit := fmod(_t * 6.0, 2.0) < 1.0
+			draw_rect(Rect2(p + Vector2(5, h * 0.2), Vector2(w * 0.5 - 5, 5)), Color("#ff3d3d") if lit else Color("#3d7fff"))   # light bar
+			draw_rect(Rect2(p + Vector2(w * 0.5, h * 0.2), Vector2(w * 0.5 - 5, 5)), Color("#3d7fff") if lit else Color("#ff3d3d"))
+			draw_rect(Rect2(p + Vector2(w * 0.4, h * 0.42), Vector2(w * 0.2, h * 0.3)), trim)     # red cross
+			draw_rect(Rect2(p + Vector2(w * 0.25, h * 0.52), Vector2(w * 0.5, h * 0.1)), trim)
+			draw_rect(Rect2(p + Vector2(0, h * 0.86), Vector2(w, 4)), trim)
+			draw_rect(Rect2(p + Vector2(4, 0), Vector2(12, 5)), lamp)
+			draw_rect(Rect2(p + Vector2(w - 16, 0), Vector2(12, 5)), lamp)
+		"rally":
+			# Rally hatch: roof scoop, mud flaps, light pod, racing number.
+			for wy in [0.14, 0.7]:
+				for wx in [-6.0, w - 2.0]:
+					draw_rect(Rect2(p + Vector2(wx, h * wy), Vector2(8, h * 0.18)), tyre)
+			draw_rect(r, col)
+			draw_rect(Rect2(p + Vector2(w * 0.15, 0), Vector2(w * 0.7, 6)), Color("#1b1b2b"))      # light pod
+			for k in 4:
+				draw_circle(p + Vector2(w * (0.24 + k * 0.17), 3), 3, lamp)
+			draw_rect(Rect2(p + Vector2(6, h * 0.2), Vector2(w - 12, h * 0.16)), glass)
+			draw_circle(p + Vector2(w * 0.5, h * 0.56), w * 0.2, trim)                            # number roundel
+			draw_rect(Rect2(p + Vector2(w * 0.47, h * 0.5), Vector2(w * 0.06, h * 0.12)), Color("#1b1b2b"))
+			draw_rect(Rect2(p + Vector2(w * 0.38, h * 0.36), Vector2(w * 0.24, h * 0.06)), Color("#1b1b2b"))   # roof scoop
+			draw_rect(Rect2(p + Vector2(6, h * 0.82), Vector2(w - 12, h * 0.1)), glass)
+			draw_rect(Rect2(p + Vector2(-4, h * 0.9), Vector2(6, h * 0.1)), trim)                 # mud flaps
+			draw_rect(Rect2(p + Vector2(w - 2, h * 0.9), Vector2(6, h * 0.1)), trim)
+		"tanker":
+			# Fuel tanker: cab and a long round tank with hatches and a hazard band.
+			for wy in [0.06, 0.6, 0.72, 0.84]:
+				for wx in [-5.0, w - 3.0]:
+					draw_rect(Rect2(p + Vector2(wx, h * wy), Vector2(8, h * 0.09)), tyre)
+			draw_rect(Rect2(p + Vector2(3, 0), Vector2(w - 6, h * 0.18)), trim)                   # cab
+			draw_rect(Rect2(p + Vector2(7, h * 0.03), Vector2(w - 14, h * 0.07)), glass)
+			draw_rect(Rect2(p + Vector2(0, h * 0.2), Vector2(w, h * 0.8)), col)                   # tank
+			draw_rect(Rect2(p + Vector2(w * 0.3, h * 0.2), Vector2(w * 0.4, h * 0.8)), col.lightened(0.2))   # highlight
+			for k in 3:
+				draw_circle(p + Vector2(w * 0.5, h * (0.34 + k * 0.22)), w * 0.1, col.darkened(0.25))   # hatches
+			draw_rect(Rect2(p + Vector2(0, h * 0.56), Vector2(w, 5)), trim)                       # hazard band
+			draw_rect(Rect2(p + Vector2(4, 0), Vector2(10, 5)), lamp)
+			draw_rect(Rect2(p + Vector2(w - 14, 0), Vector2(10, 5)), lamp)
+		"fire":
+			# Fire engine: cab with a light bar, ladder along the roof, hose reel.
+			for wy in [0.1, 0.64, 0.8]:
+				for wx in [-5.0, w - 3.0]:
+					draw_rect(Rect2(p + Vector2(wx, h * wy), Vector2(8, h * 0.1)), tyre)
+			draw_rect(r, col)
+			draw_rect(Rect2(p + Vector2(6, h * 0.04), Vector2(w - 12, h * 0.1)), glass)
+			var flash := fmod(_t * 5.0, 2.0) < 1.0
+			draw_rect(Rect2(p + Vector2(6, h * 0.16), Vector2(w - 12, 4)), lamp if flash else Color("#3d7fff"))
+			draw_line(p + Vector2(w * 0.3, h * 0.24), p + Vector2(w * 0.3, h * 0.96), trim, 3)    # ladder rails
+			draw_line(p + Vector2(w * 0.7, h * 0.24), p + Vector2(w * 0.7, h * 0.96), trim, 3)
+			for k in 8:
+				draw_line(p + Vector2(w * 0.3, h * (0.28 + k * 0.09)), p + Vector2(w * 0.7, h * (0.28 + k * 0.09)), trim, 2)   # rungs
+			draw_circle(p + Vector2(w * 0.12, h * 0.6), w * 0.08, Color("#c9d1e6"))               # hose reel
+			draw_rect(Rect2(p + Vector2(4, 0), Vector2(12, 5)), lamp)
+			draw_rect(Rect2(p + Vector2(w - 16, 0), Vector2(12, 5)), lamp)
+		"ev":
+			# Smooth electric car: no grille, full glass roof, light strip front and back.
+			for wy in [0.14, 0.72]:
+				for wx in [-5.0, w - 3.0]:
+					draw_rect(Rect2(p + Vector2(wx, h * wy), Vector2(8, h * 0.16)), tyre)
+			draw_rect(Rect2(p + Vector2(0, h * 0.04), Vector2(w, h * 0.92)), col)
+			draw_circle(p + Vector2(w * 0.5, h * 0.08), w * 0.5, col)
+			draw_rect(Rect2(p + Vector2(6, h * 0.26), Vector2(w - 12, h * 0.56)), glass)          # glass roof
+			draw_line(p + Vector2(w * 0.5, h * 0.3), p + Vector2(w * 0.5, h * 0.78), col.lightened(0.3), 2)
+			draw_rect(Rect2(p + Vector2(w * 0.1, h * 0.03), Vector2(w * 0.8, 3)), trim)           # light strip
+			draw_rect(Rect2(p + Vector2(w * 0.1, h * 0.92), Vector2(w * 0.8, 3)), Color("#ff3d3d"))
+			draw_circle(p + Vector2(w * 0.5, h * 0.16), 4, trim)                                  # charge badge
+		"monster":
+			# Monster truck: oversized tyres stick out, lifted body, roll bar.
+			for wy in [0.04, 0.64]:
+				for wx in [-w * 0.22, w * 0.84]:
+					draw_rect(Rect2(p + Vector2(wx, h * wy), Vector2(w * 0.38, h * 0.32)), tyre)
+					draw_rect(Rect2(p + Vector2(wx + w * 0.12, h * wy + h * 0.1), Vector2(w * 0.14, h * 0.12)), hub)
+			draw_rect(Rect2(p + Vector2(w * 0.1, h * 0.06), Vector2(w * 0.8, h * 0.88)), col)
+			draw_rect(Rect2(p + Vector2(w * 0.18, h * 0.22), Vector2(w * 0.64, h * 0.14)), glass)
+			draw_rect(Rect2(p + Vector2(w * 0.18, h * 0.42), Vector2(w * 0.64, h * 0.46)), col.darkened(0.25))   # bed
+			draw_line(p + Vector2(w * 0.14, h * 0.4), p + Vector2(w * 0.86, h * 0.4), trim, 4)    # roll bar
+			for k in 3:
+				draw_colored_polygon(PackedVector2Array([p + Vector2(w * (0.25 + k * 0.2), h * 0.5), p + Vector2(w * (0.35 + k * 0.2), h * 0.5),
+					p + Vector2(w * (0.3 + k * 0.2), h * 0.8)]), trim)                            # flame decals
+			draw_circle(p + Vector2(w * 0.22, h * 0.08), 4, lamp)
+			draw_circle(p + Vector2(w * 0.78, h * 0.08), 4, lamp)
+		"sportbike":
+			# Sport bike: tucked rider, fairing point, twin exhaust.
+			draw_rect(Rect2(p + Vector2(w * 0.5 - 4, 0), Vector2(8, h * 0.24)), tyre)
+			draw_rect(Rect2(p + Vector2(w * 0.5 - 6, h * 0.72), Vector2(12, h * 0.28)), tyre)
+			draw_colored_polygon(PackedVector2Array([p + Vector2(w * 0.5, h * 0.06), p + Vector2(w * 0.95, h * 0.4),
+				p + Vector2(w * 0.8, h * 0.8), p + Vector2(w * 0.2, h * 0.8), p + Vector2(w * 0.05, h * 0.4)]), col)   # fairing
+			draw_line(p + Vector2(-w * 0.2, h * 0.26), p + Vector2(w * 1.2, h * 0.26), Color("#c9d1e6"), 3)
+			draw_circle(p + Vector2(w * 0.5, h * 0.52), w * 0.4, trim)                            # tucked rider
+			draw_circle(p + Vector2(w * 0.5, h * 0.4), w * 0.3, col.lightened(0.2))               # helmet
+			for sx in [0.3, 0.7]:
+				draw_rect(Rect2(p + Vector2(w * sx - 2, h * 0.86), Vector2(4, h * 0.12)), Color("#c9d1e6"))   # exhausts
+			draw_circle(p + Vector2(w * 0.5, h * 0.05), 4, lamp)
+		"gt":
+			# Grand tourer: long bonnet with vents, set-back cabin, ducktail.
+			for wy in [0.14, 0.72]:
+				for wx in [-6.0, w - 2.0]:
+					draw_rect(Rect2(p + Vector2(wx, h * wy), Vector2(8, h * 0.17)), tyre)
+			draw_rect(Rect2(p + Vector2(0, h * 0.04), Vector2(w, h * 0.92)), col)
+			draw_circle(p + Vector2(w * 0.25, h * 0.08), w * 0.25, col)
+			draw_circle(p + Vector2(w * 0.75, h * 0.08), w * 0.25, col)
+			for k in 3:
+				draw_line(p + Vector2(w * 0.3, h * (0.12 + k * 0.06)), p + Vector2(w * 0.7, h * (0.12 + k * 0.06)), col.darkened(0.3), 2)   # vents
+			draw_rect(Rect2(p + Vector2(6, h * 0.38), Vector2(w - 12, h * 0.1)), glass)
+			draw_rect(Rect2(p + Vector2(7, h * 0.5), Vector2(w - 14, h * 0.26)), trim)            # cabin roof
+			draw_rect(Rect2(p + Vector2(6, h * 0.78), Vector2(w - 12, h * 0.08)), glass)
+			draw_rect(Rect2(p + Vector2(2, h * 0.92), Vector2(w - 4, h * 0.08)), col.darkened(0.2))   # ducktail
+			draw_rect(Rect2(p + Vector2(4, h * 0.02), Vector2(12, 5)), lamp)
+			draw_rect(Rect2(p + Vector2(w - 16, h * 0.02), Vector2(12, 5)), lamp)
+		"dragster":
+			# Dragster: needle nose, skinny front wheels, huge rear slicks, tall wing.
+			for wx in [-2.0, w - 6.0]:
+				draw_rect(Rect2(p + Vector2(wx, h * 0.04), Vector2(8, h * 0.1)), tyre)
+			for wx in [-w * 0.28, w * 0.86]:
+				draw_rect(Rect2(p + Vector2(wx, h * 0.62), Vector2(w * 0.42, h * 0.28)), tyre)
+			draw_colored_polygon(PackedVector2Array([p + Vector2(w * 0.5, 0), p + Vector2(w * 0.62, h * 0.5),
+				p + Vector2(w * 0.8, h * 0.9), p + Vector2(w * 0.2, h * 0.9), p + Vector2(w * 0.38, h * 0.5)]), col)
+			draw_circle(p + Vector2(w * 0.5, h * 0.62), w * 0.16, Color("#1b1b2b"))               # cockpit
+			draw_circle(p + Vector2(w * 0.5, h * 0.62), w * 0.1, trim)
+			draw_rect(Rect2(p + Vector2(w * 0.42, h * 0.4), Vector2(w * 0.16, h * 0.12)), Color("#c9d1e6"))   # blower
+			draw_rect(Rect2(p + Vector2(-w * 0.3, h * 0.92), Vector2(w * 1.6, h * 0.08)), trim)   # tall rear wing
+	if not shape in ["cruiser", "scooter", "sidecar", "sportbike", "kart"] and str(_paint.get("pattern", "")) == "flames":
 		var fl := Color(_paint.colors[1])
 		for k in 2:
 			var bx := p.x + w * (0.25 + k * 0.4)

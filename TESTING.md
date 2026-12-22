@@ -82,6 +82,17 @@ that key, and `--save=<name>` gives parallel runs separate save files.
 Existing suites were updated where they pinned old totals (tank_features and bricks_features read the
 count from the level data; maze_gap_features accepts more than 10 power-ups).
 
+### v1.4 suites (`tests/extra/*.gd`)
+
+| Suite | What it verifies |
+|---|---|
+| highway_garage37 | 37 vehicles, 17 new ones with unique ids, body shapes (all drawn) and stat sets; new stats stay in range (Comet fastest, Zippy nimblest, Bastion alone with 2 shields); prices between 300 and the Comet's, quicker/tougher costs more; tanker longest, kart shortest; buying with coins; the Garage lists them; every new vehicle drives with its own stats, size and shields and draws; Nitro out-runs the tractor |
+| tank_collection | 17 tanks in the shop and CHASSIS, every new one drawn, 9 shell types; 13 coin tanks in rising price, 4 earned at stages 50/100/150/250; clearing stage 50 earns the Otter only, older saves past 150 get Frostbite and Titan, earned tanks show how to earn them and can't be bought; abilities in play: piercing, freeze (and its wear-off), ricochet off steel, blast shells clear steel, rear shells, self-repair up to full armour, amphibious vs Ranger on water, Aegis/Phantom spawn shields, Blaster rockets every life |
+| bricks_levels500 | 500 levels; 1–250 identical to v1.3 (fingerprint); 251–500 well-formed and breakable, fit 12 rows, 25 bosses, 250 distinct layouts, deterministic, all 20 patterns used; toughness keeps rising (201–250 < 301–350 < 451–500) without a steeper ramp; levels 251, 433 and 500 load, the boss on 500 is tougher than on 250; unlock 499→500, star totals, level select shows 1–500 and "/ 1500 stars", hub too |
+
+highway_garage20, tank_custom and bricks_depth were updated to accept the larger totals (and tank_custom
+checks the new shell types).
+
 ### Test levels
 
 Each level-based game has a small handcrafted test layout that the suites load with `mode: "test"`:

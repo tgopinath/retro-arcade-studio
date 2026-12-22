@@ -9,7 +9,7 @@ const LEGACY_MD5 := "518b2d7383f21cc0faf27b7b440224c2"
 
 func run(t) -> void:
 	t.section("Brick Breaker: levels 101-250")
-	t.check(BrickLevels.COUNT == 250 and Games.get_game(ID).level_count == 250, "250 levels in level select")
+	t.check(BrickLevels.COUNT >= 250 and Games.get_game(ID).level_count == BrickLevels.COUNT, "at least 250 levels in level select (%d)" % BrickLevels.COUNT)
 	var legacy := ""
 	for lv in range(1, 101):
 		legacy += str(BrickLevels.rows(lv))

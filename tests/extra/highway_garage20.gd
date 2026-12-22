@@ -1,6 +1,7 @@
 extends RefCounted
 ## Retro Highway v1.3: the garage grows from 12 to 20 vehicles, each with its
-## own body drawing and a stat set no other vehicle shares.
+## own body drawing and a stat set no other vehicle shares. (v1.4 grows it
+## further; see highway_garage37.gd.)
 
 const ID := "retro_highway"
 const DT := 1.0 / 60.0
@@ -11,7 +12,7 @@ func run(t) -> void:
 	t.section("Retro Highway: 20-vehicle garage")
 	var items: Array = Games.get_game(ID).skin_slot("vehicle").items
 	var ids: Array = items.map(func(it): return it.id)
-	t.check(items.size() == 20, "garage has 20 vehicles (%d)" % items.size())
+	t.check(items.size() >= 20, "garage has at least 20 vehicles (%d)" % items.size())
 	t.check(NEW.all(func(v): return v in ids), "the 8 new vehicles are in the shop")
 	var tuples := {}
 	var shapes := {}
@@ -19,7 +20,7 @@ func run(t) -> void:
 		var s: Dictionary = it.stats
 		tuples[str([s.top, s.accel, s.grip, s.w, s.len, s.armor])] = true
 		shapes[it.shape] = true
-	t.check(tuples.size() == 20 and shapes.size() == 20, "20 distinct stat sets and 20 body shapes")
+	t.check(tuples.size() == items.size() and shapes.size() == items.size(), "%d distinct stat sets and body shapes" % items.size())
 	var hs = load("res://games/retro_highway/highway_game.gd")
 	t.check(items.all(func(it): return it.shape in ["coupe", "muscle", "buggy", "van", "super"] or it.shape in hs.SPECIAL_SHAPES), "every body shape has drawing code")
 	var by := {}
@@ -30,8 +31,6 @@ func run(t) -> void:
 	t.check(by.bastion.armor == 2 and items.all(func(it): return it.id == "bastion" or int(it.stats.armor) < 2), "Bastion armored car alone starts with 2 shield charges")
 	t.check(by.gala.len > 1.5 and by.gala.grip < by.zip.grip, "Gala limousine is long and slow to change lanes")
 	t.check(items.all(func(it): return it.id == "zip" or int(it.price) > 0), "every new vehicle costs coins")
-	var desc: GameDescriptor = Games.get_game(ID)
-	t.check(desc.instructions.any(func(i): return "20 vehicles" in str(i.text)), "the tutorial mentions 20 vehicles")
 
 	# The stats are really used on the road.
 	var top := {}

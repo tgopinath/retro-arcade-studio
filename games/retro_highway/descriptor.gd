@@ -2,7 +2,7 @@ extends RefCounted
 ## Retro Highway — game 04. Top-down endless highway racer.
 
 
-## The garage: 20 vehicles (12 from v1.2, 8 added in v1.3), each drawn in code (see highway_game._draw_car)
+## The garage: 37 vehicles (12 from v1.2, 8 added in v1.3, 17 in v1.4), each drawn in code (see highway_game._draw_car)
 ## with its own stats. top = top speed, accel = how fast it reaches it,
 ## grip = lane-change speed (all x1.0 = the starter coupe), w / len = body
 ## size as a share of a lane, armor = shield charges at the start of a run.
@@ -48,6 +48,41 @@ const VEHICLES := [
 		"stats": {"top": 0.9, "accel": 0.82, "grip": 0.88, "w": 0.68, "len": 1.25, "armor": 2}},
 	{"id": "comet", "name": "Comet hypercar", "price": 2600, "shape": "hyper", "colors": ["#3dfff0", "#1b1b2b"],
 		"stats": {"top": 1.3, "accel": 1.45, "grip": 1.25, "w": 0.58, "len": 1.0, "armor": 0}},
+	# v1.4
+	{"id": "kei", "name": "Kei microvan", "price": 320, "shape": "kei", "colors": ["#9fe3ff", "#f4f6ff"],
+		"stats": {"top": 0.84, "accel": 1.0, "grip": 1.22, "w": 0.52, "len": 0.9, "armor": 0}},
+	{"id": "bubble", "name": "Bubble classic", "price": 420, "shape": "bubble", "colors": ["#ff8f6b", "#fff1d6"],
+		"stats": {"top": 0.9, "accel": 1.04, "grip": 1.1, "w": 0.56, "len": 0.88, "armor": 0}},
+	{"id": "kart", "name": "Kart sprint", "price": 450, "shape": "kart", "colors": ["#3dd68c", "#ffd23c"],
+		"stats": {"top": 0.92, "accel": 1.38, "grip": 1.44, "w": 0.44, "len": 0.66, "armor": 0}},
+	{"id": "wagon", "name": "Estate wagon", "price": 480, "shape": "wagon", "colors": ["#a0522d", "#e9dcc0"],
+		"stats": {"top": 0.97, "accel": 0.96, "grip": 1.0, "w": 0.6, "len": 1.18, "armor": 0}},
+	{"id": "tractor", "name": "Field tractor", "price": 520, "shape": "tractor", "colors": ["#3d9e4a", "#ffd23c"],
+		"stats": {"top": 0.78, "accel": 0.9, "grip": 0.92, "w": 0.64, "len": 0.95, "armor": 1}},
+	{"id": "scoop", "name": "Scoop ice-cream truck", "price": 600, "shape": "icecream", "colors": ["#ffb3d9", "#f4f6ff"],
+		"stats": {"top": 0.82, "accel": 0.8, "grip": 0.86, "w": 0.66, "len": 1.3, "armor": 0}},
+	{"id": "sidecar", "name": "Sidecar bike", "price": 700, "shape": "sidecar", "colors": ["#7a4a2a", "#e9dcc0"],
+		"stats": {"top": 0.98, "accel": 1.16, "grip": 1.24, "w": 0.5, "len": 0.8, "armor": 0}},
+	{"id": "camper", "name": "Wanderer camper", "price": 750, "shape": "camper", "colors": ["#5ec2b0", "#fff6e0"],
+		"stats": {"top": 0.86, "accel": 0.82, "grip": 0.9, "w": 0.66, "len": 1.35, "armor": 0}},
+	{"id": "medic", "name": "Rapid ambulance", "price": 1050, "shape": "ambulance", "colors": ["#f4f6ff", "#ff3d3d"],
+		"stats": {"top": 1.0, "accel": 0.92, "grip": 0.94, "w": 0.66, "len": 1.3, "armor": 1}},
+	{"id": "rally", "name": "Rally hatch", "price": 1100, "shape": "rally", "colors": ["#1f5fbf", "#ffd23c"],
+		"stats": {"top": 1.06, "accel": 1.28, "grip": 1.32, "w": 0.56, "len": 0.9, "armor": 0}},
+	{"id": "tanker", "name": "Fuel tanker", "price": 1150, "shape": "tanker", "colors": ["#c9d1e6", "#ff7a2f"],
+		"stats": {"top": 0.84, "accel": 0.72, "grip": 0.74, "w": 0.7, "len": 1.75, "armor": 1}},
+	{"id": "blaze", "name": "Blaze fire engine", "price": 1250, "shape": "fire", "colors": ["#e0262f", "#f4f6ff"],
+		"stats": {"top": 0.94, "accel": 0.78, "grip": 0.78, "w": 0.7, "len": 1.6, "armor": 1}},
+	{"id": "volt", "name": "Volt EV", "price": 1350, "shape": "ev", "colors": ["#e8ecf8", "#3dbbff"],
+		"stats": {"top": 1.02, "accel": 1.4, "grip": 1.0, "w": 0.6, "len": 1.05, "armor": 0}},
+	{"id": "stomper", "name": "Stomper monster truck", "price": 1450, "shape": "monster", "colors": ["#8a3dff", "#5ee38a"],
+		"stats": {"top": 0.96, "accel": 1.0, "grip": 0.86, "w": 0.7, "len": 1.1, "armor": 1}},
+	{"id": "streak", "name": "Streak sport bike", "price": 1500, "shape": "sportbike", "colors": ["#ff3d7f", "#1b1b2b"],
+		"stats": {"top": 1.14, "accel": 1.34, "grip": 1.46, "w": 0.32, "len": 0.72, "armor": 0}},
+	{"id": "grand", "name": "Grand tourer", "price": 1900, "shape": "gt", "colors": ["#1b4d3e", "#d9c27a"],
+		"stats": {"top": 1.18, "accel": 1.22, "grip": 1.08, "w": 0.6, "len": 1.08, "armor": 0}},
+	{"id": "nitro", "name": "Nitro dragster", "price": 2200, "shape": "dragster", "colors": ["#ffd23c", "#ff3d3d"],
+		"stats": {"top": 1.26, "accel": 1.42, "grip": 0.82, "w": 0.5, "len": 1.2, "armor": 0}},
 ]
 
 
@@ -92,7 +127,7 @@ static func make() -> Dictionary:
 			{"title": "Police chase", "text": "The patrol car closes in all the time. Boost and skim past traffic for near misses to pull away. If it catches you, you're busted.", "icon": "heart"},
 			{"title": "Two-way", "text": "The two left lanes carry oncoming traffic, which closes in fast. Driving in them doubles distance points and near misses there are worth +100.", "icon": "right"},
 			{"title": "Career", "text": "Play 30 missions in order from the Career card. Each mission has one goal in one mode. Clear it to earn coins and open the next one.", "icon": "trophy"},
-			{"title": "Coins & upgrades", "text": "Collect coins on the road. Spend them on 20 vehicles in the garage (each with its own top speed, acceleration, grip and size) and on Handling, Magnet, Armor and Coin value upgrades.", "icon": "coin"},
+			{"title": "Coins & upgrades", "text": "Collect coins on the road. Spend them on 37 vehicles in the garage (each with its own top speed, acceleration, grip and size) and on Handling, Magnet, Armor and Coin value upgrades.", "icon": "coin"},
 		],
 		"controls": "Swipe, hold to boost, optional tilt",
 		"skin_slots": [

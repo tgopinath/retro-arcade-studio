@@ -145,7 +145,8 @@ func _load_stage() -> void:
 			line = line.substr(1)
 			row_motion[r] = {"amp": brick_w * 0.9, "speed": 1.2 + rng.randf() * 0.6, "phase": rng.randf() * TAU}
 		if line.begins_with("B"):
-			var hp := 25 + mini(stage, 50) * 3 + maxi(0, stage - 50)
+			# Grows 1 hp per stage to 250, then 1 per 2 stages (500 hp on stage 500).
+			var hp := 25 + mini(stage, 50) * 3 + maxi(0, mini(stage, BrickLevels.V13_COUNT) - 50) + int(maxi(0, stage - BrickLevels.V13_COUNT) * 0.5)
 			boss = {"p": Vector2(field.get_center().x, _rows_y0 + 50), "hp": hp, "max": hp, "dir": 1.0, "cd": 2.0, "w": 220.0, "h": 90.0}
 			continue
 		for c in mini(COLS, line.length()):

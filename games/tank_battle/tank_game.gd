@@ -22,6 +22,15 @@ const BOAT_TIME := 20.0
 ## that break steel, one at a time) or twin (two parallel shells per shot).
 ## Daily always uses the stock Ranger so scores compare fairly; in co-op both
 ## tanks share player 1's chassis so the two players are on equal footing.
+##
+## v1.4 shell types: bounce (ricochets off steel and walls once), rear (one
+## shell forward, one backward), pierce (passes through the first tank it
+## hits), blast (a slow shell that explodes like a rocket) and stun (freezes
+## the enemy it hits for STUN_TIME). Optional passives: spawn_shield (seconds
+## of shield at each spawn, default 3), regen (seconds to repair 1 hit point,
+## up to the tank's full armour), start_weapon (every life and stage starts
+## with that weapon's crate ammo if it's on the cannon) and amphibious (drives
+## on water). earn_stage: never sold; granted by clearing that Continue stage.
 const CHASSIS := {
 	"ranger":   {"speed": 1.0,  "armor": 0, "reload": 1.0,  "shell": "standard"},
 	"hornet":   {"speed": 1.3,  "armor": 0, "reload": 1.0,  "shell": "fast"},
@@ -29,7 +38,31 @@ const CHASSIS := {
 	"viper":    {"speed": 1.1,  "armor": 0, "reload": 0.65, "shell": "standard"},
 	"mauler":   {"speed": 0.85, "armor": 1, "reload": 1.35, "shell": "heavy"},
 	"twinfang": {"speed": 1.0,  "armor": 0, "reload": 1.15, "shell": "twin"},
+	# v1.4: bought with coins
+	"aegis":    {"speed": 0.9,  "armor": 1, "reload": 1.1,  "shell": "standard", "spawn_shield": 8.0},
+	"carom":    {"speed": 1.0,  "armor": 0, "reload": 1.05, "shell": "bounce"},
+	"blaster":  {"speed": 1.05, "armor": 0, "reload": 1.0,  "shell": "standard", "start_weapon": "rocket"},
+	"janus":    {"speed": 0.95, "armor": 1, "reload": 1.1,  "shell": "rear"},
+	"mender":   {"speed": 0.9,  "armor": 1, "reload": 1.1,  "shell": "standard", "regen": 10.0},
+	"lancer":   {"speed": 1.05, "armor": 0, "reload": 1.25, "shell": "pierce"},
+	"howitzer": {"speed": 0.75, "armor": 1, "reload": 1.6,  "shell": "blast"},
+	# v1.4: earned by clearing stages in Continue
+	"otter":    {"speed": 1.15, "armor": 0, "reload": 0.95, "shell": "standard", "amphibious": true, "earn_stage": 50},
+	"frostbite": {"speed": 1.0, "armor": 0, "reload": 1.1,  "shell": "stun", "earn_stage": 100},
+	"titan":    {"speed": 0.7,  "armor": 3, "reload": 1.3,  "shell": "heavy", "earn_stage": 150},
+	"phantom":  {"speed": 1.25, "armor": 0, "reload": 0.8,  "shell": "pierce", "spawn_shield": 5.0, "earn_stage": 250},
 }
+const STUN_TIME := 2.5
+
+
+## Chassis ids earned by clearing stage <= top_stage (in stage order).
+static func earned_chassis(top_stage: int) -> Array:
+	var out: Array = []
+	for id in CHASSIS:
+		var st := int(CHASSIS[id].get("earn_stage", 0))
+		if st > 0 and st <= top_stage:
+			out.append(id)
+	return out
 const DEFAULT_CHASSIS := "ranger"
 ## Weapon arsenal. "cannon" is the default (endless ammo); the rest come from
 ## weapon crates dropped by flashing tanks and run out.
@@ -123,6 +156,9 @@ func _game_setup() -> void:
 	_power_lv = Economy.upgrade_level(game_id, "power")
 	if mode == "custom":
 		record_score = false     # custom maps are practice: no scores, stars or unlocks
+	# Earned tanks for stages already cleared (e.g. saves from before v1.4).
+	for id in earned_chassis(Progression.unlocked(game_id) - 1):
+		Economy.grant(game_id, id)
 	chassis_id = DEFAULT_CHASSIS if mode == "daily" else str(equipped("chassis").get("id", DEFAULT_CHASSIS))
 	if not CHASSIS.has(chassis_id):
 		chassis_id = DEFAULT_CHASSIS
@@ -246,10 +282,15 @@ func _spawn_player(fresh: bool, idx := 0) -> void:
 	if fresh and not old.is_empty() and old.hp > 0:
 		weapon = old.get("weapon", "cannon")
 		ammo = int(old.get("ammo", 0))
+	if weapon == "cannon" and WEAPONS.has(str(ch.get("start_weapon", ""))):
+		weapon = str(ch.start_weapon)
+		ammo = int(WEAPONS[weapon].ammo)
 	var p := {"pos": Vector2(player_spawn if idx == 0 else TankLevels.PLAYER2_SPAWN), "dir": Vector2i.UP, "hp": hp,
-		"speed": (PLAYER_SPEED + _engine * 0.5) * float(ch.speed), "reload": 0.0, "shield": 3.0, "power": power, "is_player": true,
+		"speed": (PLAYER_SPEED + _engine * 0.5) * float(ch.speed), "reload": 0.0, "shield": float(ch.get("spawn_shield", 3.0)),
+		"power": power, "is_player": true,
 		"kind": "player", "tread": 0.0, "idx": idx, "weapon": weapon, "ammo": ammo, "boat": 0.0,
-		"chassis": chassis_id, "shell": ch.shell, "reload_mult": float(ch.reload)}
+		"chassis": chassis_id, "shell": ch.shell, "reload_mult": float(ch.reload),
+		"max_hp": hp, "regen": float(ch.get("regen", 0.0)), "regen_t": 0.0, "amphibious": bool(ch.get("amphibious", false))}
 	if idx == 0:
 		player = p
 	else:
@@ -290,7 +331,7 @@ func _tile(c: Vector2i) -> int:
 func _rect_blocked(p: Vector2, half: float, self_tank: Dictionary) -> bool:
 	if p.x - half < -0.5 or p.y - half < -0.5 or p.x + half > TankLevels.W - 0.5 or p.y + half > TankLevels.H - 0.5:
 		return true
-	var boat: bool = float(self_tank.get("boat", 0.0)) > 0.0
+	var boat: bool = float(self_tank.get("boat", 0.0)) > 0.0 or bool(self_tank.get("amphibious", false))
 	var under: Array = _cells_under(self_tank.pos, half) if self_tank.has("pos") else []
 	for c in _cells_under(p, half):
 		var t := _tile(c)
@@ -355,7 +396,7 @@ func _fire_from(t: Dictionary, shell_speed: float, power: int, extra := {}) -> v
 	var p: Vector2 = t.pos + Vector2(t.dir) * 0.55 + extra.get("offset", Vector2.ZERO)
 	var sh := {"pos": p, "dir": t.dir, "speed": shell_speed, "owner": "player" if t.is_player else "enemy", "power": power,
 		"who": int(t.get("idx", -1))}
-	sh.merge(extra)
+	sh.merge(extra, true)     # extra may override "dir" (rear-firing shells)
 	sh.erase("offset")
 	shells.append(sh)
 	if t.is_player:
@@ -408,6 +449,13 @@ func _step_player(delta: float) -> void:
 		var idx: int = p.idx
 		p.shield = maxf(0.0, p.shield - delta)
 		p.reload = maxf(0.0, p.reload - delta)
+		if float(p.get("regen", 0.0)) > 0.0 and p.hp < int(p.get("max_hp", p.hp)):
+			# Self-repair: one hit point back every `regen` seconds.
+			p.regen_t = float(p.get("regen_t", 0.0)) + delta
+			if p.regen_t >= p.regen:
+				p.regen_t = 0.0
+				p.hp += 1
+				fx.ring(_px(p.pos), Color(POWER_COLORS.life), cell * 1.2)
 		if p.boat > 0.0:
 			p.boat = maxf(0.0, p.boat - delta)
 			if p.boat <= 0.0:
@@ -459,9 +507,9 @@ func player_fire(p: Dictionary) -> void:
 			# The cannon fires the chassis' shell type.
 			var shell: String = p.get("shell", "standard")
 			var cap := 2 if p.power >= 2 else 1
-			if shell == "heavy":
+			if shell == "heavy" or shell == "blast":
 				cap = 1          # one big shell at a time
-			elif shell == "twin":
+			elif shell == "twin" or shell == "rear":
 				cap *= 2
 			if own >= cap:
 				return
@@ -474,6 +522,17 @@ func player_fire(p: Dictionary) -> void:
 					var sd := Vector2(-p.dir.y, p.dir.x)
 					for k in [-1, 1]:
 						_fire_from(p, PLAYER_SHELL, p.power, {"offset": sd * 0.2 * k})
+				"bounce":
+					_fire_from(p, PLAYER_SHELL, p.power, {"bounces": 1})
+				"rear":
+					_fire_from(p, PLAYER_SHELL, p.power)
+					_fire_from(p, PLAYER_SHELL, p.power, {"dir": -p.dir, "offset": -Vector2(p.dir) * 1.1})
+				"pierce":
+					_fire_from(p, PLAYER_SHELL, p.power, {"pierce": 1, "hit": []})
+				"blast":
+					_fire_from(p, PLAYER_SHELL * 0.85, p.power, {"rocket": true})
+				"stun":
+					_fire_from(p, PLAYER_SHELL, p.power, {"stun": STUN_TIME})
 				_:
 					_fire_from(p, PLAYER_SHELL, p.power)
 	p.reload = reload
@@ -560,6 +619,9 @@ func _step_enemies(delta: float) -> void:
 			e.spawn -= delta
 			continue
 		if freeze_t > 0.0:
+			continue
+		if float(e.get("stun", 0.0)) > 0.0:
+			e.stun = maxf(0.0, float(e.stun) - delta)    # frozen by a stun shell
 			continue
 		e.reload = maxf(0.0, e.reload - delta)
 		e.think -= delta
@@ -744,8 +806,16 @@ func _shell_hits(s: Dictionary) -> bool:
 		if tk.pos.distance_to(p) < 0.5:
 			if s.get("rocket", false):
 				_blast(Vector2i(roundi(p.x), roundi(p.y)))
-			else:
-				_damage_tank(tk, 1)
+				return true
+			if s.has("hit") and (s.hit as Array).any(func(h): return is_same(h, tk)):
+				continue     # a piercing shell already went through this tank
+			if float(s.get("stun", 0.0)) > 0.0 and not tk.is_player:
+				tk["stun"] = float(s.stun)
+			_damage_tank(tk, 1)
+			if int(s.get("pierce", 0)) > 0:
+				s.pierce = int(s.pierce) - 1
+				s.hit.append(tk)
+				return false   # keeps flying through
 			return true
 	return false
 
@@ -967,9 +1037,20 @@ func _stage_clear() -> void:
 		return
 	if mode == "levels":
 		Achievements.set_stat_max(game_id, "top_stage", stage)
+		for id in earned_chassis(stage):
+			if not Economy.owns(game_id, id):
+				Economy.grant(game_id, id)
+				UI.toast("New tank: " + _chassis_name(id), "tank", Tokens.SUCCESS)
 		complete_level(stars, {"lines": [["Tanks destroyed", kills], ["Lives lost", deaths]]})
 	else:
 		end_game({"title": "Victory!", "won": true, "lines": [["Tanks destroyed", kills]]})
+
+
+func _chassis_name(id: String) -> String:
+	for it in game.skin_slot("chassis").items:
+		if it.id == id:
+			return str(it.name).get_slice(" · ", 0)
+	return id
 
 
 func _update_info() -> void:
@@ -1128,7 +1209,7 @@ func _draw_tank(t: Dictionary) -> void:
 			return
 		if t.carrier and fmod(_t * 6.0, 2.0) < 1.0:
 			body = body.lightened(0.5)
-		if freeze_t > 0.0:
+		if freeze_t > 0.0 or float(t.get("stun", 0.0)) > 0.0:
 			body = body.lerp(Color("#bfefff"), 0.6)
 	var d: Vector2 = Vector2(t.dir)
 	var side := Vector2(-d.y, d.x)
@@ -1215,6 +1296,112 @@ func _draw_chassis(id: String, p: Vector2, s: float, d: Vector2, side: Vector2, 
 				draw_line(p + side * s * 0.12 * sg, p + d * s * 0.62 + side * s * 0.12 * sg, dark, s * 0.09)
 			draw_circle(p, s * 0.19, dark)
 			draw_circle(p, s * 0.13, body.lightened(0.2))
+		"aegis":
+			# Rounded hull with a glowing shield emitter ring on the turret.
+			quad.call(0.34, 0.34, 0.34, dark)
+			draw_circle(p, s * 0.3, body)
+			draw_arc(p, s * 0.24, 0, TAU, 20, body.lightened(0.45), 3)
+			draw_line(p, p + d * s * 0.58, dark, s * 0.14)
+			draw_circle(p, s * 0.15, dark)
+			draw_circle(p, s * 0.09, Color(POWER_COLORS.shield))
+		"carom":
+			# Octagonal hull and a barrel with a deflector fork at the tip.
+			var oct := PackedVector2Array()
+			for k in 8:
+				var a: float = TAU * (k + 0.5) / 8.0
+				oct.append(p + (d * cos(a) + side * sin(a)) * s * 0.36)
+			draw_colored_polygon(oct, dark)
+			draw_circle(p, s * 0.24, body)
+			draw_line(p, p + d * s * 0.56, dark, s * 0.12)
+			for sg in [-1.0, 1.0]:
+				draw_line(p + d * s * 0.56, p + d * s * 0.66 + side * s * 0.1 * sg, dark, 3)
+			draw_circle(p, s * 0.1, body.lightened(0.3))
+		"blaster":
+			# Standard hull with a rocket pod on each side of the turret.
+			quad.call(0.32, 0.32, 0.3, dark)
+			quad.call(0.27, 0.27, 0.25, body)
+			for sg in [-1.0, 1.0]:
+				var pod: Vector2 = p + side * s * 0.2 * sg
+				draw_line(pod - d * s * 0.12, pod + d * s * 0.2, Color("#ff8f4a"), s * 0.1)
+				draw_circle(pod + d * s * 0.2, s * 0.05, Color("#ffc93c"))
+			draw_line(p, p + d * s * 0.58, dark, s * 0.12)
+			draw_circle(p, s * 0.14, dark)
+		"janus":
+			# Symmetric hull, turret with barrels front and back.
+			quad.call(0.32, 0.32, 0.3, dark)
+			quad.call(0.27, 0.27, 0.25, body)
+			draw_line(p - d * s * 0.6, p + d * s * 0.6, dark, s * 0.12)
+			draw_circle(p, s * 0.2, dark)
+			draw_circle(p, s * 0.13, body.lightened(0.2))
+			draw_circle(p + side * s * 0.06, s * 0.04, Color.WHITE)
+			draw_circle(p - side * s * 0.06, s * 0.04, Color.WHITE)
+		"mender":
+			# Hull with a repair cross on the turret and tool arms.
+			quad.call(0.33, 0.33, 0.32, dark)
+			quad.call(0.28, 0.28, 0.27, body)
+			draw_line(p, p + d * s * 0.56, dark, s * 0.13)
+			draw_circle(p, s * 0.19, Color("#f4f6ff"))
+			draw_line(p - d * s * 0.11, p + d * s * 0.11, Color(POWER_COLORS.life), s * 0.07)
+			draw_line(p - side * s * 0.11, p + side * s * 0.11, Color(POWER_COLORS.life), s * 0.07)
+			for sg in [-1.0, 1.0]:
+				draw_line(p - d * s * 0.2 + side * s * 0.22 * sg, p - d * s * 0.36 + side * s * 0.3 * sg, dark, 3)
+		"lancer":
+			# Long pointed prow and a very long, thin lance barrel.
+			draw_colored_polygon(PackedVector2Array([p + d * s * 0.44, p + d * s * 0.2 + side * s * 0.3, p - d * s * 0.34 + side * s * 0.3,
+				p - d * s * 0.34 - side * s * 0.3, p + d * s * 0.2 - side * s * 0.3]), dark)
+			draw_colored_polygon(PackedVector2Array([p + d * s * 0.36, p + d * s * 0.16 + side * s * 0.24, p - d * s * 0.28 + side * s * 0.24,
+				p - d * s * 0.28 - side * s * 0.24, p + d * s * 0.16 - side * s * 0.24]), body)
+			draw_line(p, p + d * s * 0.82, dark, s * 0.07)
+			draw_circle(p, s * 0.13, dark)
+			draw_circle(p, s * 0.07, body.lightened(0.35))
+		"howitzer":
+			# Long hull, open gun deck, huge barrel with a bore evacuator.
+			quad.call(0.36, 0.38, 0.33, dark)
+			quad.call(0.3, 0.32, 0.28, body.darkened(0.1))
+			draw_rect(Rect2(p - Vector2(s, s) * 0.16, Vector2(s, s) * 0.32), dark)
+			draw_line(p, p + d * s * 0.7, dark, s * 0.18)
+			draw_circle(p + d * s * 0.45, s * 0.13, body.darkened(0.25))
+			draw_circle(p - d * s * 0.2, s * 0.07, Color("#ff8f4a"))
+		"otter":
+			# Boat-shaped amphibious hull with a small turret.
+			draw_colored_polygon(PackedVector2Array([p + d * s * 0.42, p + d * s * 0.16 + side * s * 0.34, p - d * s * 0.36 + side * s * 0.3,
+				p - d * s * 0.36 - side * s * 0.3, p + d * s * 0.16 - side * s * 0.34]), dark)
+			draw_colored_polygon(PackedVector2Array([p + d * s * 0.34, p + d * s * 0.12 + side * s * 0.27, p - d * s * 0.3 + side * s * 0.24,
+				p - d * s * 0.3 - side * s * 0.24, p + d * s * 0.12 - side * s * 0.27]), body)
+			draw_line(p - d * s * 0.36 + side * s * 0.12, p - d * s * 0.46 + side * s * 0.12, Color("#7fe7ff"), 3)   # propellers
+			draw_line(p - d * s * 0.36 - side * s * 0.12, p - d * s * 0.46 - side * s * 0.12, Color("#7fe7ff"), 3)
+			draw_line(p, p + d * s * 0.56, dark, s * 0.11)
+			draw_circle(p, s * 0.14, dark)
+			draw_circle(p, s * 0.08, Color("#7fe7ff"))
+		"frostbite":
+			# Ice-blue crystal turret on a square hull.
+			quad.call(0.32, 0.32, 0.31, dark)
+			quad.call(0.27, 0.27, 0.26, body)
+			draw_line(p, p + d * s * 0.6, dark, s * 0.12)
+			var cr := PackedVector2Array()
+			for k in 6:
+				var a: float = TAU * k / 6.0
+				cr.append(p + (d * cos(a) + side * sin(a)) * s * (0.2 if k % 2 == 0 else 0.13))
+			draw_colored_polygon(cr, Color("#bfefff"))
+			draw_circle(p + d * s * 0.6, s * 0.06, Color("#bfefff"))
+		"titan":
+			# Super-heavy: wide double-plated hull, big turret, two short barrels.
+			quad.call(0.42, 0.4, 0.4, dark)
+			quad.call(0.36, 0.34, 0.34, body)
+			quad.call(0.2, 0.3, 0.22, dark)
+			for sg in [-1.0, 1.0]:
+				draw_line(p + side * s * 0.09 * sg, p + d * s * 0.6 + side * s * 0.09 * sg, dark, s * 0.13)
+			draw_circle(p, s * 0.26, dark)
+			draw_circle(p, s * 0.19, body.lightened(0.15))
+			for q in [0.27, -0.27]:
+				draw_circle(p + side * s * q - d * s * 0.27, s * 0.04, body.lightened(0.4))
+		"phantom":
+			# Low stealth wedge: faceted hull, flat turret, long thin barrel.
+			draw_colored_polygon(PackedVector2Array([p + d * s * 0.4, p + side * s * 0.36, p - d * s * 0.38 + side * s * 0.28,
+				p - d * s * 0.3, p - d * s * 0.38 - side * s * 0.28, p - side * s * 0.36]), dark)
+			draw_colored_polygon(PackedVector2Array([p + d * s * 0.3, p + side * s * 0.26, p - d * s * 0.26, p - side * s * 0.26]), body)
+			draw_line(p, p + d * s * 0.72, dark, s * 0.07)
+			draw_line(p + side * s * 0.18, p - side * s * 0.18, body.lightened(0.4), 2)
 		_:
 			# Ranger: the classic square tank.
 			draw_rect(Rect2(p - Vector2(s, s) * 0.32, Vector2(s, s) * 0.64), dark)

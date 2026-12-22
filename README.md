@@ -15,11 +15,11 @@ audio or level layouts.
 |---|---|---|---|---|
 | 01 | **Snake Evolution** | Classic, Endless (wrap), Obstacles, Time challenge, Rivals, Challenge tower · 30 floors, 2 players, Daily | Swipe / d-pad (one swipe half or d-pad per player in 2P) | Interpolated movement, 6 food types, AI rival snakes you trap and eat, boss snake with hearts (every 20 bites in Rivals, every 5th tower floor), tower floors with eat/length/survive/boss goals, 5 skins |
 | 02 | **Block Master** | Classic, Time challenge, Puzzles · 32 levels, Daily puzzle | Swipe ←/→, tap rotate, ↓ soft / ↑ hard drop, buttons | 7 core + 3 original shapes, 7-bag, wall kicks, ghost, combos, preview, 32 hand-designed puzzles (set board, fixed pieces, one goal; each ships with a solution the tests replay), 4 block themes + 4 backgrounds |
-| 03 | **Brick Breaker** | Continue, Endless, Level editor, Daily · 250 levels | Drag paddle, tap launch, optional tilt | Hand-made + generated levels, 1–3-hit/steel/explosive/moving bricks, 5 power-ups incl. multi-ball and laser, boss every 10, level editor with 6 save slots and copy/paste share codes (`BB1-…`, checksummed) |
-| 04 | **Retro Highway** | Endless, Night drive, Time trial, Police chase, Daily | Swipe lanes, hold to boost, optional tilt | 5 traffic types, near misses, 20 vehicles × 7 paints × 5 wheel styles, 4 upgrades, 4 environments × day/night, 9 rotating missions, 3 km time trial with checkpoints |
+| 03 | **Brick Breaker** | Continue, Endless, Level editor, Daily · 500 levels | Drag paddle, tap launch, optional tilt | Hand-made + generated levels, 1–3-hit/steel/explosive/moving bricks, 5 power-ups incl. multi-ball and laser, boss every 10, level editor with 6 save slots and copy/paste share codes (`BB1-…`, checksummed) |
+| 04 | **Retro Highway** | Endless, Night drive, Time trial, Police chase, Daily | Swipe lanes, hold to boost, optional tilt | 5 traffic types, near misses, 37 vehicles × 7 paints × 5 wheel styles, 4 upgrades, 4 environments × day/night, 9 rotating missions, 3 km time trial with checkpoints |
 | 05 | **Balloon Pop** | Endless, Pop rush, Sky courses · 40 levels, Daily | Hold to rise, release to fall | Vine gates, pinwheels, birds, combo targets, gold/rainbow bonus balloons, shield and magnet power-ups, 8 missions and ranks, 4 environments, 6 skins |
 | 06 | **Maze Runner** | Continue, Time trial, Endless lava run, Daily · 100 mazes | Swipe / d-pad, action button | Patrol→chase AI (line of sight + BFS), 3 enemy types, 15 stored power-ups (freeze, ghost, boots, magnet, key, reverse…), spike traps, rising lava in Endless, coin combos up to x5, secret passages, treasure, 5 worlds |
-| 07 | **Mini Tank Battle** | Continue, Survival waves, Co-op (2 players), Daily · 250 stages | Joystick + fire button (one set per player in co-op) | Destructible bricks, steel, water, bushes, chain barrels, base defence, 5 tank types incl. boss, 6 power-ups, 6 weapons (cannon, spread, rapid, rockets, ricochet, mines), 4 upgrades |
+| 07 | **Mini Tank Battle** | Continue, Survival waves, Co-op (2 players), Daily · 250 stages | Joystick + fire button (one set per player in co-op) | Destructible bricks, steel, water, bushes, chain barrels, base defence, 5 tank types incl. boss, 17 collectable player tanks with their own abilities, 7 power-ups, 6 weapons (cannon, spread, rapid, rockets, ricochet, mines), 4 upgrades |
 | 08 | **Circus Jump** | Continue, Grand show, Practice, Show editor, Daily · 40 levels | Tap / hold jump, swipe duck, hold sides or tilt to balance | 5 acts: trampoline, tightrope, hoops, moving platforms, dodge; 4 power-ups (spring shoes, safety net, slow time, star magnet); 6 missions; checkpoints in Practice; 4 performers + 4 costumes; show editor with `CJ1-` share codes |
 | 09 | **Bomb Maze** | Continue, Endless, Battle, 2 players, Crate rush, Gem dash, Daily · 75 levels | Joystick / swipe + bomb button (one set per player in 2P), gamepad | Fizz bombs with blast preview, chain reactions, hidden exit and power-ups, 4 enemy types, boss every 15, 3 upgrades, a free 30-tier season pass, best-of-3 bomber battles vs 1–3 CPU bombers (by difficulty) or a second player, two 60 s mini-games |
 | 10 | **Gold Escape** | Continue, Timer challenge, Daily · 150 levels, all open in level select | Joystick / swipe + dig button, zoom button (1x/1.5x/2x) | Ladders, ropes, temporary digging, crumbling and spike traps, hidden gems, path-finding guards that pick up and carry gold, star rating, 5 worlds |
@@ -83,6 +83,23 @@ shared framework.
   shares: Zippy scooter, Pebble hatchback, Sunset roadster, Trail 4x4 (1 shield), Gala limousine, Parcel box
   truck (1 shield), Bastion armored car (2 shields) and the Comet hypercar (fastest in the garage).
 
+**Added in v1.4 (content pass, all offline, tested headless):**
+- **Retro Highway:** 37 vehicles (from 20). 17 new ones, each with its own body drawing, its own stat set and
+  a price of 320–2,200 coins: Kei microvan, Bubble classic, Kart sprint, Estate wagon, Field tractor
+  (1 shield), Scoop ice-cream truck, Sidecar bike, Wanderer camper, Rapid ambulance (1 shield), Rally hatch,
+  Fuel tanker (1 shield, the longest), Blaze fire engine (1 shield), Volt EV, Stomper monster truck
+  (1 shield), Streak sport bike, Grand tourer and the Nitro dragster. The Comet stays the fastest.
+- **Mini Tank Battle:** 17 tanks (from 6), each with its own drawing and stats. 7 new coin tanks add
+  abilities: Aegis (8 s spawn shield), Carom (shells ricochet once), Blaster (every life starts with
+  rockets), Janus (fires forward and backward), Mender (repairs 1 armour every 10 s), Lancer (shells pierce
+  the first tank) and Howitzer (blast shells). 4 tanks are earned only, by clearing stages 50, 100, 150 and
+  250 in Continue: Otter (drives on water), Frostbite (freeze shells), Titan (+3 armour, heavy shells) and
+  Phantom (fastest, piercing shells). Saves already past a milestone get the tank on the next start.
+- **Brick Breaker:** 500 levels (from 250). Levels 1–250 are unchanged (fingerprint test). Levels 251–500
+  add 4 new patterns (nested rings, hourglass, rocket, lattice; 20 in all), 10–12-row walls and a second,
+  gentler ramp in 3-hit bricks, explosives, steel and sliders. Boss HP grows half as fast past 250 (500 on
+  level 500). Stars count out of 1,500.
+
 ## Asset list
 
 The repo contains no image, audio or font files apart from `icon.svg`. Everything else is
@@ -101,7 +118,7 @@ generated at runtime.
 
 | Game | Levels | Data | Test level |
 |---|---|---|---|
-| Brick Breaker | 250 | `games/brick_breaker/brick_levels.gd` (10 hand-made, 240 generated) | `BrickLevels.test_level()` |
+| Brick Breaker | 500 | `games/brick_breaker/brick_levels.gd` (10 hand-made, 490 generated) | `BrickLevels.test_level()` |
 | Maze Runner | 100 | `games/maze_runner/maze_levels.gd` (seeded maze + braiding, secrets, treasure nooks) | `MazeLevels.test_level()` |
 | Mini Tank Battle | 250 | `games/tank_battle/tank_levels.gd` (mirrored arenas, enemy rosters) | `TankLevels.test_stage()` |
 | Circus Jump | 40 + custom | `games/circus_jump/circus_game.gd` `_build_act()` (5 acts × 8 rounds); custom shows in `circus_custom.gd` | `mode: "test", act: 0-4` |
