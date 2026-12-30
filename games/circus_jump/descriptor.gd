@@ -6,7 +6,7 @@ static func make() -> Dictionary:
 	return {
 		"id": "circus_jump",
 		"title": "Circus Jump",
-		"tagline": "Five daring acts under the big top: bounce, balance, leap, hop and dodge. Build and share your own shows.",
+		"tagline": "Five daring acts under the big top: bounce, balance, leap, hop and dodge. Build and share your own shows, race friends' ghosts and grow your circus camp.",
 		"color": "#ff5a5a",
 		"color2": "#ffc93c",
 		"icon": "star",
@@ -22,6 +22,8 @@ static func make() -> Dictionary:
 			{"id": "time", "title": "Grand show", "icon": "bolt", "desc": "All five acts back to back against the clock."},
 			{"id": "practice", "title": "Practice", "icon": "help", "practice": true, "desc": "Rehearse any act you've reached. No lives lost, respawn at checkpoints, optional slow motion. No score or coins."},
 			{"id": "editor", "title": "Show editor", "icon": "grid", "practice": true, "desc": "Build your own show from platforms, trampolines, tightrope, hoops and hazards, check it with the autopilot and share it as a code."},
+			{"id": "race", "title": "Ghost race", "icon": "trophy", "desc": "Record a run and share its code, or race a friend's ghost on the same level."},
+			{"id": "camp", "title": "Circus camp", "icon": "home", "desc": "Spend coins to build and upgrade your camp for small, capped perks."},
 			{"id": "daily", "title": "Daily"},
 		],
 		"instructions": [
@@ -34,6 +36,8 @@ static func make() -> Dictionary:
 			{"title": "Golden tickets", "text": "Every level hides 3 golden tickets off the usual path: hold a jump or a hop, or risk a super bounce, to reach them. You never need them to finish. Find all 24 in one act for a 250-coin bonus.", "icon": "gift"},
 			{"title": "Show editor", "text": "Paint a show of up to 40 columns: platforms, moving platforms, trampolines, tightrope, hoops, hazards and stars. Keep 6 shows, play them, and tap Check to let the autopilot try. Only shows it can finish can be shared as a CJ1- code.", "icon": "grid"},
 			{"title": "One-touch", "text": "Turn on One-touch controls on this screen to play with a single tap anywhere: tap to jump or hop, tap again while rising to go higher, tap in the air (or at the edge of a trampoline) for a super bounce. Balance and ducking under pies happen by themselves.", "icon": "up"},
+			{"title": "Ghost race", "text": "Record a run on any level you've reached and share its CJR1- code. A friend pastes it to race your see-through ghost on the same level, with the lead shown live; the higher score wins. Codes are checked, so edited ones are refused.", "icon": "restart"},
+			{"title": "Circus camp", "text": "Spend coins on the big top, grandstands, snack stalls, animal pens and spotlights. Each level also needs some Circus stars. Perks are small and capped (at most +8% coins, +15 coins per act, +1 life, power-ups 15% longer) and only apply in Continue and Grand show.", "icon": "star"},
 			{"title": "Tilt", "text": "Turn on Tilt controls in Settings to balance on the tightrope by tilting the phone.", "icon": "gear"},
 			{"title": "Stars", "text": "Every act hides 3 stars, which decide your rating. Unlock new performers and costumes in Skins.", "icon": "star"},
 		],

@@ -112,6 +112,11 @@ func _build() -> void:
 		(nx as ArcadeButton).pulse = true
 		nx.name = "NextLevel"
 		acts.add_child(nx)
+	# Game-specific extra actions: result.buttons = [[text, icon, callable, node name], ...]
+	for bt in result.get("buttons", []):
+		var xb := UIKit.button(str(bt[0]), "SecondaryButton", str(bt[1]), bt[2], Tokens.BUTTON_H_SM)
+		xb.name = str(bt[3]) if bt.size() > 3 else "Extra"
+		acts.add_child(xb)
 	var again := UIKit.button("Retry" if result.get("won", false) else "Play again", "PrimaryButton" if result.get("next_level", 0) == 0 else "Button", "restart", func(): game.restart(), Tokens.BUTTON_H, accent)
 	again.name = "PlayAgain"
 	acts.add_child(again)

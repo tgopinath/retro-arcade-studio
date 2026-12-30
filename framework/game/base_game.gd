@@ -218,7 +218,7 @@ func end_game(extra: Dictionary = {}) -> void:
 				result.lines.append(["Event reward", "+%d" % int(c)])
 				coins += int(c)
 			result["coins"] = coins
-	for k in ["won", "stars", "next_level"]:
+	for k in ["won", "stars", "next_level", "buttons"]:
 		if extra.has(k):
 			result[k] = extra[k]
 	var run := _run_stats()

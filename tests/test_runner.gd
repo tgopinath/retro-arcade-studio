@@ -22,7 +22,7 @@ func _ready() -> void:
 	get_tree().current_scene = null
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_screens = "--screens" in OS.get_cmdline_user_args()
-	get_tree().create_timer(1500.0, true, false, true).timeout.connect(func():
+	get_tree().create_timer(2700.0, true, false, true).timeout.connect(func():
 		print("TIMEOUT: suite hung in section ", _section)
 		get_tree().quit(99))
 	BaseGame.pause_on_focus_loss = false   # windowed runs may lose focus

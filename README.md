@@ -20,7 +20,7 @@ audio or level layouts.
 | 05 | **Balloon Pop** | Endless, Pop rush, Sky courses · 40 levels, Daily | Hold to rise, release to fall | Vine gates, pinwheels, birds, combo targets, gold/rainbow bonus balloons, shield and magnet power-ups, 8 missions and ranks, 4 environments, 6 skins |
 | 06 | **Maze Runner** | Continue, Time trial, Endless lava run, Daily · 100 mazes | Swipe / d-pad, action button | Patrol→chase AI (line of sight + BFS), 3 enemy types, 15 stored power-ups (freeze, ghost, boots, magnet, key, reverse…), spike traps, rising lava in Endless, coin combos up to x5, secret passages, treasure, 5 worlds |
 | 07 | **Mini Tank Battle** | Continue, Survival waves, Co-op (2 players), Daily · 250 stages | Joystick + fire button (one set per player in co-op) | Destructible bricks, steel, water, bushes, chain barrels, base defence, 5 tank types incl. boss, 17 collectable player tanks with their own abilities, 7 power-ups, 6 weapons (cannon, spread, rapid, rockets, ricochet, mines), 4 upgrades |
-| 08 | **Circus Jump** | Continue, Grand show, Practice, Show editor, Daily · 40 levels | Tap / hold jump, swipe duck, hold sides or tilt to balance | 5 acts: trampoline, tightrope, hoops, moving platforms, dodge; 4 power-ups (spring shoes, safety net, slow time, star magnet); 6 missions; checkpoints in Practice; 4 performers + 4 costumes; show editor with `CJ1-` share codes |
+| 08 | **Circus Jump** | Continue, Grand show, Practice, Show editor, Ghost race, Circus camp, Daily · 40 levels | Tap / hold jump, swipe duck, hold sides or tilt to balance | 5 acts: trampoline, tightrope, hoops, moving platforms, dodge; 4 power-ups (spring shoes, safety net, slow time, star magnet); 6 missions; checkpoints in Practice; 4 performers + 4 costumes; show editor with `CJ1-` share codes |
 | 09 | **Bomb Maze** | Continue, Endless, Battle, 2 players, Crate rush, Gem dash, Daily · 75 levels | Joystick / swipe + bomb button (one set per player in 2P), gamepad | Fizz bombs with blast preview, chain reactions, hidden exit and power-ups, 4 enemy types, boss every 15, 3 upgrades, a free 30-tier season pass, best-of-3 bomber battles vs 1–3 CPU bombers (by difficulty) or a second player, two 60 s mini-games |
 | 10 | **Gold Escape** | Continue, Timer challenge, Daily · 150 levels, all open in level select | Joystick / swipe + dig button, zoom button (1x/1.5x/2x) | Ladders, ropes, temporary digging, crumbling and spike traps, hidden gems, path-finding guards that pick up and carry gold, star rating, 5 worlds |
 
@@ -107,6 +107,20 @@ shared framework.
   a super bounce. Tightrope balance and ducking under pies are automatic; swipes and holding a side do
   nothing. `tests/extra/circus_one_touch.gd` clears all five acts (test layouts and levels 6–10) and the
   editor's sample shows with a bot that only taps.
+- **Circus Jump: ghost races (async, no server).** A *Ghost race* mode records a run on any level you've
+  reached as a compact input log on fixed-step physics (60 Hz, fixed seed, fixed world floor line), shared as a
+  `CJR1-` code (base64url: version, level, flags, score, length, tick-stamped events, FNV checksum; about
+  20–200 characters). A friend pastes it to race your translucent performer on the same level with the live
+  lead/lag, and the result card shows both scores and offers their own code to send back. Codes are checked
+  for prefix, version, structure and checksum, then **replayed headless**: a code whose replay doesn't reach
+  the score it claims is refused. One-touch runs record and race too. There is no OS share sheet in the
+  framework yet, so sharing is *Copy code* / *Copy invite text* (`circus_race.gd`, `circus_race_screen.gd`).
+- **Circus Jump: Circus camp (base building).** Spend coins on 5 structures (big top tent, grandstands, snack
+  stalls, animal pens, spotlights; 14 levels in all), each level also needing some Circus stars. The camp is
+  drawn on its screen and grows with each build. Perks are small and capped (at most +8% coins, +15 coins per
+  act cleared, +1 life, a Grand show safety net, power-ups 15% longer) and only apply in Continue and Grand
+  show, never in Daily, Practice, custom shows or races. Saved in the `circus_camp` save section
+  (`circus_camp.gd`, `circus_camp_screen.gd`).
 - **Retro Highway: 7 languages.** English, Tamil, Hindi, Spanish, Portuguese (Brazil), Indonesian and French
   for Highway's screens (hub, modes, how-to, career, garage/paint/wheels, upgrades, missions, awards, in-run
   banners and results) and the shared screens it shows (pause, game over, tutorial, skins, upgrades). A
@@ -238,7 +252,7 @@ The Batch 2 games reused these without duplicating them:
 
 - Touch first: swipes, taps, holds, drags, a multi-touch d-pad, joystick and action buttons, and
   optional tilt.
-- Circus Jump has a one-touch mode (every act with a single tap; auto-balance and auto-duck).
+- Circus Jump has a one-touch mode (every act with a single tap; auto-balance and auto-duck), which also works in ghost races.
 - Retro Highway speaks 7 languages (machine-written, pending native review) and follows the phone's language.
 - Settings: reduced motion, high contrast, colour-blind palette, text size 100/115/130%, game speed
   assist 100/85/70%, a left-handed layout, and on/off switches for on-screen controls and vibration.
@@ -344,6 +358,9 @@ No progression needs ads or purchases. Every cosmetic and upgrade can be earned 
   Breaker 51–250, Balloon courses and Snake tower floors pass solvability checks only.
 - **Circus show checks are conservative:** the editor's autopilot keeps safety margins, so a very tight
   show a skilled player could finish may still be reported as not passable (and can't be shared).
+- **Ghost race codes assume the same game build:** replays are exact on one build (tested), but a code made
+  by a different version, or on a CPU whose maths library rounds `sin()` differently, may fail its replay
+  check and be refused rather than raced. Tilt balancing is off in races (only touches are logged).
 - **Season pass XP pacing** (3,975 XP for all 30 tiers, about 50–60 runs per event) is a first guess,
   not tuned from play data.
 - **Tamil and Devanagari use system fonts.** Android ships Noto Sans Tamil and Devanagari, so the Highway
