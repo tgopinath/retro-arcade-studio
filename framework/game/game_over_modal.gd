@@ -125,7 +125,7 @@ func _build() -> void:
 			game.leave_to(LeaderboardScreen.PATH, {"game_id": game.game_id, "board": str(result.board)}), Tokens.BUTTON_H_SM)
 		lb.name = "Leaderboard"
 		acts.add_child(lb)
-	var again := UIKit.button("Retry" if result.get("won", false) else "Play again", "PrimaryButton" if result.get("next_level", 0) == 0 else "Button", "restart", func(): game.restart(), Tokens.BUTTON_H, accent)
+	var again := UIKit.button(str(result.get("again_text", "Retry" if result.get("won", false) else "Play again")), "PrimaryButton" if result.get("next_level", 0) == 0 else "Button", "restart", func(): game.restart(), Tokens.BUTTON_H, accent)
 	again.name = "PlayAgain"
 	acts.add_child(again)
 	var menu := UIKit.button("Menu", "GhostButton", "home", func(): game.quit_to_menu())
@@ -155,6 +155,8 @@ func _board_status() -> Label:
 			l.text = tr("New online best!") if bool(r.get("best", false)) or not improved.is_empty() \
 				else tr("Posted. Your online best still stands.")
 			l.add_theme_color_override("font_color", Tokens.SUCCESS)
+		elif GlobalBoards.quiet_failure(id, r):
+			l.text = tr("Your best is saved on this device.")
 		else:
 			l.text = tr("Offline for now. Your score will be sent next time you're online.")
 	if not GlobalBoards.answer(seq).is_empty():

@@ -26,6 +26,9 @@ const TIMEOUT := 15.0
 const MAX_PENDING := 30
 const ALL := ["all", "week", "day"]
 const DAY := ["day"]
+const WEEK := ["week"]
+## Replies that mean "try again later"; anything else on an optional board is dropped.
+const TRANSIENT := ["offline", "no-sdk", "timeout"]
 
 ## id: {game, mode, title, sub, max, periods}. min is 1 for every board (a 0 isn't posted).
 ## Keep in step with baniantree-games src/data/boards.json (tests check the ids and caps).
@@ -35,6 +38,9 @@ const BOARDS := {
 	"ra-block-classic": {"game": "block_master", "mode": "classic", "title": "Classic", "sub": "Best endless Classic game on Normal", "max": 5000000, "periods": ALL},
 	"ra-block-time": {"game": "block_master", "mode": "time", "title": "Time challenge", "sub": "Best 2-minute game on Normal", "max": 200000, "periods": ALL},
 	"ra-block-daily": {"game": "block_master", "mode": "daily", "title": "Daily puzzle", "sub": "Best score on today's seeded board", "max": 5000000, "periods": DAY},
+	# Weekly Cup (games/block_master/block_cup.gd). "optional": registered on the Baniantree side
+	# separately; until it exists, failed posts are dropped quietly and the local best still shows.
+	"ra-block-cup": {"game": "block_master", "mode": "cup", "title": "Weekly Cup", "sub": "Best of 3 attempts on this week's pieces", "max": 5000000, "periods": WEEK, "optional": true},
 	"ra-brick-endless": {"game": "brick_breaker", "mode": "endless", "title": "Endless", "sub": "Best Endless run on Normal", "max": 1000000, "periods": ALL},
 	"ra-brick-daily": {"game": "brick_breaker", "mode": "daily", "title": "Daily wall", "sub": "Best score on today's wall", "max": 15000, "periods": DAY},
 	"ra-highway-daily": {"game": "retro_highway", "mode": "daily", "title": "Daily drive", "sub": "Best score on today's road, stock car and no upgrades", "max": 500000, "periods": DAY},
@@ -140,6 +146,16 @@ func boards_for(game_id: String) -> Array:
 	return out
 
 
+## A board registered on the Baniantree side after this build shipped: it may not exist yet.
+func is_optional(id: String) -> bool:
+	return bool(board(id).get("optional", false))
+
+
+## True when a failed reply on this board should stay quiet (board not there yet).
+func quiet_failure(id: String, r: Dictionary) -> bool:
+	return is_optional(id) and not bool(r.get("online", false)) and not str(r.get("reason", "")) in TRANSIENT
+
+
 func has_boards(game_id: String) -> bool:
 	return not boards_for(game_id).is_empty()
 
@@ -186,7 +202,9 @@ func report_run(g) -> Dictionary:
 	if id == "":
 		return {"board": "", "posted": false, "reason": why[0]}
 	var date := Daily.today() if g.mode == "daily" else ""
-	return submit(id, int(g.score), date)
+	# A game may post a different value than this run's score (the Weekly Cup posts its best attempt).
+	var value := int(g.board_value()) if g.has_method("board_value") else int(g.score)
+	return submit(id, value, date)
 
 
 ## Posts a score (kept as a local best too). date pins a daily board's day.
@@ -215,7 +233,8 @@ func _send(id: String, value: int, date: String, done := Callable(), seq := 0) -
 	if date != "":
 		args["date"] = date
 	_call("submit", args, func(r: Dictionary):
-		if not bool(r.get("online", false)) and r.get("reason", "") != "out-of-range" and r.get("reason", "") != "unknown-board":
+		if not bool(r.get("online", false)) and r.get("reason", "") != "out-of-range" and r.get("reason", "") != "unknown-board" \
+				and not (is_optional(id) and not str(r.get("reason", "")) in TRANSIENT):
 			_queue(id, value, date)
 		elif bool(r.get("online", false)):
 			_flush()
@@ -276,7 +295,10 @@ func top(id: String, period: String, done: Callable, limit := 25) -> void:
 		args["date"] = Daily.today()
 	_call("top", args, func(r: Dictionary):
 		if not bool(r.get("online", false)):
-			done.call(_offline(id, period, str(r.get("note", "")) if r.get("note") != null else ""))
+			var note := str(r.get("note", "")) if r.get("note") != null else ""
+			if note == "" and quiet_failure(id, r):
+				note = tr("This board opens soon. Your best on this device is below.")
+			done.call(_offline(id, period, note))
 			return
 		if not _d["pending"].is_empty():
 			_flush()

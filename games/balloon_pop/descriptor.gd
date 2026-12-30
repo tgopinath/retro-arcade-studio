@@ -13,12 +13,15 @@ static func make() -> Dictionary:
 		"orientation": "portrait",
 		"theme": {"pattern": "clouds"},
 		"scene": "res://games/balloon_pop/balloon_game.gd",
+		"hub_extras": "res://games/balloon_pop/balloon_events.gd",
 		"coins_per_points": 25,
 		"level_count": 40,
 		"modes": [
 			{"id": "endless", "title": "Endless", "icon": "play", "desc": "Survive as long as you can. The wind picks up over time."},
 			{"id": "levels", "title": "Sky courses", "icon": "grid", "desc": "40 numbered courses. Reach the finish flag, hit the pop goal and grab stars for 3 stars."},
 			{"id": "rush", "title": "Pop rush", "icon": "bolt", "desc": "60 seconds and lots of targets. Chain pops for big combos."},
+			# Weekly sky event (balloon_events.gd); started from the Sky events screen, not a hub card.
+			{"id": "event", "title": "Sky event", "icon": "calendar", "hidden": true, "desc": "This week's limited-time event."},
 			{"id": "daily", "title": "Daily"},
 		],
 		"instructions": [
@@ -28,6 +31,7 @@ static func make() -> Dictionary:
 			{"title": "Sky courses", "text": "Each numbered course ends at a checkered finish line. Finish for 1 star, reach the pop goal for 2 and also collect the star goal for 3.", "icon": "grid"},
 			{"title": "Stay safe", "text": "Thorny vines, spinning pinwheels and grumpy birds will pop you, and so will the spiky ground.", "icon": "close"},
 			{"title": "Rides", "text": "Unlock rides with coins under Skins. Hot-air basket: survives one hit. Paper glider: falls slowly. Festival kite: pulls pickups in. Rocket pack: rises fast but is bigger. Daily runs always use the Classic balloon.", "icon": "palette"},
+			{"title": "Sky events", "text": "A new limited-time event every Monday: Night Flight, Wind Storm, Reverse Gravity, Golden Rush and Boss Kite. Each has its own rules, three coin rewards a week and a badge for the top one.", "icon": "calendar"},
 			{"title": "Gadgets", "text": "Buttons at the bottom right: Gust dash (Z) bursts forward through hazards, Slow time (X) slows the sky for 3 s, Pop burst (C, 2 per run) pops every balloon on screen.", "icon": "bolt"},
 		],
 		"controls": "Hold to rise, release to fall; gadget buttons (Z / X / C)",

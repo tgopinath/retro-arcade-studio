@@ -19,6 +19,7 @@ const HP_COLORS := ["#ffffff", "#3ad1c8", "#ffc93c", "#ff5a7a"]
 const Codes := preload("res://games/brick_breaker/brick_codes.gd")
 const EDITOR := preload("res://games/brick_breaker/brick_editor.gd")
 const Themes := preload("res://games/brick_breaker/brick_themes.gd")
+const LevelOfDay := preload("res://games/brick_breaker/brick_daily.gd")
 
 var field := Rect2()
 var brick_w := 60.0
@@ -51,6 +52,7 @@ var start_lives := 3
 var drop_chance := DROP_CHANCE
 var editing := false          # mode "editor": this node only hosts the level editor
 var _editor: Control
+var lotd: Dictionary = {}     # mode "lotd": today's level (see brick_daily.gd)
 
 
 # --- level editor host -------------------------------------------------------
@@ -82,6 +84,9 @@ func handle_back() -> bool:
 func _game_setup() -> void:
 	if mode == "custom":
 		record_score = false     # custom walls are practice: no scores, stars or unlocks
+	if mode == LevelOfDay.MODE:
+		difficulty = "normal"    # everyone plays the same wall the same way
+		lotd = LevelOfDay.level_for(str(Router.params.get("date", "")))
 	start_lives = diff(5, 3, 2)
 	drop_chance = diff(0.18, DROP_CHANCE, 0.09)
 	_paddle_cols = equipped("paddle").get("colors", ["#3ad1c8", "#f4f6ff"])
@@ -133,6 +138,8 @@ func _load_stage() -> void:
 		data = BrickLevels.rows(((stage - 1) % BrickLevels.COUNT) + 1)
 	elif mode == "test":
 		data = BrickLevels.test_level()
+	elif mode == LevelOfDay.MODE:
+		data = lotd.rows
 	elif mode == "custom":
 		data = Codes.decode(str(Router.params.get("code", "")))
 		if not Codes.playable(data):
@@ -175,6 +182,9 @@ func _reset_ball() -> void:
 
 
 func _game_start() -> void:
+	if mode == LevelOfDay.MODE:
+		hud.banner(str(lotd.title).to_upper(), Tokens.SECONDARY)
+		return
 	hud.banner(("BOSS STAGE %d" % stage) if not boss.is_empty() else ("STAGE %d" % stage), Tokens.SECONDARY)
 
 
@@ -512,6 +522,15 @@ func _stage_clear() -> void:
 	var stars := 3 if lives_lost == 0 else (2 if lives_lost == 1 else 1)
 	if mode == "custom":
 		end_game({"title": "Your wall is cleared!", "won": true, "stars": stars})
+	elif mode == LevelOfDay.MODE:
+		var r := LevelOfDay.report(stars, score)
+		var lines: Array = [["Level of the day", str(lotd.title)]]
+		if r.reward > 0:
+			lines.append(["First clear today", "+%d" % int(r.reward)])
+		end_game({"title": "Level of the day cleared!", "won": true, "stars": stars, "lines": lines,
+			"buttons": [["Copy level code", "list", func():
+				DisplayServer.clipboard_set(Codes.encode(lotd.rows))
+				UI.toast("Level code copied", "check", Tokens.SUCCESS), "CopyLotdCode"]]})
 	elif mode == "levels":
 		complete_level(stars, {"lines": [["Bricks", broken], ["Lives lost", lives_lost]]})
 	elif mode == "endless":
@@ -545,6 +564,8 @@ func _update_info() -> void:
 func _result_lines() -> Array:
 	if mode == "custom":
 		return [["Custom wall", "Slot %d" % int(Router.params.get("slot", 1))], ["Bricks broken", broken]]
+	if mode == LevelOfDay.MODE:
+		return [["Wall", "%s  ·  %s" % [str(lotd.title), str(lotd.date)]], ["Bricks broken", broken]]
 	return [["Stage", stage], ["Bricks broken", broken]]
 
 

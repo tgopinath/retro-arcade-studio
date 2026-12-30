@@ -57,8 +57,68 @@ static func encode(rows: Array) -> String:
 	return PREFIX + Marshalls.raw_to_base64(b).replace("+", "-").replace("/", "_").replace("=", "")
 
 
-## Returns the layout rows, or [] if the code is not a valid level.
-static func decode(code: String) -> Array:
+## Returns the layout rows, or [] if the text holds no valid level code. The
+## code may sit inside a longer message (the share text) or be split by line
+## breaks a chat app added.
+static func decode(text: String) -> Array:
+	var tries := [text.strip_edges()]
+	var found := extract(text)
+	if found != "":
+		tries.append(found)
+	for t in tries:
+		var rows := _decode_exact(t)
+		if not rows.is_empty():
+			return rows
+	# Split over lines: glue the pieces after the prefix one by one until the
+	# checksum and length agree (so words after the code don't get glued on).
+	var at := text.find(PREFIX)
+	if at >= 0:
+		var segs := text.substr(at).replace("\n", " ").replace("\r", " ").replace("\t", " ").split(" ", false)
+		var acc := ""
+		for k in mini(segs.size(), 12):
+			acc += segs[k]
+			var rows := _decode_exact(acc)
+			if rows.is_empty():
+				var m := extract(acc)   # trailing punctuation after the last piece
+				rows = _decode_exact(m) if m != acc else []
+			if not rows.is_empty():
+				return rows
+	return []
+
+
+## The first "BB<version>-..." token in a text, or "".
+static func extract(text: String) -> String:
+	var re := RegEx.create_from_string("BB[0-9]+-[A-Za-z0-9_\\-]+")
+	var m := re.search(text)
+	return m.get_string() if m else ""
+
+
+## Why a pasted text was refused ("" when it holds a playable level).
+static func problem(text: String) -> String:
+	if text.strip_edges() == "":
+		return "Paste a level code first."
+	var rows := decode(text)
+	if not rows.is_empty():
+		return "" if playable(rows) else "That wall has no brick the ball can break."
+	var code := extract(text)
+	if code == "":
+		code = extract(text.replace(" ", "").replace("\n", ""))
+	if code == "":
+		return "That isn't a Brick Breaker level code (they start with %s)." % PREFIX
+	var v := code.get_slice("-", 0).trim_prefix("BB")
+	if v.is_valid_int() and int(v) > VERSION:
+		return "This wall was made in a newer version of the game. Update to play it."
+	if v != str(VERSION):
+		return "That isn't a Brick Breaker level code (they start with %s)." % PREFIX
+	return "That code is damaged or incomplete. Ask your friend to share it again."
+
+
+## The message sent through the share sheet.
+static func share_text(code: String) -> String:
+	return "Can you clear my Brick Breaker wall? Open Brick Breaker > Level editor > Import and paste: %s" % code
+
+
+static func _decode_exact(code: String) -> Array:
 	code = code.strip_edges().replace(" ", "").replace("\n", "")
 	if not code.begins_with(PREFIX):
 		return []

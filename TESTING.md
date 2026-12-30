@@ -25,7 +25,7 @@ The process exit code is the number of failed checks. A 45-minute watchdog stops
 
 ## Latest result
 
-**1687 checks passed, 0 failed** (headless, Godot 4.7.2, macOS, after Circus ghost races and Circus camp).
+**2031 checks passed, 0 failed** (headless, Godot 4.7.2, macOS, 28 min, after Balloon Pop sky events, Brick Breaker community levels and Level of the day, and the Block Master Weekly Cup).
 
 Headless runs use a wide landscape viewport, while windowed runs use the portrait 405×720 phone
 window. Every game is therefore exercised at two very different aspect ratios.
@@ -94,6 +94,16 @@ count from the level data; maze_gap_features accepts more than 10 power-ups).
 
 highway_garage20, tank_custom and bricks_depth were updated to accept the larger totals (and tank_custom
 checks the new shell types).
+
+### Events, community levels and Weekly Cup (`tests/extra/*.gd`)
+
+| Suite | What it verifies |
+|---|---|
+| balloon_events | `WeekClock`: ISO week keys across year ends (2026-W53, 2027-W01, 2025-W01, 2020-W53), weekdays, Mondays, 800 days of week numbers, countdown to Monday 00:00, stable FNV-1a hash checked against values computed outside Godot. Sky events: 5 events with rules, rising tiers and a badge; one event per Monday–Sunday week, a new one on Monday, time of day irrelevant, each event once per 5 weeks and equally often over 10 years, deterministic, schedule of the next 4; tiers pay once per week, the top tier earns the badge (counted again in a later week). In play: Night Flight (night sky, x1.5 pops), Wind Storm (warning then gust push), Reverse Gravity (release rises, hold sinks, soft ground, spiky ceiling), Golden Rush (75 s timer, only gold, +1 coin each), Boss Kite (fires thorn seeds that pop you, every pop hits it, bringing it down wins +1000); events force Normal and the Classic balloon; hub card, events screen (title, live countdown, tiers, schedule, badges, buttons wired), Play starts this week's event and Menu comes back |
+| bricks_community | `BB1-` codes: 300 random walls with every brick type and sliding rows round-trip (≤ 110 chars), codes found inside the share message or split over lines; every single changed character refused, truncated/extended/garbage/foreign (`TK1-`) refused, a `BB2-` code asks for an update, forged codes with a valid checksum but a bad version, brick type, row flag or row count refused, steel-only walls refused with a reason. Editor: every brick type and a sliding row painted and saved, Share sends the code, Import dialog explains a bad code, confirms a good one and loads it into the slot, test-play uses every type. Level of the day: same wall for the same date, fixed seed hash, 730 days all pass the reachability/quality check without the fallback, 730 different walls, never the same two days running; the checker finds sealed bricks, steel on sliders, too many bombs, malformed rows; the run plays today's wall on Normal, pays the first clear once a day and offers the code |
+| blocks_cup | Weekly Cup: one cup and seed per ISO week (Mon–Sun), a fixed hash of the week key, 104 weeks all different; 3 attempts then none, best counts, a new week resets and files last week's best, a run that started last week counts for last week; two attempts get the same 40 pieces whatever seed is asked for, next week differs; `ra-block-cup` (week period, optional) gets the week's best even after a weaker attempt, a missing board fails quietly with nothing queued and the local best kept, offline posts still queue; Play again after the last attempt goes back, a 4th attempt can't start; hub card, cup screen (countdown, best, pips, wired buttons, "No attempts left"), board button |
+
+The test runner now also fails a run when an extra suite doesn't load (a parse error used to skip it silently).
 
 ### Global boards suite (`tests/extra/boards_global.gd`, `--only=boards`)
 

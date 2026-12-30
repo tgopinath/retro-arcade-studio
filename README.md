@@ -358,6 +358,7 @@ Boards live on the Baniantree account (Firestore `bt_scores`, rules and SDK in t
 |---|---|---|---|
 | ra-snake-classic, ra-snake-time | Snake · Classic, Time challenge | day, week, all | 30,000 / 15,000 |
 | ra-block-classic, ra-block-time, ra-block-daily | Block Master · Classic, Time, Daily puzzle | d/w/a, d/w/a, day | 5,000,000 / 200,000 / 5,000,000 |
+| ra-block-cup | Block Master · Weekly Cup (posts the week's best of 3 attempts) | week | 5,000,000 |
 | ra-brick-endless, ra-brick-daily | Brick Breaker · Endless, Daily wall | d/w/a, day | 1,000,000 / 15,000 |
 | ra-highway-daily | Retro Highway · Daily (stock car, no upgrades) | day | 500,000 |
 | ra-balloon-daily | Balloon Pop · Daily (classic balloon) | day | 500,000 |
@@ -371,6 +372,10 @@ Posted only from that mode, on Normal (Daily is always Normal), when the run rec
 with a score from 1 to the cap. Coins upgrades, vehicles, rides, tanks and Circus camp perks change scores, so
 those modes have no board; Highway, Tank and Bomb dailies now ignore them (Balloon, Maze and Tank chassis
 already did).
+
+`ra-block-cup` is marked `optional` in `BOARDS`: it is registered on the Baniantree side separately, and until
+it exists a failed post is dropped quietly (not queued), the game-over card says the best is saved on this
+device, and the leaderboard screen shows the local best. Offline/no-SDK posts still queue as usual.
 
 **Web wiring:** the Web preset's `head_include` loads `https://games.baniantreee.com/sdk/baniantree.js` and a
 small shim (`window.raBoards`); `GlobalBoards.JsBridge` calls it through `JavaScriptBridge`. If the SDK can't

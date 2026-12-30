@@ -5,6 +5,7 @@ extends BaseGame
 ## from block_puzzles.gd. Difficulty changes gravity, preview and ghost.
 
 const BP := preload("res://games/block_master/block_puzzles.gd")
+const Cup := preload("res://games/block_master/block_cup.gd")
 
 const W := 10
 const H := 20
@@ -66,11 +67,22 @@ var auto_finish := true              # tests turn this off to replay solutions
 var preview_n := 3                   # next pieces shown (Hard shows 1)
 var show_ghost := true               # landing outline (off on Hard)
 var gravity_mult := 1.0              # drop interval multiplier by difficulty
+var cup: Dictionary = {}             # Weekly Cup: {ok, attempt, week, seed} from Cup.begin_attempt()
+var cup_result: Dictionary = {}
 
 
 # --- setup -------------------------------------------------------------------
 
 func _game_setup() -> void:
+	if mode == Cup.MODE:
+		# Same piece order for everyone this week, Normal rules, one attempt used.
+		difficulty = "normal"
+		cup = Cup.begin_attempt()
+		seed_value = int(cup.seed)
+		rng.seed = seed_value
+		if not cup.ok:
+			record_score = false
+			_cup_refused.call_deferred()
 	_colors = equipped("blocks").get("colors", Tokens.VIVID)
 	_bg = equipped("background").get("colors", ["#141a33", "#252b63"])
 	if Settings.colorblind:
@@ -486,6 +498,45 @@ func _stop_hold(d: int) -> void:
 func _game_start() -> void:
 	if mode == "levels" and not puzzle.is_empty():
 		hud.banner(BP.goal_text(puzzle).to_upper(), Tokens.ACCENT, 1.2)
+	elif mode == Cup.MODE and cup.get("ok", false):
+		hud.banner("CUP ATTEMPT %d / %d" % [int(cup.attempt), Cup.ATTEMPTS], Tokens.ACCENT, 1.0)
+
+
+## Weekly Cup: the run counts for the week it started in, and the board gets the week's best.
+func end_game(extra: Dictionary = {}) -> void:
+	if state == State.OVER:
+		return
+	if mode == Cup.MODE and cup.get("ok", false):
+		cup_result = Cup.record(str(cup.week), score)
+		var lines: Array = extra.get("lines", [])
+		lines.append(["Weekly Cup", "attempt %d of %d" % [int(cup.attempt), Cup.ATTEMPTS]])
+		lines.append(["Cup best this week", cup_result.best])
+		var left := Cup.attempts_left() if str(cup.week) == Cup.cup_for().key else 0
+		lines.append(["Attempts left", str(left) if left > 0 else "none, new cup Monday"])
+		extra["lines"] = lines
+		extra["again_text"] = ("Next attempt (%d left)" % left) if left > 0 else "Back to the cup"
+	super.end_game(extra)
+
+
+func _cup_refused() -> void:
+	UI.toast("All %d attempts used. A new cup starts Monday." % Cup.ATTEMPTS, "lock", Tokens.TEXT_MUTED)
+	quit_to_menu()
+
+
+## What GlobalBoards posts for this run: the cup posts the week's best attempt.
+func board_value() -> int:
+	if mode == Cup.MODE and not cup_result.is_empty():
+		return maxi(score, int(cup_result.best))
+	return score
+
+
+## Play again in the cup uses the next attempt; with none left it goes back to the cup screen.
+func restart() -> void:
+	if mode == Cup.MODE and Cup.attempts_left() <= 0:
+		UI.toast("All %d attempts used. A new cup starts Monday." % Cup.ATTEMPTS, "lock", Tokens.TEXT_MUTED)
+		quit_to_menu()
+		return
+	super.restart()
 
 
 func _update_info() -> void:

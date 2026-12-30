@@ -225,7 +225,7 @@ func end_game(extra: Dictionary = {}) -> void:
 		result["board_posted"] = online.posted
 		result["board_seq"] = int(online.get("seq", 0))
 		result["board_reason"] = str(online.get("reason", ""))
-	for k in ["won", "stars", "next_level", "buttons"]:
+	for k in ["won", "stars", "next_level", "buttons", "again_text"]:
 		if extra.has(k):
 			result[k] = extra[k]
 	var run := _run_stats()

@@ -53,7 +53,7 @@ func _build() -> void:
 	var first := true
 	var modes := UIKit.vbox(12)
 	for m in game.modes:
-		if m.id == "daily":
+		if m.id == "daily" or m.get("hidden", false):
 			continue
 		if first:
 			var b := UIKit.button(tr("PLAY  %s") % tr(str(m.title)).to_upper(), "PrimaryButton", m.get("icon", "play"), _start.bind(m.id), 112, th.primary)

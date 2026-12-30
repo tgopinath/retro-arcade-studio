@@ -1,8 +1,10 @@
 extends Screen
 ## Brick Breaker level editor. Paint a 10x12 wall by tapping or dragging
 ## across cells with the chosen brush, keep up to 6 layouts in slots (saved
-## on every change), test-play a layout, and share it as a text code that
-## can be copied and pasted. Opened from the hub's "Level editor" mode.
+## on every change), test-play a layout, and share it as a text code (system
+## share sheet on the web, clipboard elsewhere). Import opens a box to paste a
+## friend's code, with a reason when it's refused. Opened from the hub's
+## "Level editor" mode.
 
 const Codes := preload("res://games/brick_breaker/brick_codes.gd")
 const GAME := "brick_breaker"
@@ -21,6 +23,9 @@ var grid: BrickGrid
 var _slot_btns: Array = []
 var _brush_btns: Array = []
 var _status: Label
+var _import_modal: Modal
+var _import_box: LineEdit
+var _import_status: Label
 
 
 func _init() -> void:
@@ -79,11 +84,15 @@ func _build() -> void:
 	acts.add_child(clear)
 	body.add_child(acts)
 	var share := UIKit.hbox(10)
-	var copy := UIKit.button("Copy code", "SecondaryButton", "list", copy_code, Tokens.BUTTON_H_SM)
+	var sh := UIKit.button("Share", "SecondaryButton", "gift", share_level, Tokens.BUTTON_H_SM)
+	sh.name = "ShareCode"
+	sh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	share.add_child(sh)
+	var copy := UIKit.button("Copy", "SecondaryButton", "list", copy_code, Tokens.BUTTON_H_SM)
 	copy.name = "CopyCode"
 	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	share.add_child(copy)
-	var paste := UIKit.button("Paste code", "SecondaryButton", "down", func(): import_code(DisplayServer.clipboard_get()), Tokens.BUTTON_H_SM)
+	var paste := UIKit.button("Import", "SecondaryButton", "down", func(): open_import(), Tokens.BUTTON_H_SM)
 	paste.name = "PasteCode"
 	paste.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	share.add_child(paste)
@@ -149,11 +158,98 @@ func copy_code() -> String:
 	return code
 
 
+## Shares this wall through the system share sheet (web) or the clipboard.
+## Returns the code ("" if the wall can't be shared yet).
+func share_level() -> String:
+	if not Codes.playable(rows):
+		UI.toast("Add at least one brick that can break", "info", Tokens.DANGER)
+		return ""
+	var code := Codes.encode(rows)
+	var how := ShareKit.share(Codes.share_text(code), "Brick Breaker wall")
+	UI.toast("Share your wall" if how == "sheet" else "Level code copied: paste it in any chat", "check", Tokens.SUCCESS)
+	return code
+
+
+## Import dialog: a code box, Paste (clipboard) and Load. Prefilled from the
+## clipboard when it already holds a level code (not on the web, where reading
+## the clipboard needs the player's tap).
+func open_import(prefill := "") -> Modal:
+	if prefill == "" and not OS.has_feature("web"):
+		var clip := DisplayServer.clipboard_get()
+		if Codes.extract(clip) != "":
+			prefill = clip
+	var m := Modal.new()
+	m.name = "ImportModal"
+	m.title = "Import a wall"
+	m.body_text = "Paste a friend's %s code. It replaces the wall in slot %d." % [Codes.PREFIX, slot]
+	m.accent = game.color
+	Router.push_modal(m)
+	_import_modal = m
+	_import_box = LineEdit.new()
+	_import_box.name = "ImportInput"
+	_import_box.placeholder_text = "%s..." % Codes.PREFIX
+	_import_box.custom_minimum_size = Vector2(0, Tokens.BUTTON_H_SM)
+	_import_box.add_theme_font_size_override("font_size", Tokens.fs(Tokens.FS_SMALL))
+	_import_box.clear_button_enabled = true
+	_import_box.text = prefill
+	_import_box.text_changed.connect(_import_check)
+	m.content.add_child(_import_box)
+	_import_status = UIKit.label("", "Small", HORIZONTAL_ALIGNMENT_LEFT, true)
+	_import_status.name = "ImportStatus"
+	m.content.add_child(_import_status)
+	_import_check(prefill)
+	var row := UIKit.hbox(10)
+	var paste := UIKit.button("Paste", "SecondaryButton", "down", import_paste, Tokens.BUTTON_H_SM)
+	paste.name = "ImportPaste"
+	paste.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(paste)
+	var load_b := UIKit.button("Load", "PrimaryButton", "check", import_load, Tokens.BUTTON_H_SM, game.color)
+	load_b.name = "ImportLoad"
+	load_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(load_b)
+	m.content.add_child(row)
+	return m
+
+
+## Import dialog: fills the box from the clipboard.
+func import_paste() -> void:
+	ShareKit.read_clipboard(func(t: String):
+		if is_instance_valid(_import_box):
+			_import_box.text = t.strip_edges()
+			_import_check(_import_box.text))
+
+
+## Import dialog: loads the code in the box, or says why it can't.
+func import_load() -> bool:
+	if not is_instance_valid(_import_box):
+		return false
+	var t := _import_box.text
+	if import_code(t):
+		if is_instance_valid(_import_modal):
+			_import_modal.close()
+		return true
+	_import_status.text = Codes.problem(t)
+	_import_status.add_theme_color_override("font_color", Tokens.DANGER)
+	return false
+
+
+func _import_check(t: String) -> void:
+	if not is_instance_valid(_import_status):
+		return
+	if t.strip_edges() == "":
+		_import_status.text = ""
+		return
+	var why := Codes.problem(t)
+	_import_status.text = why if why != "" else "Looks good: a %d-row wall. Tap Load." % Codes.trimmed(Codes.decode(t)).size()
+	_import_status.add_theme_color_override("font_color", Tokens.DANGER if why != "" else Tokens.SUCCESS)
+
+
 ## Loads a share code into the current slot. Returns false (with a toast) if invalid.
 func import_code(code: String) -> bool:
 	var got := Codes.decode(code)
 	if got.is_empty() or not Codes.playable(got):
 		UI.toast("That isn't a valid level code", "close", Tokens.DANGER)
+		Analytics.track("brick_import_refused", {"why": Codes.problem(code).left(40)})
 		return false
 	rows = Codes.blank()
 	for r in got.size():
@@ -195,7 +291,8 @@ class BrickGrid:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 
 	func cell_size() -> Vector2:
-		return Vector2(size.x / 10.0, minf(size.y / 12.0, size.x / 10.0 * 0.6))
+		# Taller than in-game bricks so each cell is a comfortable touch target on phones.
+		return Vector2(size.x / 10.0, minf(size.y / 12.0, size.x / 10.0 * 0.85))
 
 	func cell_at(p: Vector2) -> Vector2i:
 		var cs := cell_size()

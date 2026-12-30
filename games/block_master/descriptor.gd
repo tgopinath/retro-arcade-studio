@@ -13,11 +13,14 @@ static func make() -> Dictionary:
 		"orientation": "portrait",
 		"theme": {"pattern": "grid"},
 		"scene": "res://games/block_master/block_game.gd",
+		"hub_extras": "res://games/block_master/block_cup.gd",
 		"coins_per_points": 150,
 		"level_count": 32,
 		"modes": [
 			{"id": "classic", "title": "Classic", "icon": "play", "desc": "Endless. Every 10 lines the drop speed rises."},
 			{"id": "time", "title": "Time challenge", "icon": "bolt", "desc": "Score as much as you can in 2 minutes."},
+			# Weekly Cup (block_cup.gd): started from the cup screen, not a hub card.
+			{"id": "cup", "title": "Weekly Cup", "icon": "trophy", "hidden": true, "desc": "The same pieces for everyone this week. 3 attempts, best score counts."},
 			{"id": "levels", "title": "Puzzles", "icon": "grid", "desc": "32 hand-made puzzles: a set board, a fixed piece list and one goal."},
 			{"id": "daily", "title": "Daily puzzle"},
 		],
@@ -26,6 +29,7 @@ static func make() -> Dictionary:
 			{"title": "Rotate", "text": "Tap anywhere on the board to rotate. Blocks nudge off walls if they need to.", "icon": "rotate"},
 			{"title": "Drop", "text": "Swipe down for a fast drop. Swipe up to slam it instantly. The ghost outline shows where it lands.", "icon": "down"},
 			{"title": "Clear & combo", "text": "Fill a whole row to clear it. Clear rows on back-to-back drops to build a combo bonus.", "icon": "star"},
+			{"title": "Weekly Cup", "text": "Every week everyone gets the same piece order. You have 3 attempts; your best score counts and goes up on the weekly board. A new cup starts every Monday.", "icon": "trophy"},
 			{"title": "Puzzles", "text": "Each puzzle gives you a board and a fixed list of blocks. Clear the board (or the lines asked for) before the blocks run out. Use fewer blocks for more stars.", "icon": "grid"},
 		],
 		"controls": "Swipe, tap, or on-screen buttons",

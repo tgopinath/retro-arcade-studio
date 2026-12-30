@@ -18,6 +18,7 @@ static func make() -> Dictionary:
 		"modes": [
 			{"id": "levels", "title": "Continue", "icon": "play", "desc": "Resume at your highest unlocked stage."},
 			{"id": "endless", "title": "Endless", "icon": "restart", "desc": "Stage after stage until your lives run out."},
+			{"id": "lotd", "title": "Level of the day", "icon": "calendar", "desc": "A fresh wall every day, the same for everyone and checked to be clearable."},
 			{"id": "editor", "title": "Level editor", "icon": "grid", "practice": true, "desc": "Paint your own wall, test it, and share it as a code."},
 			{"id": "daily", "title": "Daily"},
 		],
@@ -27,7 +28,8 @@ static func make() -> Dictionary:
 			{"title": "Bricks", "text": "Bright bricks take more hits. Steel never breaks. Red-cored bricks explode and break their neighbours.", "icon": "brick"},
 			{"title": "Power-ups", "text": "Catch capsules: W widens the paddle, M splits the ball, L fires lasers, S slows the ball, + gives a life.", "icon": "bolt"},
 			{"title": "Bosses", "text": "Every 10th stage has a boss. Hit it with the ball and dodge its orbs, which freeze your paddle.", "icon": "trophy"},
-			{"title": "Build & share", "text": "In the Level editor, tap or drag to paint bricks, keep up to 6 walls, test-play them and copy a code to share. Paste a friend's code to play their wall.", "icon": "grid"},
+			{"title": "Build & share", "text": "In the Level editor, tap or drag to paint bricks, keep up to 6 walls, test-play them and share a code. Import a friend's code to play their wall.", "icon": "grid"},
+			{"title": "Level of the day", "text": "Every day brings a new generated wall, the same for every player and checked to be clearable. It gets a little tougher towards the weekend.", "icon": "calendar"},
 		],
 		"controls": "Drag, tap to launch, optional tilt",
 		"skin_slots": [

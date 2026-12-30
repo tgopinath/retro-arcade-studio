@@ -71,7 +71,12 @@ func _run() -> void:
 	for f in _extra_suites():
 		var key: String = f.get_file().get_basename().get_slice("_", 0)
 		if only == "" or only == key:
-			var suite = load(f).new()
+			var scr = load(f)
+			if scr == null or not scr.can_instantiate():
+				section("Extra suite " + f.get_file())
+				check(false, "%s loads (parse error?)" % f.get_file())
+				continue
+			var suite = scr.new()
 			await suite.run(self)
 	if _screens and only == "":
 		await _test_aspect_ratios()
