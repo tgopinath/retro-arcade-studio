@@ -106,6 +106,9 @@ func _build() -> void:
 					dbl.queue_free()))
 		content.add_child(dbl)
 
+	if result.get("board", "") != "":
+		content.add_child(_board_status())
+
 	var acts := UIKit.vbox(12)
 	if result.get("next_level", 0) > 0:
 		var nx := UIKit.button("Next level", "PrimaryButton", "right", func(): game.goto_level(int(result.next_level)), Tokens.BUTTON_H, accent)
@@ -117,6 +120,11 @@ func _build() -> void:
 		var xb := UIKit.button(str(bt[0]), "SecondaryButton", str(bt[1]), bt[2], Tokens.BUTTON_H_SM)
 		xb.name = str(bt[3]) if bt.size() > 3 else "Extra"
 		acts.add_child(xb)
+	if result.get("board", "") != "":
+		var lb := UIKit.button("Leaderboard", "SecondaryButton", "medal", func():
+			game.leave_to(LeaderboardScreen.PATH, {"game_id": game.game_id, "board": str(result.board)}), Tokens.BUTTON_H_SM)
+		lb.name = "Leaderboard"
+		acts.add_child(lb)
 	var again := UIKit.button("Retry" if result.get("won", false) else "Play again", "PrimaryButton" if result.get("next_level", 0) == 0 else "Button", "restart", func(): game.restart(), Tokens.BUTTON_H, accent)
 	again.name = "PlayAgain"
 	acts.add_child(again)
@@ -124,3 +132,36 @@ func _build() -> void:
 	menu.name = "Menu"
 	acts.add_child(menu)
 	content.add_child(acts)
+
+
+## One quiet line about the online board; it updates when the post is answered.
+func _board_status() -> Label:
+	var id := str(result.board)
+	var l := UIKit.label("", "Muted", HORIZONTAL_ALIGNMENT_CENTER, true)
+	l.name = "BoardStatus"
+	if not result.get("board_posted", false):
+		l.text = tr("Online boards are on the web version.") if not GlobalBoards.online_capable() else ""
+		return l
+	l.text = tr("Posting to the online board…")
+	var seq := int(result.get("board_seq", 0))
+	var apply := func(r: Dictionary):
+		if not is_instance_valid(l):
+			return
+		if bool(r.get("online", false)):
+			var improved: Array = r.get("improved", []) if r.get("improved") is Array else []
+			l.text = tr("New online best!") if bool(r.get("best", false)) or not improved.is_empty() \
+				else tr("Posted. Your online best still stands.")
+			l.add_theme_color_override("font_color", Tokens.SUCCESS)
+		else:
+			l.text = tr("Offline for now. Your score will be sent next time you're online.")
+	if not GlobalBoards.answer(seq).is_empty():
+		apply.call(GlobalBoards.answer(seq))
+		return l
+	var on_posted := func(b: String, _r: Dictionary):
+		if b == id and not GlobalBoards.answer(seq).is_empty():
+			apply.call(GlobalBoards.answer(seq))
+	GlobalBoards.posted.connect(on_posted)
+	l.tree_exiting.connect(func():
+		if GlobalBoards.posted.is_connected(on_posted):
+			GlobalBoards.posted.disconnect(on_posted))
+	return l

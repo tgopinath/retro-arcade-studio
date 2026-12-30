@@ -154,6 +154,11 @@ func _game_setup() -> void:
 	_reload_lv = Economy.upgrade_level(game_id, "reload")
 	_engine = Economy.upgrade_level(game_id, "engine")
 	_power_lv = Economy.upgrade_level(game_id, "power")
+	if mode == "daily":   # Daily is the same stage for everyone: starter tank, no upgrades (global board)
+		_armor = 0
+		_reload_lv = 0
+		_engine = 0
+		_power_lv = 0
 	if mode == "custom":
 		record_score = false     # custom maps are practice: no scores, stars or unlocks
 	# Earned tanks for stages already cleared (e.g. saves from before v1.4).

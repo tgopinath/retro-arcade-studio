@@ -90,6 +90,8 @@ func _build() -> void:
 	var specs := [["How to play", "help", _how_to], ["High scores", "list", func(): Router.goto(SCORES, {"game_id": game.id})],
 		["Skins", "palette", func(): Router.goto(SKINS, {"game_id": game.id})],
 		["Achievements", "trophy", func(): Router.goto(ACHIEVEMENTS, {"game_id": game.id})]]
+	if GlobalBoards.has_boards(game.id):
+		specs.insert(2, ["Leaderboards", "medal", func(): Router.goto(LeaderboardScreen.PATH, {"game_id": game.id})])
 	if not game.upgrades.is_empty():
 		specs.append(["Upgrades", "bolt", func(): Router.goto(UPGRADES, {"game_id": game.id})])
 	for spec in specs:

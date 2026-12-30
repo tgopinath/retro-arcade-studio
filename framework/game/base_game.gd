@@ -203,6 +203,8 @@ func end_game(extra: Dictionary = {}) -> void:
 		Achievements.add_stat(game_id, "total_score", score)
 		Achievements.set_stat_max(game_id, "best_score", score)
 	Achievements.add_stat(game_id, "games_played")
+	# Global online boards: only fair runs of a board's own mode go up (see GlobalBoards).
+	var online := GlobalBoards.report_run(self)
 	var result := {
 		"title": extra.get("title", "Game over"),
 		"score": score, "best": max(score, sub.previous_best), "is_best": sub.is_best,
@@ -218,6 +220,10 @@ func end_game(extra: Dictionary = {}) -> void:
 				result.lines.append(["Event reward", "+%d" % int(c)])
 				coins += int(c)
 			result["coins"] = coins
+	if online.board != "":
+		result["board"] = online.board
+		result["board_posted"] = online.posted
+		result["board_seq"] = int(online.get("seq", 0))
 	for k in ["won", "stars", "next_level", "buttons"]:
 		if extra.has(k):
 			result[k] = extra[k]
@@ -293,6 +299,11 @@ func goto_level(n: int) -> void:
 	var p := Router.params.duplicate()
 	p["level"] = n
 	_leave(func(): Router.replace(game.scene, p))
+
+
+## Leaves the run for another screen (e.g. the online leaderboard); Back then returns to the hub.
+func leave_to(path: String, p: Dictionary = {}) -> void:
+	_leave(func(): Router.replace(path, p))
 
 
 func quit_to_menu() -> void:

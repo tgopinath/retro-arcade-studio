@@ -118,6 +118,10 @@ func _game_reset() -> void:
 	max_bombs = 1 + Economy.upgrade_level(game_id, "bombs")
 	blast = 2 + Economy.upgrade_level(game_id, "range")
 	speed_bonus = 0.6 * Economy.upgrade_level(game_id, "boots")
+	if mode == "daily":   # Daily is the same level for everyone: no upgrades (global board)
+		max_bombs = 1
+		blast = 2
+		speed_bonus = 0.0
 	level_n = level if mode == "levels" else (1 if mode == "endless" else 10 + int(seed_value % 60))
 	gems_got = 0
 	round_n = 1

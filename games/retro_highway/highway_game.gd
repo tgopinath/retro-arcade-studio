@@ -113,6 +113,8 @@ func handle_back() -> bool:
 
 func _game_setup() -> void:
 	_vehicle = equipped("vehicle")
+	if mode == "daily":   # Daily is the same race for everyone: stock car, no upgrades (global board)
+		_vehicle = game.skin_slot("vehicle").items[0]
 	_paint = equipped("paint")
 	_wheels = equipped("wheels")
 	stats = DEFAULT_STATS.duplicate()
@@ -121,8 +123,8 @@ func _game_setup() -> void:
 	if mode == "career":
 		career_n = clampi(int(Router.params.get("mission", Career.current())), 1, Career.count())
 		rule = str(Career.mission(career_n).mode)
-	_handling = Economy.upgrade_level(game_id, "handling")
-	_magnet = Economy.upgrade_level(game_id, "magnet")
+	_handling = 0 if mode == "daily" else Economy.upgrade_level(game_id, "handling")
+	_magnet = 0 if mode == "daily" else Economy.upgrade_level(game_id, "magnet")
 	_coin_mult = 1.0 + 0.25 * Economy.upgrade_level(game_id, "coin_value")
 	var owned := 0
 	for it in game.skin_slot("vehicle").items:
@@ -176,7 +178,7 @@ func _game_reset() -> void:
 	night_distance = 0.0
 	coins_run = 0
 	near = 0
-	shield = Economy.upgrade_level(game_id, "armor") + int(stats.armor)
+	shield = (0 if mode == "daily" else Economy.upgrade_level(game_id, "armor")) + int(stats.armor)
 	oncoming_m = 0.0
 	career_cleared = false
 	career_reward = {}
