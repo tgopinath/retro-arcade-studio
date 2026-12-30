@@ -43,6 +43,7 @@ func run(t) -> void:
 	GlobalBoards.bridge = fake
 	SaveManager.section("global_boards").clear()
 	GlobalBoards._bind()
+	GlobalBoards.web = false
 	Settings.set_value("game_speed", 1.0)
 	for g in ["snake_evolution", "circus_jump", "bomb_maze", "retro_highway", "tank_battle"]:
 		Difficulty.set_for(g, "normal")
@@ -195,6 +196,14 @@ func run(t) -> void:
 	fake.hold = false
 	GlobalBoards.timeout = GlobalBoards.TIMEOUT
 	fake.up = false
+	GlobalBoards.web = true
+	fake.calls.clear()
+	r = GlobalBoards.submit("ra-gold-time", 4800)
+	t.check(not r.posted and r.reason == "no-sdk" and GlobalBoards.pending().size() == 1, "web build whose SDK failed to load: kept and queued")
+	GlobalBoards.top("ra-gold-time", "all", func(x): got[0] = x)
+	t.check(not got[0].online and not got[0].get("platform", true) and str(got[0].note).contains("offline"), "web build whose SDK failed: offline note, not 'web version'")
+	GlobalBoards.web = false
+	GlobalBoards.pending().clear()
 	fake.calls.clear()
 	r = GlobalBoards.submit("ra-gold-time", 5000)
 	t.check(not r.posted and r.reason == "offline-platform" and fake.calls.is_empty(), "no SDK (Android/desktop): kept locally, nothing sent")
@@ -268,5 +277,6 @@ func run(t) -> void:
 		if str(k).begins_with("retro_highway:") or str(k).begins_with("tank_battle:") or str(k).begins_with("bomb_maze:"):
 			ups.erase(k)
 	GlobalBoards.bridge = real
+	GlobalBoards.web = OS.has_feature("web")
 	SaveManager.section("global_boards").clear()
 	GlobalBoards._bind()

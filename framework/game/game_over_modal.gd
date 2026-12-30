@@ -140,7 +140,10 @@ func _board_status() -> Label:
 	var l := UIKit.label("", "Muted", HORIZONTAL_ALIGNMENT_CENTER, true)
 	l.name = "BoardStatus"
 	if not result.get("board_posted", false):
-		l.text = tr("Online boards are on the web version.") if not GlobalBoards.online_capable() else ""
+		if result.get("board_reason", "") == "no-sdk":
+			l.text = tr("Couldn't reach the online boards. Your score will be sent next time.")
+		elif result.get("board_reason", "") == "offline-platform":
+			l.text = tr("Online boards are on the web version.")
 		return l
 	l.text = tr("Posting to the online board…")
 	var seq := int(result.get("board_seq", 0))

@@ -71,15 +71,20 @@ class JsBridge:
 		_n += 1
 		var id := _n
 		var cb := JavaScriptBridge.create_callback(func(a: Array):
-			_cbs.erase.call_deferred(id)   # keep the JS callback alive until it has returned
+			_drop.call_deferred(id)   # keep the JS callback alive until it has returned
 			var r = JSON.parse_string(str(a[0])) if a.size() > 0 else null
 			done.call(r if r is Dictionary else {"online": false, "reason": "bad-reply"}))
 		_cbs[id] = cb
 		_shim.request(op, JSON.stringify(args), cb)
 
+	func _drop(id: int) -> void:
+		_cbs.erase(id)
+
 
 ## Any object with available() -> bool and request(op, args, done: Callable).
 var bridge = null
+## True in the web build (tests flip it): there a missing SDK means "offline", elsewhere "web only".
+var web := OS.has_feature("web")
 ## Seconds before a request counts as offline (tests shorten it).
 var timeout := TIMEOUT
 var _d: Dictionary
@@ -91,6 +96,25 @@ func _ready() -> void:
 	bridge = JsBridge.new()
 	_bind()
 	SaveManager.reset_done.connect(_bind)
+	if OS.has_feature("web") and OS.is_debug_build():
+		_debug_hook()
+
+
+## Debug web builds only (end-to-end checks against the emulator): from the browser console,
+## raBoardsDebug.run('submit', board, value, date) or raBoardsDebug.run('top', board, period)
+## goes through this service; the answer lands in raBoardsDebug.last (JSON).
+var _debug_cb = null
+func _debug_hook() -> void:
+	JavaScriptBridge.eval("window.raBoardsDebug = { last: null, runs: 0 };", true)
+	var w = JavaScriptBridge.get_interface("raBoardsDebug")
+	_debug_cb = JavaScriptBridge.create_callback(func(a: Array):
+		var keep := func(r): w.last = JSON.stringify(r)
+		w.runs = int(w.runs) + 1
+		if str(a[0]) == "submit":
+			keep.call(submit(str(a[1]), int(a[2]), str(a[3]) if a.size() > 3 and a[3] != null else "", keep))
+		else:
+			top(str(a[1]), str(a[2]), keep))
+	w.run = _debug_cb
 
 
 func _bind() -> void:
@@ -171,6 +195,9 @@ func submit(id: String, value: int, date := "", done := Callable()) -> Dictionar
 		return {"board": id, "posted": false, "reason": "out-of-range" if BOARDS.has(id) else "unknown-board"}
 	var best := _remember(id, value, date)
 	if not online_capable():
+		if web:   # the SDK didn't load (offline or blocked): try again next time
+			_queue(id, value, date)
+			return {"board": id, "posted": false, "reason": "no-sdk", "local_best": best}
 		return {"board": id, "posted": false, "reason": "offline-platform", "local_best": best}
 	_seq += 1
 	var seq := _seq
@@ -242,7 +269,7 @@ func top(id: String, period: String, done: Callable, limit := 25) -> void:
 	if not period in b.periods:
 		period = b.periods[0]
 	if not online_capable():
-		done.call(_offline(id, period, "", true))
+		done.call(_offline(id, period, "", not web))
 		return
 	var args := {"board": id, "period": period, "limit": limit}
 	if b.mode == "daily":
