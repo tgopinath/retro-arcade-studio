@@ -110,6 +110,7 @@ static func make() -> Dictionary:
 		"theme": {"pattern": "stripes"},
 		"scene": "res://games/retro_highway/highway_game.gd",
 		"coins_per_points": 200,
+		"hub_extras": "res://games/retro_highway/highway_language.gd",
 		"modes": [
 			{"id": "endless", "title": "Endless", "icon": "play", "desc": "City, desert, coast and forest, then day turns to night."},
 			{"id": "night", "title": "Night drive", "icon": "star", "desc": "Always night, with headlights only. Points x1.5."},

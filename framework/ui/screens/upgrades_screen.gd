@@ -50,17 +50,17 @@ func _card(u: Dictionary) -> Control:
 	row.add_child(v)
 	var b: Button
 	if maxed:
-		b = UIKit.button("MAX", "Button", "check", func(): UI.toast(str(u.name) + " is fully upgraded", "check"), Tokens.BUTTON_H_SM)
+		b = UIKit.button("MAX", "Button", "check", func(): UI.toast(tr("%s is fully upgraded") % tr(str(u.name)), "check"), Tokens.BUTTON_H_SM)
 	else:
 		var price := int(prices[lv])
 		b = UIKit.button(str(price), "AccentButton", "coin", func():
 			if Economy.buy_upgrade(game.id, u.id, price):
 				Audio.play("buy")
-				UI.toast("%s level %d" % [u.name, lv + 1], "bolt", Tokens.SUCCESS)
+				UI.toast(tr("%s level %d") % [tr(str(u.name)), lv + 1], "bolt", Tokens.SUCCESS)
 				_render()
 			else:
 				Audio.play("error")
-				UI.toast("You need %d more coins" % (price - Economy.coins), "coin", Tokens.DANGER), Tokens.BUTTON_H_SM)
+				UI.toast(tr("You need %d more coins") % (price - Economy.coins), "coin", Tokens.DANGER), Tokens.BUTTON_H_SM)
 	b.name = "Upgrade_" + str(u.id)
 	b.custom_minimum_size.x = 150
 	b.size_flags_horizontal = Control.SIZE_SHRINK_END

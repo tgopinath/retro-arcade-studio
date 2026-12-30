@@ -21,6 +21,7 @@ boot_splash/bg_color=Color(0.067, 0.082, 0.18, 1)
 
 SaveManager="*res://framework/autoload/save_manager.gd"
 Settings="*res://framework/autoload/settings.gd"
+Lang="*res://framework/autoload/lang.gd"
 Analytics="*res://framework/autoload/analytics.gd"
 Audio="*res://framework/autoload/audio.gd"
 Scores="*res://framework/autoload/scores.gd"

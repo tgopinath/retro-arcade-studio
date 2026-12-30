@@ -6,7 +6,7 @@ effect and music loop is original and generated in code. The project ships no th
 audio or level layouts.
 
 > **Status: v1.3 (depth pass) on top of v1.2, v1.1, Batch 1 and Batch 2.** Ten playable games plus **Pop Lab**, a framework test
-> game that only appears in debug builds. Latest automated run: **1356 checks passed, 0 failed**.
+> game that only appears in debug builds. Latest automated run: **1550 checks passed, 0 failed**.
 > The v1.0 games were played on the Android emulator; v1.1 features are tested headless. See [TESTING.md](TESTING.md).
 
 ## Games
@@ -100,10 +100,26 @@ shared framework.
   gentler ramp in 3-hit bricks, explosives, steel and sliders. Boss HP grows half as fast past 250 (500 on
   level 500). Stars count out of 1,500.
 
+**Added after v1.4 (accessibility and languages, tested headless):**
+- **Circus Jump: one-touch mode.** A *One-touch controls* switch on the Circus hub (off by default,
+  `Settings "circus_one_touch"`) makes every act playable with a single tap anywhere: tap to jump (a hop on the
+  tightrope), tap again while rising to jump higher, tap in the air (or at the edge of a trampoline) to ready
+  a super bounce. Tightrope balance and ducking under pies are automatic; swipes and holding a side do
+  nothing. `tests/extra/circus_one_touch.gd` clears all five acts (test layouts and levels 6–10) and the
+  editor's sample shows with a bot that only taps.
+- **Retro Highway: 7 languages.** English, Tamil, Hindi, Spanish, Portuguese (Brazil), Indonesian and French
+  for Highway's screens (hub, modes, how-to, career, garage/paint/wheels, upgrades, missions, awards, in-run
+  banners and results) and the shared screens it shows (pause, game over, tutorial, skins, upgrades). A
+  *Language* button on the Highway hub cycles Auto → English → தமிழ் → हिन्दी → Español → Português (Brasil) →
+  Bahasa Indonesia → Français; Auto (the default) follows the phone's language. Other games stay in English
+  for now (`framework/autoload/lang.gd`, `Lang.SCOPED`). Vehicle names stay in English as product names.
+  > **The translations were machine-written (by an AI model) and need review by native speakers before
+  > release.** Strings live in `i18n/<lang>.po`, generated from the table in `tools/i18n_highway.py`.
+
 ## Asset list
 
-The repo contains no image, audio or font files apart from `icon.svg`. Everything else is
-generated at runtime.
+The repo contains no image or audio files apart from `icon.svg`, and only SIL-OFL fonts. Everything
+else is generated at runtime.
 
 | Asset | Source |
 |---|---|
@@ -112,7 +128,8 @@ generated at runtime.
 | Characters, enemies, tiles, vehicles, scenery | Each game's `_draw()` |
 | Sound effects (20) | `framework/autoload/audio.gd`, oscillator synthesis |
 | Music (menu + one loop per game) | Note patterns in each `descriptor.gd`, rendered on a worker thread |
-| Fonts | System font (Roboto/Noto on Android) |
+| Fonts | Bundled OFL Nunito and Fredoka (`framework/ui/fonts`); Tamil and Devanagari fall back to the phone's own script fonts (Noto Sans Tamil / Devanagari on Android; see `UI.SCRIPT_FONTS`) |
+| Translations | `i18n/*.po` (machine-written, need native review), from `tools/i18n_highway.py` |
 
 ## Level data
 
@@ -189,7 +206,7 @@ retro-arcade-studio/
 │   ├── snake_evolution/  block_master/  brick_breaker/  retro_highway/  balloon_pop/
 │   ├── maze_runner/  tank_battle/  circus_jump/  bomb_maze/  gold_escape/
 │   └── sandbox/                 # Pop Lab (debug builds only)
-├── tests/test_runner.gd         # 1356 automated checks with tests/extra/*.gd (excluded from exports)
+├── tests/test_runner.gd         # 1550 automated checks with tests/extra/*.gd (excluded from exports)
 ├── README.md / TESTING.md
 └── build/                       # APK output (git-ignored)
 ```
@@ -221,6 +238,8 @@ The Batch 2 games reused these without duplicating them:
 
 - Touch first: swipes, taps, holds, drags, a multi-touch d-pad, joystick and action buttons, and
   optional tilt.
+- Circus Jump has a one-touch mode (every act with a single tap; auto-balance and auto-duck).
+- Retro Highway speaks 7 languages (machine-written, pending native review) and follows the phone's language.
 - Settings: reduced motion, high contrast, colour-blind palette, text size 100/115/130%, game speed
   assist 100/85/70%, a left-handed layout, and on/off switches for on-screen controls and vibration.
 - The Android back button closes dialogs, pauses during play, otherwise navigates back, and asks
@@ -327,7 +346,10 @@ No progression needs ads or purchases. Every cosmetic and upgrade can be earned 
   show a skilled player could finish may still be reported as not passable (and can't be shared).
 - **Season pass XP pacing** (3,975 XP for all 30 tiers, about 50–60 runs per event) is a first guess,
   not tuned from play data.
-- **System fonts.** A bundled display font would strengthen the identity.
+- **Tamil and Devanagari use system fonts.** Android ships Noto Sans Tamil and Devanagari, so the Highway
+  translations render there, but the repo doesn't bundle them yet. To bundle, add the OFL files as
+  `framework/ui/fonts/NotoSansTamil.ttf` and `NotoSansDevanagari.ttf` (with their OFL.txt); `UI` picks them up.
+- **Translations are machine-written** and cover Retro Highway (plus the shared screens it shows) only.
 - **Device coverage:** Android API 36 emulator (1080×2400, software GPU) only. The emulator runs at a
   low frame rate, so 60 FPS on low-end phones is not yet measured on real hardware.
 - **Generated levels** are validated for solvability, not hand-tuned for difficulty curve. Some

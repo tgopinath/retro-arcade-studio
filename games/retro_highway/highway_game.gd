@@ -205,15 +205,15 @@ func _game_reset() -> void:
 func _game_start() -> void:
 	if career_n > 0:
 		var m := Career.mission(career_n)
-		hud.banner("MISSION %d: %s" % [career_n, str(m.desc).to_upper()], Tokens.ACCENT, 1.2)
+		hud.banner(tr("MISSION %d: %s") % [career_n, tr(str(m.desc)).to_upper()], Tokens.ACCENT, 1.2)
 	elif rule == "trial":
-		hud.banner("REACH %d m!" % int(TRIAL_LEN), Tokens.ACCENT, 0.8)
+		hud.banner(tr("REACH %d m!") % int(TRIAL_LEN), Tokens.ACCENT, 0.8)
 	elif rule == "twoway":
-		hud.banner("ONCOMING TRAFFIC ON THE LEFT!", Tokens.SECONDARY, 0.8)
+		hud.banner(tr("ONCOMING TRAFFIC ON THE LEFT!"), Tokens.SECONDARY, 0.8)
 	elif rule == "police":
-		hud.banner("LOSE THE POLICE!", Tokens.DANGER, 0.8)
+		hud.banner(tr("LOSE THE POLICE!"), Tokens.DANGER, 0.8)
 	elif shield > 0:
-		hud.banner("SHIELD x%d" % shield, Tokens.SECONDARY, 0.7)
+		hud.banner(tr("SHIELD x%d") % shield, Tokens.SECONDARY, 0.7)
 
 
 # --- environment ---------------------------------------------------------------
@@ -325,7 +325,7 @@ func _step_traffic(delta: float) -> void:
 				invuln = 1.4
 				_smash(c, r)
 				traffic.remove_at(i)
-				hud.banner("SHIELD SAVED YOU!", Tokens.SECONDARY, 0.7)
+				hud.banner(tr("SHIELD SAVED YOU!"), Tokens.SECONDARY, 0.7)
 				continue
 			elif rule == "trial":
 				time_left -= TRIAL_CRASH_PENALTY
@@ -333,7 +333,7 @@ func _step_traffic(delta: float) -> void:
 				speed *= 0.5
 				_smash(c, r)
 				traffic.remove_at(i)
-				hud.banner("CRASH  -%ds" % int(TRIAL_CRASH_PENALTY), Tokens.DANGER, 0.7)
+				hud.banner(tr("CRASH  -%ds") % int(TRIAL_CRASH_PENALTY), Tokens.DANGER, 0.7)
 				continue
 			else:
 				_crash(c, r)
@@ -347,7 +347,7 @@ func _step_traffic(delta: float) -> void:
 					police_gap = minf(POLICE_MAX_GAP, police_gap + 6.0)
 				var against := in_oncoming_lane()
 				add_score(ONCOMING_NEAR if against else NEAR_BONUS, Vector2(player_x, player_y - 90), Tokens.SECONDARY)
-				fx.float_text(Vector2(player_x, player_y - 130), "HEAD-ON MISS!" if against else "NEAR MISS!", Tokens.SECONDARY, 30)
+				fx.float_text(Vector2(player_x, player_y - 130), tr("HEAD-ON MISS!") if against else tr("NEAR MISS!"), Tokens.SECONDARY, 30)
 				Audio.play("whoosh")
 				UI.haptic(10)
 		if c.y > view_size.y + car_len * 3 or c.y < -view_size.y * 2.0 - car_len * 4:
@@ -487,20 +487,20 @@ func _trial_update(delta: float) -> bool:
 		var add: float = diff(14.0, 12.0, 10.0)
 		time_left += add
 		next_cp += TRIAL_CP
-		hud.banner("CHECKPOINT  +%ds" % int(add), Tokens.SUCCESS, 0.6)
+		hud.banner(tr("CHECKPOINT  +%ds") % int(add), Tokens.SUCCESS, 0.6)
 		Audio.play("powerup")
 	if distance >= TRIAL_LEN:
 		trial_finished = true
 		var bonus := 2000 + int(maxf(time_left, 0.0) * 50.0)
 		add_score(bonus)
 		if career_n > 0 and career_value() >= float(Career.mission(career_n).goal):
-			_career_clear([["Time left", "%.1f s" % maxf(time_left, 0.0)], ["Finish bonus", bonus]])
+			_career_clear([[tr("Time left"), "%.1f s" % maxf(time_left, 0.0)], [tr("Finish bonus"), bonus]])
 			return true
-		end_game({"title": "Finish!", "won": true, "lines": [["Time left", "%.1f s" % maxf(time_left, 0.0)], ["Finish bonus", bonus]]})
+		end_game({"title": tr("Finish!"), "won": true, "lines": [[tr("Time left"), "%.1f s" % maxf(time_left, 0.0)], [tr("Finish bonus"), bonus]]})
 		return true
 	if time_left <= 0.0:
 		time_left = 0.0
-		end_game({"title": "Time up!", "lines": [["Short by", "%d m" % int(TRIAL_LEN - distance)]]})
+		end_game({"title": tr("Time up!"), "lines": [[tr("Short by"), "%d m" % int(TRIAL_LEN - distance)]]})
 		return true
 	return false
 
@@ -519,7 +519,7 @@ func _police_update(delta: float) -> bool:
 		Audio.play("hit")
 		shake(16)
 		UI.haptic(120)
-		end_game({"title": "Busted!"})
+		end_game({"title": tr("Busted!")})
 		return true
 	return false
 
@@ -544,12 +544,12 @@ func _career_clear(lines: Array = []) -> void:
 	career_reward = Career.complete(career_n)
 	var m := Career.mission(career_n)
 	if not career_reward.is_empty():
-		lines.append(["Mission reward", "+%d" % int(career_reward.coins)])
+		lines.append([tr("Mission reward"), "+%d" % int(career_reward.coins)])
 		if str(career_reward.vehicle) != "":
-			lines.append(["New vehicle", _vehicle_name(str(career_reward.vehicle))])
+			lines.append([tr("New vehicle"), _vehicle_name(str(career_reward.vehicle))])
 		if career_n < Career.count():
-			lines.append(["Next mission", "%d. %s" % [career_n + 1, Career.mission(career_n + 1).title]])
-	end_game({"title": "Mission complete!", "won": true, "lines": [["Mission", "%d. %s" % [career_n, m.title]]] + lines})
+			lines.append([tr("Next mission"), "%d. %s" % [career_n + 1, tr(Career.mission(career_n + 1).title)]])
+	end_game({"title": tr("Mission complete!"), "won": true, "lines": [[tr("Mission"), "%d. %s" % [career_n, tr(m.title)]]] + lines})
 
 
 func _vehicle_name(id: String) -> String:
@@ -564,7 +564,7 @@ func _crash(c: Dictionary, r: Rect2) -> void:
 	_smash(c, r)
 	shake(22)
 	UI.haptic(120)
-	end_game({"title": "Crashed!"})
+	end_game({"title": tr("Crashed!")})
 
 
 func _smash(_c: Dictionary, r: Rect2) -> void:
@@ -597,12 +597,12 @@ func _update_info() -> void:
 
 
 func _result_lines() -> Array:
-	var out := [["Distance", "%d m" % int(distance)], ["Near misses", near], ["Coins picked", coins_run]]
+	var out := [[tr("Distance"), "%d m" % int(distance)], [tr("Near misses"), near], [tr("Coins picked"), coins_run]]
 	if rule == "twoway":
-		out.append(["Oncoming lanes", "%d m" % int(oncoming_m)])
+		out.append([tr("Oncoming lanes"), "%d m" % int(oncoming_m)])
 	if career_n > 0 and not career_cleared:
 		var m := Career.mission(career_n)
-		out.append(["Mission %d" % career_n, "%d / %d" % [int(career_value()), int(m.goal)]])
+		out.append([tr("Mission %d") % career_n, "%d / %d" % [int(career_value()), int(m.goal)]])
 	return out
 
 
@@ -678,12 +678,12 @@ func _draw() -> void:
 			var b := Vector2(pr2.end.x - 8, pr2.position.y)
 			draw_colored_polygon(PackedVector2Array([a, b, b + Vector2(90, -420), a + Vector2(-90, -420)]), Color(1, 0.95, 0.7, 0.16))
 	if in_oncoming_lane() and not crashed:
-		draw_string(ThemeDB.fallback_font, Vector2(0, view_size.y * 0.2), "ONCOMING  x2", HORIZONTAL_ALIGNMENT_CENTER, view_size.x, 30, Color(Tokens.SECONDARY, 0.85))
+		draw_string(ThemeDB.fallback_font, Vector2(0, view_size.y * 0.2), tr("ONCOMING  x2"), HORIZONTAL_ALIGNMENT_CENTER, view_size.x, 30, Color(Tokens.SECONDARY, 0.85))
 	# Environment label at boundaries
 	var into := fmod(distance, ENV_LEN)
 	if into < 60.0 and distance > 60.0:
 		var font := ThemeDB.fallback_font
-		draw_string(font, Vector2(0, view_size.y * 0.35), e.name.to_upper() + ("  ·  NIGHT" if night else ""), HORIZONTAL_ALIGNMENT_CENTER, view_size.x, 40, Color(1, 1, 1, 1.0 - into / 60.0))
+		draw_string(font, Vector2(0, view_size.y * 0.35), tr(str(e.name)).to_upper() + (tr("  ·  NIGHT") if night else ""), HORIZONTAL_ALIGNMENT_CENTER, view_size.x, 40, Color(1, 1, 1, 1.0 - into / 60.0))
 
 
 ## Player colours: the vehicle's own unless a paint job is equipped.

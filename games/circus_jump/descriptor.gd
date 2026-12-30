@@ -16,6 +16,7 @@ static func make() -> Dictionary:
 		"coins_per_points": 40,
 		"level_count": 40,
 		"level_extras": "res://games/circus_jump/circus_tickets.gd",
+		"hub_extras": "res://games/circus_jump/circus_one_touch.gd",
 		"modes": [
 			{"id": "levels", "title": "Continue", "icon": "play", "desc": "The next act of your circus tour."},
 			{"id": "time", "title": "Grand show", "icon": "bolt", "desc": "All five acts back to back against the clock."},
@@ -32,10 +33,11 @@ static func make() -> Dictionary:
 			{"title": "Power-ups", "text": "Grab spring shoes (higher jumps), a safety net (saves one slip), slow-time and a star magnet. Active power-ups show under the score.", "icon": "bolt"},
 			{"title": "Golden tickets", "text": "Every level hides 3 golden tickets off the usual path: hold a jump or a hop, or risk a super bounce, to reach them. You never need them to finish. Find all 24 in one act for a 250-coin bonus.", "icon": "gift"},
 			{"title": "Show editor", "text": "Paint a show of up to 40 columns: platforms, moving platforms, trampolines, tightrope, hoops, hazards and stars. Keep 6 shows, play them, and tap Check to let the autopilot try. Only shows it can finish can be shared as a CJ1- code.", "icon": "grid"},
+			{"title": "One-touch", "text": "Turn on One-touch controls on this screen to play with a single tap anywhere: tap to jump or hop, tap again while rising to go higher, tap in the air (or at the edge of a trampoline) for a super bounce. Balance and ducking under pies happen by themselves.", "icon": "up"},
 			{"title": "Tilt", "text": "Turn on Tilt controls in Settings to balance on the tightrope by tilting the phone.", "icon": "gear"},
 			{"title": "Stars", "text": "Every act hides 3 stars, which decide your rating. Unlock new performers and costumes in Skins.", "icon": "star"},
 		],
-		"controls": "Tap / hold to jump, swipe down to duck, hold sides to balance",
+		"controls": "Tap / hold to jump, swipe down to duck, hold sides to balance; optional one-touch mode",
 		"skin_slots": [
 			{"slot": "performer", "title": "Performers", "items": [
 				{"id": "tumbler", "name": "Tumbler", "price": 0, "hat": "cap", "colors": ["#ff5a5a", "#ffc93c", "#5a3a2a"]},

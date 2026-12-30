@@ -18,7 +18,7 @@ func _build() -> void:
 		if g == null or g.achievements.is_empty():
 			continue
 		any = true
-		body.add_child(section_title("%s  ·  %d / %d" % [g.title, Achievements.unlocked_count(id), g.achievements.size()]))
+		body.add_child(section_title("%s  ·  %d / %d" % [tr(g.title), Achievements.unlocked_count(id), g.achievements.size()]))
 		for d in g.achievements:
 			body.add_child(_row(id, d))
 	if not any:

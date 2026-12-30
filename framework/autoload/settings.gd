@@ -19,6 +19,8 @@ const DEFAULTS := {
 	"onscreen_controls": true, # show d-pads / buttons where a game supports them
 	"left_handed": false,      # mirror on-screen controls
 	"tilt_controls": false,    # optional tilt steering where a game supports it
+	"language": "auto",        # "auto" = device locale, or a Lang.CODES code (translated games only)
+	"circus_one_touch": false, # Circus Jump: play every act with a single tap (hub switch)
 }
 
 var _s: Dictionary

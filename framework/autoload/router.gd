@@ -114,6 +114,7 @@ func _switch(path: String, p: Dictionary) -> void:
 	var old := get_tree().current_scene
 	params = p
 	current_path = path
+	Lang.apply(p)     # translated games get their language before the screen builds
 	var node := _instantiate(path)
 	if old:
 		old.queue_free()

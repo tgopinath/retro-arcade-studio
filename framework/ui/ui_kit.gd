@@ -135,7 +135,7 @@ static func stagger_in(items: Array, delay := 0.05) -> void:
 
 ## Section caption: small, wide-tracked, muted.
 static func caption(text: String) -> Label:
-	var l := label(text.to_upper(), "Caption")
+	var l := label(TranslationServer.translate(text).to_upper(), "Caption")   # translate before upper-casing
 	return l
 
 

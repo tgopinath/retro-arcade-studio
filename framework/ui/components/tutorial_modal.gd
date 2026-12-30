@@ -41,7 +41,7 @@ func _build() -> void:
 	_dots.alignment = BoxContainer.ALIGNMENT_CENTER
 	content.add_child(_dots)
 	if game.controls != "":
-		var ctl := UIKit.label("Controls: " + game.controls, "Muted", HORIZONTAL_ALIGNMENT_CENTER, true)
+		var ctl := UIKit.label(tr("Controls: %s") % tr(game.controls), "Muted", HORIZONTAL_ALIGNMENT_CENTER, true)
 		content.add_child(ctl)
 	var nav := UIKit.hbox(12)
 	_prev = UIKit.button("Back", "GhostButton", "left", func(): _go(_page - 1))

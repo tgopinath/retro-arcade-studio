@@ -23,14 +23,14 @@ func _build() -> void:
 	var hv := UIKit.vbox(8)
 	var n := Career.done()
 	var total := Career.count()
-	var t := UIKit.label("%d / %d missions complete" % [n, total], "Heading")
+	var t := UIKit.label(tr("%d / %d missions complete") % [n, total], "Heading")
 	t.name = "CareerCount"
 	hv.add_child(t)
 	var bar := UIKit.SegmentBar.new()
 	bar.value = float(n) / float(total)
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hv.add_child(bar)
-	var next_txt := "Career complete! Replay any mission." if n >= total else "Next: %d. %s" % [n + 1, Career.mission(n + 1).title]
+	var next_txt := tr("Career complete! Replay any mission.") if n >= total else tr("Next: %d. %s") % [n + 1, tr(Career.mission(n + 1).title)]
 	hv.add_child(UIKit.label(next_txt, "Muted", HORIZONTAL_ALIGNMENT_LEFT, true))
 	head.add_child(hv)
 	body.add_child(head)
@@ -52,9 +52,9 @@ func _row(i: int) -> Control:
 	var txt := UIKit.vbox(2)
 	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	txt.add_child(UIKit.label(str(m.title), "" if open else "Muted"))
-	var sub := "%s · %s" % [Career.mode_name(i), str(m.desc)]
+	var sub := "%s · %s" % [tr(Career.mode_name(i)), tr(str(m.desc))]
 	txt.add_child(UIKit.label(sub, "Muted", HORIZONTAL_ALIGNMENT_LEFT, true))
-	var reward := "+%d coins" % int(m.coins)
+	var reward := tr("+%d coins") % int(m.coins)
 	if m.has("vehicle"):
 		reward += " + " + str(_vehicle_name(str(m.vehicle)))
 	txt.add_child(UIKit.label(reward, "Small"))
@@ -83,7 +83,7 @@ func _vehicle_name(id: String) -> String:
 ## Starts mission i (only cleared missions and the next one are open).
 func play(i: int) -> void:
 	if not Career.is_open(i):
-		UI.toast("Clear mission %d first" % (i - 1), "lock", Tokens.TEXT_MUTED)
+		UI.toast(tr("Clear mission %d first") % (i - 1), "lock", Tokens.TEXT_MUTED)
 		return
 	Router.goto(game.scene, {"game_id": GAME, "mode": "career", "mission": i})
 

@@ -40,7 +40,7 @@ func _build() -> void:
 	score_l.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.1, 0.6))
 	score_l.add_theme_constant_override("outline_size", 12)
 	content.add_child(score_l)
-	content.add_child(UIKit.label("Best  %d" % int(result.get("best", 0)), "Muted", HORIZONTAL_ALIGNMENT_CENTER))
+	content.add_child(UIKit.label(tr("Best  %d") % int(result.get("best", 0)), "Muted", HORIZONTAL_ALIGNMENT_CENTER))
 	var tw := create_tween()
 	tw.tween_method(func(v: float): score_l.text = str(int(v)), 0.0, float(score), 0.6 if not Settings.reduced_motion else 0.01)
 
@@ -79,14 +79,14 @@ func _build() -> void:
 	var crow := UIKit.hbox(8)
 	crow.alignment = BoxContainer.ALIGNMENT_CENTER
 	crow.add_child(ArcadeIcon.make("coin", 36, Tokens.ACCENT))
-	_coins_label = UIKit.label("+%d coins" % coins, "Heading")
+	_coins_label = UIKit.label(tr("+%d coins") % coins, "Heading")
 	crow.add_child(_coins_label)
 	content.add_child(crow)
 
 	if result.has("daily_target"):
 		var ok: bool = int(result.get("daily_reward", 0)) > 0
-		var msg := ("Daily challenge complete!  +%d" % int(result.daily_reward)) if ok else \
-			("Daily target: %d" % int(result.daily_target)) + ("  (already done today)" if result.get("daily_already", false) else "")
+		var msg := (tr("Daily challenge complete!  +%d") % int(result.daily_reward)) if ok else \
+			(tr("Daily target: %d") % int(result.daily_target)) + (tr("  (already done today)") if result.get("daily_already", false) else "")
 		var dl := UIKit.label(msg, "", HORIZONTAL_ALIGNMENT_CENTER, true)
 		dl.add_theme_color_override("font_color", Tokens.SUCCESS if ok else Tokens.TEXT_MUTED)
 		content.add_child(dl)
@@ -102,7 +102,7 @@ func _build() -> void:
 					_doubled = true
 					Economy.add_coins(coins, "double_coins")
 					Audio.play("coin")
-					_coins_label.text = "+%d coins" % (coins * 2)
+					_coins_label.text = tr("+%d coins") % (coins * 2)
 					dbl.queue_free()))
 		content.add_child(dbl)
 

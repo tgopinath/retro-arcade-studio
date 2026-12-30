@@ -55,7 +55,7 @@ func _reward_card() -> Control:
 	var txt := UIKit.vbox(2)
 	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	txt.add_child(UIKit.label("Bonus coins", "Heading"))
-	txt.add_child(UIKit.label("Optional: watch a short ad for +%d coins (%d left today)" % [FREE_COINS, _free_left()], "Muted", HORIZONTAL_ALIGNMENT_LEFT, true))
+	txt.add_child(UIKit.label(tr("Optional: watch a short ad for +%d coins (%d left today)") % [FREE_COINS, _free_left()], "Muted", HORIZONTAL_ALIGNMENT_LEFT, true))
 	row.add_child(txt)
 	var b := UIKit.button("Watch", "SecondaryButton", "", Callable(), Tokens.BUTTON_H_SM)
 	b.name = "WatchAd"
@@ -140,13 +140,13 @@ func _on_item(slot: String, it: Dictionary) -> void:
 		return
 	if not Economy.can_afford(price):
 		Audio.play("error")
-		UI.toast("You need %d more coins" % (price - Economy.coins), "coin", Tokens.DANGER)
+		UI.toast(tr("You need %d more coins") % (price - Economy.coins), "coin", Tokens.DANGER)
 		return
-	UI.confirm("Unlock %s?" % it.name, "Spend %d coins on this cosmetic." % price, "Unlock", func():
+	UI.confirm(tr("Unlock %s?") % tr(str(it.name)), tr("Spend %d coins on this cosmetic.") % price, "Unlock", func():
 		if Economy.buy(game.id, it.id, price):
 			Audio.play("buy")
 			Economy.equip(game.id, slot, it.id)
-			UI.toast("Unlocked " + str(it.name), "palette", Tokens.SUCCESS)
+			UI.toast(tr("Unlocked %s") % tr(str(it.name)), "palette", Tokens.SUCCESS)
 			_render(), "AccentButton")
 
 

@@ -6,6 +6,11 @@ extends BaseGame
 ## Each level also hides 3 golden tickets off the main path (see circus_tickets.gd).
 ## v1.3: mode "editor" hosts the show editor (circus_editor.gd) and mode
 ## "custom" plays a show built there (act CUSTOM_ACT, see circus_custom.gd).
+## One-touch mode (Settings "circus_one_touch", off by default, toggled on the
+## hub): every act plays with a single tap anywhere. Tap to jump (a hop on the
+## tightrope), tap again while rising to jump higher, tap in the air (or at
+## the edge of a trampoline) to ready a super bounce. Balance and ducking
+## under pies are automatic. See _on_touch_one().
 
 const Tickets := preload("res://games/circus_jump/circus_tickets.gd")
 const Custom := preload("res://games/circus_jump/circus_custom.gd")
@@ -98,6 +103,9 @@ var custom_layout: Dictionary = {}     # mode "custom": the show being played
 var custom_plan: Array = []            # autopilot plan for custom_layout (set by tests / Check)
 var custom_stars := 0
 var bounces := 0                       # trampoline bounces this attempt
+var one_touch := false                 # Settings "circus_one_touch" (read at the start of a run)
+var _boost := false                    # one-touch: this jump's rise uses hold gravity
+var _super_armed := false              # one-touch: the next trampoline landing is a super bounce
 
 
 # --- show editor host --------------------------------------------------------
@@ -146,6 +154,7 @@ func _game_setup() -> void:
 	input.touch_down.connect(_on_touch)
 	input.dragged.connect(func(p, _r): _touch_x = p.x)
 	input.swiped.connect(_on_swipe)
+	one_touch = bool(Settings.get_value("circus_one_touch"))
 	practice = mode == "practice"
 	_hz = diff(0.85, 1.0, 1.15)
 	if mode == "custom":
@@ -239,6 +248,9 @@ func _build_act() -> void:
 	ducking = 0.0
 	balance = 0.0
 	wind = 0.0
+	_boost = false
+	_super_armed = false
+	_tap_t = -10.0     # act_time restarts: an old tap must not count as a super-bounce tap
 	act_time = 0.0
 	stars_got = 0
 	_failing = false
@@ -446,14 +458,60 @@ func _surf(x0: float, x1: float, y: float, kind: String) -> Dictionary:
 
 func _on_touch(p: Vector2) -> void:
 	_touch_x = p.x
+	if one_touch:
+		_on_touch_one()
+		return
 	if not is_playing() or act == 1 or (act == CUSTOM_ACT and on_rope()):
 		return
 	_tap_t = act_time
 	jump(JUMP_V)
 
 
-func _on_swipe(d: Vector2i) -> void:
+## One-touch: the same tap does whatever the moment needs.
+##   on a surface      -> jump (hop on the tightrope); at the edge of a
+##                        trampoline it readies a super bounce instead
+##   rising off a jump -> jump higher (hold gravity for the rest of the rise)
+##   otherwise in air  -> ready a super bounce for the next trampoline landing
+func _on_touch_one() -> void:
 	if not is_playing():
+		return
+	_tap_t = act_time
+	if on_surface != -1:
+		if tramp_ahead():
+			_super_armed = true
+		elif act == 1 or on_rope():
+			jump(HOP_V)
+			_tramp_flight = false
+		else:
+			jump(JUMP_V)
+	elif vy < 0.0 and not _tramp_flight and not _boost:
+		_boost = true
+	else:
+		_super_armed = true
+
+
+## True near the end of the surface you're on when a trampoline follows
+## straight on (walking off it bounces at once), where a one-touch tap readies
+## a super bounce rather than jumping.
+func tramp_ahead() -> bool:
+	if on_surface == -1:
+		return false
+	var s: Dictionary = surfaces[on_surface]
+	if s.kind == "tramp" or px < float(s.x1) - 110.0:
+		return false
+	for t in surfaces:
+		if t.kind == "tramp" and absf(float(t.y) - float(s.y)) < 2.0 and float(t.x0) >= float(s.x1) - 5.0 and float(t.x0) <= float(s.x1) + W_BODY * 0.6:
+			return true
+	return false
+
+
+## Hold-for-higher: the finger in normal mode, the second tap in one-touch.
+func held() -> bool:
+	return _boost if one_touch else input.holding
+
+
+func _on_swipe(d: Vector2i) -> void:
+	if not is_playing() or one_touch:
 		return
 	if d == Vector2i.DOWN:
 		ducking = 0.6
@@ -472,6 +530,8 @@ func jump(v: float) -> void:
 	vy = v * (SPRING_MULT if spring_left > 0.0 else 1.0)
 	on_surface = -1
 	ducking = 0.0
+	_boost = false
+	_super_armed = false
 	Audio.play("bounce", 1.2, -4.0)
 
 
@@ -505,7 +565,7 @@ func _game_update(delta: float) -> void:
 			py = s.y
 			vy = 0.0
 	if on_surface == -1:
-		var g := HOLD_GRAVITY if (input.holding and vy < 0.0 and not _tramp_flight) else GRAVITY
+		var g := HOLD_GRAVITY if (held() and vy < 0.0 and not _tramp_flight) else GRAVITY
 		var prev := py
 		vy += g * delta
 		py += vy * delta
@@ -520,6 +580,8 @@ func _game_update(delta: float) -> void:
 		return
 	if act == 1 or act == CUSTOM_ACT:
 		_balance_update(delta)
+	if one_touch:
+		_auto_duck()
 	_hazards_update(delta)
 	if _failing:
 		return
@@ -557,7 +619,9 @@ func _land(i: int) -> void:
 	py = s.y
 	if s.kind == "tramp":
 		bounces += 1
-		var perfect: bool = input.holding or act_time - _tap_t < float(diff(0.35, 0.25, 0.18))
+		var perfect: bool = (_super_armed if one_touch else input.holding) or act_time - _tap_t < float(diff(0.35, 0.25, 0.18))
+		_super_armed = false
+		_boost = false
 		vy = SUPER_V if perfect else TRAMP_V
 		on_surface = -1
 		_tramp_flight = true
@@ -573,6 +637,8 @@ func _land(i: int) -> void:
 	on_surface = i
 	vy = 0.0
 	_tramp_flight = false
+	_boost = false
+	_super_armed = false
 	fx.burst(_screen(Vector2(px, py)), Color(1, 1, 1, 0.6), 4, 80, 0)
 
 
@@ -582,6 +648,10 @@ func _balance_update(delta: float) -> void:
 		return
 	if fmod(act_time, 1.6) < delta:
 		wind = rng.randf_range(-1.0, 1.0) * (0.6 + round_n * 0.12) * diff(0.7, 1.0, 1.3)
+	if one_touch:
+		# Auto-balance: the performer only sways a little with the wind.
+		balance = move_toward(balance, clampf(wind * 0.3, -0.5, 0.5), delta * 1.5)
+		return
 	var push := 0.0
 	if input.holding:
 		push = -1.6 if _touch_x < view_size.x * 0.5 else 1.6
@@ -590,6 +660,16 @@ func _balance_update(delta: float) -> void:
 	balance += (wind * 0.9 + balance * 0.8 + push) * delta
 	if absf(balance) >= 1.0:
 		_fail("Lost balance!")
+
+
+## One-touch: duck automatically under high pies while on a surface.
+func _auto_duck() -> void:
+	if on_surface == -1:
+		return
+	for h in hazards:
+		if h.kind == "pie" and h.x - px > -40.0 and h.x - px < 170.0:
+			ducking = maxf(ducking, 0.15)
+			return
 
 
 func _dodge_update(delta: float) -> void:
@@ -946,6 +1026,8 @@ func _draw() -> void:
 		draw_circle(Vector2(mx, by + 9), 14, Tokens.DANGER if absf(balance) > 0.7 else Tokens.SUCCESS)
 		var font := ThemeDB.fallback_font
 		var hint := "Tilt or hold left / right to balance" if Settings.get_value("tilt_controls") else "Hold left / right to balance"
+		if one_touch:
+			hint = "Auto-balance on: tap to hop"
 		draw_string(font, Vector2(0, by + 60), hint, HORIZONTAL_ALIGNMENT_CENTER, view_size.x, 22, Color(1, 1, 1, 0.6))
 	_draw_active_powerups()
 	if practice_slow:

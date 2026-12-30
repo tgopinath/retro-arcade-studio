@@ -213,7 +213,7 @@ func end_game(extra: Dictionary = {}) -> void:
 	if record_score or two_player:
 		var ev := Seasons.report(game_id, score)
 		if not ev.is_empty():
-			result.lines.append([str(ev.event.title) + " points", "+%d" % int(ev.added)])
+			result.lines.append([tr("%s points") % tr(str(ev.event.title)), "+%d" % int(ev.added)])
 			for c in ev.paid:
 				result.lines.append(["Event reward", "+%d" % int(c)])
 				coins += int(c)

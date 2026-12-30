@@ -56,7 +56,7 @@ func _build() -> void:
 		if m.id == "daily":
 			continue
 		if first:
-			var b := UIKit.button("PLAY  " + str(m.title).to_upper(), "PrimaryButton", m.get("icon", "play"), _start.bind(m.id), 112, th.primary)
+			var b := UIKit.button(tr("PLAY  %s") % tr(str(m.title)).to_upper(), "PrimaryButton", m.get("icon", "play"), _start.bind(m.id), 112, th.primary)
 			b.name = "Mode_" + m.id
 			(b as ArcadeButton).pulse = true
 			left.add_child(b)
@@ -204,8 +204,8 @@ func _daily_card() -> Control:
 	row.add_child(ArcadeIcon.make("calendar", 52, Tokens.SUCCESS if c.done else Tokens.ACCENT))
 	var txt := UIKit.vbox(2)
 	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	txt.add_child(UIKit.label("Daily: " + str(c.title), "Heading"))
-	var sub := "Completed today. Back tomorrow!" if c.done else "Score %d  ·  reward %d coins · streak %d" % [c.target, c.reward, Daily.streak]
+	txt.add_child(UIKit.label(tr("Daily: %s") % tr(str(c.title)), "Heading"))
+	var sub := tr("Completed today. Back tomorrow!") if c.done else tr("Score %d  ·  reward %d coins · streak %d") % [c.target, c.reward, Daily.streak]
 	txt.add_child(UIKit.label(sub, "Muted", HORIZONTAL_ALIGNMENT_LEFT, true))
 	row.add_child(txt)
 	var play := UIKit.button("Play", "AccentButton", "play", _start.bind("daily"), Tokens.BUTTON_H_SM)
@@ -253,7 +253,7 @@ func _event_card() -> Control:
 		var nx := Seasons.next_event()
 		var row := UIKit.hbox(14)
 		row.add_child(ArcadeIcon.make("calendar", 40, Tokens.TEXT_MUTED))
-		var l := UIKit.label("Next event: %s in %d days" % [nx.get("title", "?"), int(nx.get("days", 0))], "Muted", HORIZONTAL_ALIGNMENT_LEFT, true)
+		var l := UIKit.label(tr("Next event: %s in %d days") % [tr(str(nx.get("title", "?"))), int(nx.get("days", 0))], "Muted", HORIZONTAL_ALIGNMENT_LEFT, true)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(l)
 		v.add_child(row)
@@ -265,10 +265,10 @@ func _event_card() -> Control:
 	head.add_child(ArcadeIcon.make(str(e.icon), 48, col))
 	var txt := UIKit.vbox(2)
 	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var t := UIKit.label(str(e.title), "Heading")
+	var t := UIKit.label(tr(str(e.title)), "Heading")
 	t.add_theme_color_override("font_color", col)
 	txt.add_child(t)
-	txt.add_child(UIKit.label("%s  ·  %d days left" % [str(e.desc), int(e.days_left)], "Muted", HORIZONTAL_ALIGNMENT_LEFT, true))
+	txt.add_child(UIKit.label(tr("%s  ·  %d days left") % [tr(str(e.desc)), int(e.days_left)], "Muted", HORIZONTAL_ALIGNMENT_LEFT, true))
 	head.add_child(txt)
 	v.add_child(head)
 	var goals: Array = pr.goals
@@ -284,7 +284,7 @@ func _event_card() -> Control:
 	bar.value = clampf(float(pr.pts) / float(goals.back()), 0.0, 1.0)
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(bar)
-	v.add_child(UIKit.label("%d points%s" % [int(pr.pts), "  ·  Event badge earned!" if pr.badge else ""], "Small"))
+	v.add_child(UIKit.label(tr("%d points%s") % [int(pr.pts), tr("  ·  Event badge earned!") if pr.badge else ""], "Small"))
 	card.add_child(v)
 	return card
 

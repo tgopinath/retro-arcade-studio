@@ -111,22 +111,38 @@ func rebuild_theme() -> void:
 
 ## Bundled SIL-OFL fonts (framework/ui/fonts). Variable fonts are pinned to a
 ## weight with FontVariation; the system font is a fallback for rare glyphs.
+## Tamil and Devanagari (Retro Highway's ta / hi translations) fall back to
+## SCRIPT_FONTS: bundled OFL Noto files if present in framework/ui/fonts, else
+## the phone's own script fonts (Android ships Noto Sans Tamil / Devanagari).
+const SCRIPT_FONTS := [
+	{"file": "res://framework/ui/fonts/NotoSansTamil.ttf", "system": ["Noto Sans Tamil", "Noto Sans Tamil UI", "Tamil Sangam MN", "Tamil MN", "Latha", "Nirmala UI"]},
+	{"file": "res://framework/ui/fonts/NotoSansDevanagari.ttf", "system": ["Noto Sans Devanagari", "Noto Sans Devanagari UI", "Kohinoor Devanagari", "Devanagari Sangam MN", "Mangal", "Nirmala UI"]},
+]
+
+
 func _load_fonts() -> void:
 	var fallback := SystemFont.new()
 	fallback.font_names = PackedStringArray(["Roboto", "Noto Sans", "Helvetica Neue", "Arial"])
+	var chain: Array[Font] = [fallback]
+	for sf in SCRIPT_FONTS:
+		if ResourceLoader.exists(sf.file):
+			chain.append(load(sf.file))
+		var sys := SystemFont.new()
+		sys.font_names = PackedStringArray(sf.system)
+		chain.append(sys)
 	var nunito: FontFile = load("res://framework/ui/fonts/Nunito.ttf")
 	var fredoka: FontFile = load("res://framework/ui/fonts/Fredoka.ttf")
-	ui_font = _weight(nunito, 700, fallback)
-	ui_font_heavy = _weight(nunito, 850, fallback)
-	display_font = _weight(fredoka, 600, fallback)
+	ui_font = _weight(nunito, 700, chain)
+	ui_font_heavy = _weight(nunito, 850, chain)
+	display_font = _weight(fredoka, 600, chain)
 
 
-static func _weight(base: FontFile, w: int, fallback: Font) -> FontVariation:
+static func _weight(base: FontFile, w: int, fallbacks: Array[Font]) -> FontVariation:
 	var f := FontVariation.new()
 	f.base_font = base
 	var ts := TextServerManager.get_primary_interface()
 	f.variation_opentype = {ts.name_to_tag("wght"): w}
-	f.fallbacks = [fallback]
+	f.fallbacks = fallbacks
 	return f
 
 

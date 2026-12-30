@@ -32,6 +32,7 @@ func _ready() -> void:
 	SaveManager.use_path(TEST_SAVE)
 	SaveManager.reset_all()
 	Settings.set_value("vibration", false)
+	Settings.set_value("language", "en")   # suites read English text; tests/extra/highway_languages.gd switches it
 	await _run()
 	print("\n==== %d passed, %d failed ====" % [passed, failed])
 	SaveManager.flush()
