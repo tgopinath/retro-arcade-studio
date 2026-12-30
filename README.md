@@ -346,13 +346,55 @@ No progression needs ads or purchases. Every cosmetic and upgrade can be earned 
 - Pathfinding runs on BFS over 13×15 to 19×25 grids, only at cell centres or AI think ticks.
 - Audio is synthesized once. Music renders on a worker thread with padded buffers.
 
+## 10b. Global online leaderboards (web)
+
+Boards live on the Baniantree account (Firestore `bt_scores`, rules and SDK in the
+[baniantree-games](https://github.com/tgopinath/baniantree-games) repo, `src/data/boards.json`, ids `ra-*`).
+`framework/services/global_boards.gd` (autoload `GlobalBoards`) mirrors the table; `BaseGame.end_game()` calls
+`GlobalBoards.report_run()`, the hub's **Leaderboards** tile and the game-over **Leaderboard** button open
+`LeaderboardScreen` (Today / This week / All time, your rank, offline fallback to this device's best).
+
+| Board | Game · mode | Periods | Cap |
+|---|---|---|---|
+| ra-snake-classic, ra-snake-time | Snake · Classic, Time challenge | day, week, all | 30,000 / 15,000 |
+| ra-block-classic, ra-block-time, ra-block-daily | Block Master · Classic, Time, Daily puzzle | d/w/a, d/w/a, day | 5,000,000 / 200,000 / 5,000,000 |
+| ra-brick-endless, ra-brick-daily | Brick Breaker · Endless, Daily wall | d/w/a, day | 1,000,000 / 15,000 |
+| ra-highway-daily | Retro Highway · Daily (stock car, no upgrades) | day | 500,000 |
+| ra-balloon-daily | Balloon Pop · Daily (classic balloon) | day | 500,000 |
+| ra-maze-daily | Maze Runner · Daily (Scout) | day | 30,000 |
+| ra-tank-daily | Mini Tank Battle · Daily (starter tank, no upgrades) | day | 20,000 |
+| ra-circus-daily | Circus Jump · Daily (no camp perks) | day | 10,000 |
+| ra-bomb-daily, ra-bomb-battle | Bomb Maze · Daily (no upgrades), Battle | day, d/w/a | 30,000 / 15,000 |
+| ra-gold-time, ra-gold-daily | Gold Escape · Timer challenge, Daily | d/w/a, day | 300,000 / 50,000 |
+
+Posted only from that mode, on Normal (Daily is always Normal), when the run records scores, at full game speed,
+with a score from 1 to the cap. Coins upgrades, vehicles, rides, tanks and Circus camp perks change scores, so
+those modes have no board; Highway, Tank and Bomb dailies now ignore them (Balloon, Maze and Tank chassis
+already did).
+
+**Web wiring:** the Web preset's `head_include` loads `https://games.baniantreee.com/sdk/baniantree.js` and a
+small shim (`window.raBoards`); `GlobalBoards.JsBridge` calls it through `JavaScriptBridge`. If the SDK can't
+load, posts are queued in the save and sent later.
+
+**Local end-to-end check** (debug export only exposes `raBoardsDebug`):
+1. In baniantree-games: `npx firebase-tools@13.29.1 emulators:start --only firestore,auth --project demo-bt --config firebase/emulator.json`
+   (after `npm run test:rules` has written `firebase/test.rules`) and serve `public/` on port 8462.
+2. Export **debug** Web to a folder and serve it on 127.0.0.1:8461.
+3. Open `http://127.0.0.1:8461/index.html?game=snake_evolution&bt_sdk=http://127.0.0.1:8462/sdk/baniantree.js&bt_emulator=127.0.0.1`
+   (`bt_sdk`/`bt_emulator` only work on localhost). In the console: `raBoardsDebug.run('submit','ra-snake-classic',4321,null)`,
+   then open Snake → Leaderboards.
+
 ## 10. Known issues / limitations
 
 - **The ad and IAP providers are stubs.** Debug builds show a "simulated" sheet.
 - **Cloud sync** has hooks (`SaveManager.export_blob` / `import_blob`) but no backend.
-- **Leaderboards are local only.** Scores, events and badges live on the phone. The Baniantree
-  account SDK on games.baniantreee.com is web-only (postMessage to the site), so the Android app
-  has no global leaderboard or online play yet.
+- **Global leaderboards are web-only.** The web build (retro-arcade-studio.vercel.app, and the same
+  build inside games.baniantreee.com) posts fair runs to the Baniantree account boards (see 10b). The
+  Android app keeps local high scores only; its leaderboard screen says the online boards are on the web version.
+- **Snake boards depend a little on the screen:** the field's row count follows the screen height and the
+  control scheme (16–40 rows), so Snake Classic and Time aren't perfectly identical across devices.
+- **Gold Escape's Daily level has no clock,** so guards that respawn can be trapped for points; the board's
+  cap (50,000) is generous for that reason.
 - **Not on a real device yet:** the v1.1 features were tested headless only (no emulator or phone run), including two-finger 2P play, tilt and physical gamepads.
 - **New levels are validated, not hand-tuned:** Tank stages 51–250, Gold Escape 76–150, Brick
   Breaker 51–250, Balloon courses and Snake tower floors pass solvability checks only.

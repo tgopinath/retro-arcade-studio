@@ -95,6 +95,14 @@ count from the level data; maze_gap_features accepts more than 10 power-ups).
 highway_garage20, tank_custom and bricks_depth were updated to accept the larger totals (and tank_custom
 checks the new shell types).
 
+### Global boards suite (`tests/extra/boards_global.gd`, `--only=boards`)
+
+| Suite | What it verifies |
+|---|---|
+| boards_global | With a fake JS bridge: 16 `ra-*` boards on real, recorded modes (no practice, editor, ghost race, two-player or Circus camp-perk modes), daily boards keep today only; which runs post (board's own mode, Normal only, not under the Assist slow-down), zero and over-cap scores never reach the bridge; a finished Snake Classic run posts 340 to `ra-snake-classic`, an Easy run and a Grand show post nothing, Circus Daily posts with today's date; Highway/Tank/Bomb dailies ignore vehicles and upgrades; offline posts queue (best per board) and go out once a request gets through; a request that never answers falls back after the timeout; web build with the SDK missing queues and says offline, Android/desktop say boards are on the web version; hub tile, leaderboard screen (board and period tabs, own rank and row highlighted, nothing off-screen, screenshots at 360×640 and 768×1024), game-over Leaderboard button and status line; the Web preset loads the SDK and shim |
+
+The web path itself (shim → SDK → Firestore) is checked by hand against the emulator; see README §10b.
+
 ### Test levels
 
 Each level-based game has a small handcrafted test layout that the suites load with `mode: "test"`:
