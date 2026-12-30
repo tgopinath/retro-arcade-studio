@@ -119,7 +119,7 @@ func show_result(r: Dictionary) -> void:
 		_list.add_child(card)
 		var best := int(r.get("local", 0))
 		_list.add_child(_row("", tr("Your best on this device"), best, true) if best > 0 \
-			else _message_card(tr("No score %s yet on this device.") % period_name))
+			else UIKit.label(tr("No score for this period on this device yet."), "Muted", HORIZONTAL_ALIGNMENT_CENTER, true))
 		return
 	var me = r.get("me")
 	if me is Dictionary:
@@ -142,12 +142,11 @@ func _row(rank_text: String, who: String, value: int, mine := false, rank := 0) 
 	card.name = "Row"
 	if mine:
 		card.name = "MineRow"
-		var sb := card.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
-		if sb:
-			sb.bg_color = game.color.darkened(0.45)
+		var sb := UI.card_style(game.color.darkened(0.5), false)
+		if sb is StyleBoxFlat:
 			sb.border_color = Tokens.ACCENT
 			sb.set_border_width_all(3)
-			card.add_theme_stylebox_override("panel", sb)
+		card.add_theme_stylebox_override("panel", sb)
 	var h := UIKit.hbox(14)
 	if rank_text != "":
 		var r := UIKit.label(rank_text, "Heading")

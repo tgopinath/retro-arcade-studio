@@ -220,7 +220,7 @@ func run(t) -> void:
 	for sz in sizes:
 		if t._screens:
 			t.get_window().size = sz
-			await t.wait(0.4)
+			await t.wait(1.0)
 		var lb = await t.goto_and_wait(LeaderboardScreen.PATH, {"game_id": "snake_evolution"})
 		await t.until(func(): return t.find(lb, "MineRow") != null, 2.0)
 		t.check(t.find(lb, "Board_ra-snake-classic") != null and t.find(lb, "Board_ra-snake-time") != null, "board tabs for both Snake boards")
@@ -233,6 +233,7 @@ func run(t) -> void:
 			if c.is_visible_in_tree() and c.get_global_rect().end.x > vw + 1.0:
 				wide_ok = false
 		t.check(wide_ok, "nothing runs off the screen at %dx%d" % [sz.x, sz.y])
+		await t.wait(0.6)
 		await t.shot("boards_online_%dx%d" % [sz.x, sz.y])
 		t.press(t.find(lb, "Period_all"))
 		await t.wait(0.1)
