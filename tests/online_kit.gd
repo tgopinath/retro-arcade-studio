@@ -92,3 +92,16 @@ static func check_fit(t, root: Node, where: String) -> void:
 		if r.end.x > vp.x + 2.0 or r.position.x < -2.0:
 			bad.append("%s '%s' %d..%d" % [l.name, l.text.left(20), int(r.position.x), int(r.end.x)])
 	t.check(bad.is_empty(), "%s: every label fits the %d px wide screen %s" % [where, int(vp.x), "" if bad.is_empty() else str(bad.slice(0, 3))])
+
+
+## Every online suite starts offline with a fresh online save of its own.
+static func begin() -> void:
+	Online.set_offline(true)
+	Online.state_path = "user://test_ra_online.json"
+	DirAccess.remove_absolute(Online.state_path)
+	Online.load_state()
+
+
+static func finish() -> void:
+	DirAccess.remove_absolute(Online.state_path)
+	Online.load_state()

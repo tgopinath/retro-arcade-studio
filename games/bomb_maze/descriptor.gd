@@ -16,6 +16,7 @@ static func make() -> Dictionary:
 		"hub_extras": "res://games/bomb_maze/bomb_pass.gd",
 		"coins_per_points": 60,
 		"level_count": 75,
+		"online": {"desc": "2 to 4 bombers online, last one standing wins. Join a clan for weekly points."},
 		"modes": [
 			{"id": "levels", "title": "Continue", "icon": "play", "desc": "Resume at your highest unlocked level."},
 			{"id": "endless", "title": "Endless", "icon": "restart", "desc": "Level after level. Lives and power-ups carry over."},

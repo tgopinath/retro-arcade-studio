@@ -18,10 +18,12 @@ func _sim(n: int, seed_ := 11) -> SnakeArenaSim:
 
 
 func run(t) -> void:
+	OnlineKit.begin()
 	_rules(t)
 	_snapshots(t)
 	_network(t)
 	await _screen(t)
+	OnlineKit.finish()
 
 
 func _rules(t) -> void:

@@ -16,11 +16,13 @@ func _sim(n: int, seed_ := 9, teams := false) -> TankPvpSim:
 
 
 func run(t) -> void:
+	OnlineKit.begin()
 	_maps(t)
 	_rules(t)
 	_snapshots(t)
 	_network(t)
 	await _screen(t)
+	OnlineKit.finish()
 
 
 func _maps(t) -> void:

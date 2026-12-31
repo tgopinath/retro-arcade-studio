@@ -10,10 +10,7 @@ const NOW := 1798700000000.0
 
 
 func run(t) -> void:
-	Online.set_offline(true)
-	Online.state_path = "user://test_ra_online.json"
-	DirAccess.remove_absolute(Online.state_path)
-	Online.load_state()
+	OnlineKit.begin()
 	_codec(t)
 	_codes_and_nicks(t)
 	_room_machine(t)
@@ -21,7 +18,7 @@ func run(t) -> void:
 	_interp(t)
 	_save_friends_crews(t)
 	await _screens(t)
-	DirAccess.remove_absolute(Online.state_path)
+	OnlineKit.finish()
 
 
 func _codec(t) -> void:
