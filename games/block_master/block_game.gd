@@ -6,6 +6,8 @@ extends BaseGame
 
 const BP := preload("res://games/block_master/block_puzzles.gd")
 const Cup := preload("res://games/block_master/block_cup.gd")
+## Modes whose cleared lines count toward the weekly team goal (Team goals card on the hub).
+const TEAM_MODES := ["classic", "time", "cup"]
 
 const W := 10
 const H := 20
@@ -515,6 +517,12 @@ func end_game(extra: Dictionary = {}) -> void:
 		lines.append(["Attempts left", str(left) if left > 0 else "none, new cup Monday"])
 		extra["lines"] = lines
 		extra["again_text"] = ("Next attempt (%d left)" % left) if left > 0 else "Back to the cup"
+	# Team goals (framework/online crews): lines from Classic, Time and the Cup count for my team this week.
+	if mode in TEAM_MODES and record_score and lines > 0 and Online.crew_id(game_id) != "":
+		var mine := Online.crew_add(game_id, lines)
+		var rl: Array = extra.get("lines", [])
+		rl.append(["Team goal", "+%d lines (%d this week)" % [lines, mine]])
+		extra["lines"] = rl
 	super.end_game(extra)
 
 
