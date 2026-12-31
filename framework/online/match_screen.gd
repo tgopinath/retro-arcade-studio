@@ -60,6 +60,8 @@ func _ready() -> void:
 	_setup_roster()
 	sim = make_sim()
 	sim.setup(_seed(), roster, _opt())
+	if Router.params.has("round_ticks") and "round_ticks" in sim:
+		sim.round_ticks = int(Router.params["round_ticks"]) # end-to-end tests play short matches
 	if kind == "realtime":
 		rt = RaRealtime.new(sim, is_host, me)
 	else:

@@ -30,6 +30,7 @@ const DIRS := [Vector2i.ZERO, Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector
 const SPAWNS := [[Vector2i(4, 4), 2], [Vector2i(23, 23), 4], [Vector2i(23, 4), 3], [Vector2i(4, 23), 1], [Vector2i(14, 3), 3], [Vector2i(13, 24), 1]]
 
 var rng := RandomNumberGenerator.new()
+var round_ticks := ROUND_TICKS   # shorter in the end-to-end test
 var tick := 0
 var over := false
 var snakes: Array = []          # [{uid, slot, body: [Vector2i] head first, dir, queue, seen_n, alive, ghost, wait, grow, score, gone}]
@@ -187,7 +188,7 @@ func step(inputs: Dictionary) -> void:
 		n_food += 1
 	if n_food < _base_food:
 		_add_food(3 if rng.randf() < 0.12 else 1)
-	if tick >= ROUND_TICKS:
+	if tick >= round_ticks:
 		over = true
 
 
@@ -227,7 +228,7 @@ func result() -> Dictionary:
 
 
 func ticks_left() -> int:
-	return maxi(0, ROUND_TICKS - tick)
+	return maxi(0, round_ticks - tick)
 
 
 # ---------------------------------------------------------------- snapshots
