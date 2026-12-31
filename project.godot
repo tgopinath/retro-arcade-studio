@@ -35,6 +35,7 @@ GlobalBoards="*res://framework/services/global_boards.gd"
 Games="*res://framework/autoload/games.gd"
 UI="*res://framework/autoload/ui.gd"
 Router="*res://framework/autoload/router.gd"
+Online="*res://framework/online/online.gd"
 
 [display]
 
