@@ -765,5 +765,104 @@ msgstr "Король шоссе"
 msgid "Drive 8,000 m"
 msgstr "Проедьте 8000 м"
 
+msgid "Leaderboards"
+msgstr "Рейтинги"
+
+msgid "Leaderboard"
+msgstr "Рейтинг"
+
+msgid "GO!"
+msgstr "ВПЕРЁД!"
+
+msgid "MAX"
+msgstr "МАКС."
+
+msgid "Spd %d · Acc %d · Grip %d%s"
+msgstr "Скор %d · Разг %d · Сцеп %d%s"
+
+msgid " · +%d shield"
+msgstr " · +%d щит"
+
+msgid "Today"
+msgstr "Сегодня"
+
+msgid "This week"
+msgstr "На этой неделе"
+
+msgid "All time"
+msgstr "За всё время"
+
+msgid "Loading…"
+msgstr "Загрузка…"
+
+msgid "Your best on this device"
+msgstr "Ваш рекорд на этом устройстве"
+
+msgid "No score for this period on this device yet."
+msgstr "За этот период на устройстве ещё нет результатов."
+
+msgid "Your rank %s"
+msgstr "Ваше место · %s"
+
+msgid "No scores %s yet. Play a round to set the first one!"
+msgstr "Пока нет результатов (%s). Сыграйте раунд и станьте первым!"
+
+msgid "Play a round to get on this board."
+msgstr "Сыграйте раунд, чтобы попасть в этот рейтинг."
+
+msgid "(you)"
+msgstr "(вы)"
+
+msgid "Every game's boards: %s"
+msgstr "Рейтинги всех игр: %s"
+
+msgid "No online boards for this game yet."
+msgstr "У этой игры пока нет онлайн-рейтингов."
+
+msgid "Daily drive"
+msgstr "Ежедневный заезд"
+
+msgid "Best score on today's road, stock car and no upgrades"
+msgstr "Лучший результат на сегодняшней трассе: стоковая машина, без улучшений"
+
+msgid "This board opens soon. Your best on this device is below."
+msgstr "Этот рейтинг скоро откроется. Ваш рекорд на устройстве — ниже."
+
+msgid "Online boards are on the web version (%s). Your best on this device is below."
+msgstr "Онлайн-рейтинги есть в веб-версии (%s). Ваш рекорд на устройстве — ниже."
+
+msgid "You're offline, so this shows your best on this device. It will count once you're back online."
+msgstr "Вы офлайн, поэтому показан ваш рекорд на устройстве. Он засчитается, когда вы снова будете в сети."
+
+msgid "NEW BEST!"
+msgstr "НОВЫЙ РЕКОРД!"
+
+msgid "Couldn't reach the online boards. Your score will be sent next time."
+msgstr "Не удалось связаться с онлайн-рейтингами. Результат отправится в следующий раз."
+
+msgid "Online boards are on the web version."
+msgstr "Онлайн-рейтинги есть в веб-версии."
+
+msgid "Posting to the online board…"
+msgstr "Отправка в онлайн-рейтинг…"
+
+msgid "New online best!"
+msgstr "Новый онлайн-рекорд!"
+
+msgid "Posted. Your online best still stands."
+msgstr "Отправлено. Ваш онлайн-рекорд остаётся прежним."
+
+msgid "Your best is saved on this device."
+msgstr "Ваш рекорд сохранён на этом устройстве."
+
+msgid "Offline for now. Your score will be sent next time you're online."
+msgstr "Сейчас нет сети. Результат отправится, когда вы снова будете онлайн."
+
+msgid "Achievement: %s"
+msgstr "Достижение: %s"
+
+msgid "Mission done: %s"
+msgstr "Задание выполнено: %s"
+
 msgid "Translations were machine-written and still need review by native speakers."
 msgstr "Переводы сделаны машиной и ещё требуют проверки носителями языка."

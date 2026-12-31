@@ -4,7 +4,7 @@ extends Screen
 var game: GameDescriptor
 var _mode := ""
 var _list: VBoxContainer
-var _tabs: HBoxContainer
+var _tabs: HFlowContainer
 var _diff := "normal"
 var _diff_tabs: HBoxContainer
 
@@ -20,7 +20,10 @@ func _build() -> void:
 	add_header("High scores")
 	if game == null:
 		return
-	_tabs = UIKit.hbox(10)
+	# Mode tabs flow onto more rows when their names don't fit on one (long languages, phones).
+	_tabs = HFlowContainer.new()
+	_tabs.add_theme_constant_override("h_separation", 10)
+	_tabs.add_theme_constant_override("v_separation", 10)
 	var modes := game.modes.duplicate()
 	if game.level_count > 0 and not modes.any(func(m): return m.id == "levels"):
 		modes.append({"id": "levels", "title": "Levels"})

@@ -765,5 +765,104 @@ msgstr "König der Autobahn"
 msgid "Drive 8,000 m"
 msgstr "Fahr 8.000 m"
 
+msgid "Leaderboards"
+msgstr "Bestenlisten"
+
+msgid "Leaderboard"
+msgstr "Bestenliste"
+
+msgid "GO!"
+msgstr "LOS!"
+
+msgid "MAX"
+msgstr "MAX"
+
+msgid "Spd %d · Acc %d · Grip %d%s"
+msgstr "Tempo %d · Beschl %d · Grip %d%s"
+
+msgid " · +%d shield"
+msgstr " · +%d Schild"
+
+msgid "Today"
+msgstr "Heute"
+
+msgid "This week"
+msgstr "Diese Woche"
+
+msgid "All time"
+msgstr "Allzeit"
+
+msgid "Loading…"
+msgstr "Wird geladen…"
+
+msgid "Your best on this device"
+msgstr "Dein Bestwert auf diesem Gerät"
+
+msgid "No score for this period on this device yet."
+msgstr "Für diesen Zeitraum gibt es auf diesem Gerät noch keine Punkte."
+
+msgid "Your rank %s"
+msgstr "Dein Rang · %s"
+
+msgid "No scores %s yet. Play a round to set the first one!"
+msgstr "Noch keine Punkte (%s). Spiel eine Runde und setz die erste Marke!"
+
+msgid "Play a round to get on this board."
+msgstr "Spiel eine Runde, um in diese Liste zu kommen."
+
+msgid "(you)"
+msgstr "(du)"
+
+msgid "Every game's boards: %s"
+msgstr "Bestenlisten aller Spiele: %s"
+
+msgid "No online boards for this game yet."
+msgstr "Für dieses Spiel gibt es noch keine Online-Bestenlisten."
+
+msgid "Daily drive"
+msgstr "Tagesfahrt"
+
+msgid "Best score on today's road, stock car and no upgrades"
+msgstr "Bestwert auf der Strecke des Tages, Serienauto ohne Upgrades"
+
+msgid "This board opens soon. Your best on this device is below."
+msgstr "Diese Liste öffnet bald. Dein Bestwert auf diesem Gerät steht unten."
+
+msgid "Online boards are on the web version (%s). Your best on this device is below."
+msgstr "Online-Bestenlisten gibt es in der Webversion (%s). Dein Bestwert auf diesem Gerät steht unten."
+
+msgid "You're offline, so this shows your best on this device. It will count once you're back online."
+msgstr "Du bist offline, darum siehst du deinen Bestwert auf diesem Gerät. Er zählt, sobald du wieder online bist."
+
+msgid "NEW BEST!"
+msgstr "NEUER REKORD!"
+
+msgid "Couldn't reach the online boards. Your score will be sent next time."
+msgstr "Die Online-Bestenlisten waren nicht erreichbar. Deine Punkte werden beim nächsten Mal gesendet."
+
+msgid "Online boards are on the web version."
+msgstr "Online-Bestenlisten gibt es in der Webversion."
+
+msgid "Posting to the online board…"
+msgstr "Wird an die Online-Bestenliste gesendet…"
+
+msgid "New online best!"
+msgstr "Neuer Online-Rekord!"
+
+msgid "Posted. Your online best still stands."
+msgstr "Gesendet. Dein Online-Rekord bleibt bestehen."
+
+msgid "Your best is saved on this device."
+msgstr "Dein Bestwert ist auf diesem Gerät gespeichert."
+
+msgid "Offline for now. Your score will be sent next time you're online."
+msgstr "Gerade offline. Deine Punkte werden gesendet, sobald du wieder online bist."
+
+msgid "Achievement: %s"
+msgstr "Erfolg: %s"
+
+msgid "Mission done: %s"
+msgstr "Mission erfüllt: %s"
+
 msgid "Translations were machine-written and still need review by native speakers."
 msgstr "Übersetzungen sind maschinell erstellt und müssen noch von Muttersprachlern geprüft werden."

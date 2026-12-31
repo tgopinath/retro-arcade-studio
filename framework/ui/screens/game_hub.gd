@@ -169,11 +169,14 @@ func _mode_card(m: Dictionary, th: Dictionary, cb := Callable()) -> Control:
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(UIKit.label(str(m.title), "Heading"))
+	# Title and description wrap; the card grows to fit them (ArcadeButton), so
+	# long languages (Malayalam, Tamil, German...) are never cut off.
+	var title := UIKit.label(str(m.title), "Heading", HORIZONTAL_ALIGNMENT_LEFT, true)
+	title.name = "Title"
+	v.add_child(title)
 	if m.has("desc"):
 		var d := UIKit.label(str(m.desc), "Muted", HORIZONTAL_ALIGNMENT_LEFT, true)
-		d.max_lines_visible = 2
-		d.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		d.name = "Desc"
 		v.add_child(d)
 	h.add_child(v)
 	h.add_child(ArcadeIcon.make("right", 26, Tokens.TEXT_MUTED))
@@ -190,9 +193,8 @@ func _icon_tile(text: String, icon: String, cb: Callable, th: Dictionary) -> Con
 	var ic := ArcadeIcon.make(icon, 42, Color(th.primary).lightened(0.35))
 	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(ic)
-	var l := UIKit.label(text, "Small", HORIZONTAL_ALIGNMENT_CENTER)
-	l.clip_text = true
-	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var l := UIKit.label(text, "Small", HORIZONTAL_ALIGNMENT_CENTER, true)   # wraps; the tile grows
+	l.name = "Text"
 	v.add_child(l)
 	b.content.add_child(v)
 	b.pressed.connect(cb)
@@ -214,6 +216,7 @@ func _daily_card() -> Control:
 	play.name = "Mode_daily"
 	play.custom_minimum_size.x = 130
 	play.size_flags_horizontal = Control.SIZE_SHRINK_END
+	play.size_flags_vertical = Control.SIZE_SHRINK_CENTER   # stays button-sized when the text beside it wraps
 	row.add_child(play)
 	card.add_child(row)
 	return card

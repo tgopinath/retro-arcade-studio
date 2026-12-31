@@ -139,6 +139,15 @@ shared framework.
   in `ja.po`), about 1.1 MB in all, built by `tools/subset_fonts.py`. The new languages' tables are
   `tools/i18n_highway/<code>.json`.
   > **Also machine-written (by an AI model); every language needs native review before release.**
+- **Retro Highway: text fits in every language.** Mode cards, garage cards and hub tiles now grow with their
+  text (`ArcadeButton` sizes itself to its content) and keep their content below a fixed top highlight band,
+  so titles no longer ride up over the card's top edge and descriptions are never cut off (Malayalam, Tamil,
+  Telugu, Kannada, Bengali, Marathi, Gujarati, German and Russian were the worst). Text buttons are at least
+  as wide as their label, screen titles wrap instead of ending in "…", High scores' mode tabs flow onto a
+  second row, and the garage keeps 2 columns on tablets. 33 more strings were translated into all 18
+  languages (machine-written, same caveat): the *Leaderboards* tile and screen, garage stats
+  (Spd · Acc · Grip · shield), the game-over online-board lines, *NEW BEST!*, the HUD's *Score*, *GO!*, *MAX*
+  and the achievement/mission toasts (now 287 strings per language).
 - **Mini Tank Battle: Tank Cup.** A weekly tournament like Block Master's Weekly Cup: one seed per ISO week
   picks the arena (a generated stage 21-250, never a boss stage) and 10 enemy waves (6 to 20 tanks, bosses
   on waves 5 and 10), the same for everyone. 3 attempts a week, the best counts; Normal, stock Ranger, no

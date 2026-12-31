@@ -765,5 +765,104 @@ msgstr "Vua xa lộ"
 msgid "Drive 8,000 m"
 msgstr "Lái 8.000 m"
 
+msgid "Leaderboards"
+msgstr "Bảng xếp hạng"
+
+msgid "Leaderboard"
+msgstr "Bảng xếp hạng"
+
+msgid "GO!"
+msgstr "ĐI!"
+
+msgid "MAX"
+msgstr "TỐI ĐA"
+
+msgid "Spd %d · Acc %d · Grip %d%s"
+msgstr "Tốc độ %d · Tăng tốc %d · Bám đường %d%s"
+
+msgid " · +%d shield"
+msgstr " · +%d khiên"
+
+msgid "Today"
+msgstr "Hôm nay"
+
+msgid "This week"
+msgstr "Tuần này"
+
+msgid "All time"
+msgstr "Mọi thời điểm"
+
+msgid "Loading…"
+msgstr "Đang tải…"
+
+msgid "Your best on this device"
+msgstr "Kỷ lục của bạn trên máy này"
+
+msgid "No score for this period on this device yet."
+msgstr "Chưa có điểm cho giai đoạn này trên máy này."
+
+msgid "Your rank %s"
+msgstr "Hạng của bạn · %s"
+
+msgid "No scores %s yet. Play a round to set the first one!"
+msgstr "Chưa có điểm (%s). Chơi một ván để lập điểm đầu tiên!"
+
+msgid "Play a round to get on this board."
+msgstr "Chơi một ván để có tên trên bảng này."
+
+msgid "(you)"
+msgstr "(bạn)"
+
+msgid "Every game's boards: %s"
+msgstr "Bảng của mọi trò chơi: %s"
+
+msgid "No online boards for this game yet."
+msgstr "Trò chơi này chưa có bảng trực tuyến."
+
+msgid "Daily drive"
+msgstr "Chặng đua hằng ngày"
+
+msgid "Best score on today's road, stock car and no upgrades"
+msgstr "Điểm cao nhất trên đường hôm nay, xe gốc, không nâng cấp"
+
+msgid "This board opens soon. Your best on this device is below."
+msgstr "Bảng này sắp mở. Kỷ lục của bạn trên máy này ở bên dưới."
+
+msgid "Online boards are on the web version (%s). Your best on this device is below."
+msgstr "Bảng trực tuyến có ở bản web (%s). Kỷ lục của bạn trên máy này ở bên dưới."
+
+msgid "You're offline, so this shows your best on this device. It will count once you're back online."
+msgstr "Bạn đang ngoại tuyến nên đây là kỷ lục trên máy này. Điểm sẽ được tính khi bạn trực tuyến trở lại."
+
+msgid "NEW BEST!"
+msgstr "KỶ LỤC MỚI!"
+
+msgid "Couldn't reach the online boards. Your score will be sent next time."
+msgstr "Không kết nối được bảng trực tuyến. Điểm của bạn sẽ được gửi lần sau."
+
+msgid "Online boards are on the web version."
+msgstr "Bảng trực tuyến có ở bản web."
+
+msgid "Posting to the online board…"
+msgstr "Đang gửi lên bảng trực tuyến…"
+
+msgid "New online best!"
+msgstr "Kỷ lục trực tuyến mới!"
+
+msgid "Posted. Your online best still stands."
+msgstr "Đã gửi. Kỷ lục trực tuyến của bạn vẫn giữ nguyên."
+
+msgid "Your best is saved on this device."
+msgstr "Kỷ lục của bạn đã lưu trên máy này."
+
+msgid "Offline for now. Your score will be sent next time you're online."
+msgstr "Hiện đang ngoại tuyến. Điểm sẽ được gửi khi bạn trực tuyến lần sau."
+
+msgid "Achievement: %s"
+msgstr "Thành tích: %s"
+
+msgid "Mission done: %s"
+msgstr "Hoàn thành nhiệm vụ: %s"
+
 msgid "Translations were machine-written and still need review by native speakers."
 msgstr "Bản dịch do máy tạo và vẫn cần người bản ngữ kiểm tra."

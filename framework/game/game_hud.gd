@@ -80,7 +80,7 @@ func _ready() -> void:
 	var mid := UIKit.vbox(-6)
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var cap := UIKit.caption("SCORE")
+	var cap := UIKit.caption("Score")   # caption() translates, then upper-cases
 	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cap.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
 	mid.add_child(cap)

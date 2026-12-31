@@ -765,5 +765,104 @@ msgstr "நெடுஞ்சாலை அரசர்"
 msgid "Drive 8,000 m"
 msgstr "8,000 மீ ஓட்டுங்கள்"
 
+msgid "Leaderboards"
+msgstr "லீடர்போர்டுகள்"
+
+msgid "Leaderboard"
+msgstr "லீடர்போர்டு"
+
+msgid "GO!"
+msgstr "போ!"
+
+msgid "MAX"
+msgstr "அதிகபட்சம்"
+
+msgid "Spd %d · Acc %d · Grip %d%s"
+msgstr "வேகம் %d · முடுக்கம் %d · பிடிப்பு %d%s"
+
+msgid " · +%d shield"
+msgstr " · +%d கவசம்"
+
+msgid "Today"
+msgstr "இன்று"
+
+msgid "This week"
+msgstr "இந்த வாரம்"
+
+msgid "All time"
+msgstr "எல்லா காலமும்"
+
+msgid "Loading…"
+msgstr "ஏற்றுகிறது…"
+
+msgid "Your best on this device"
+msgstr "இந்தச் சாதனத்தில் உங்கள் சிறந்தது"
+
+msgid "No score for this period on this device yet."
+msgstr "இந்தக் காலத்திற்கு இந்தச் சாதனத்தில் இன்னும் மதிப்பெண் இல்லை."
+
+msgid "Your rank %s"
+msgstr "உங்கள் தரம் · %s"
+
+msgid "No scores %s yet. Play a round to set the first one!"
+msgstr "%s இன்னும் மதிப்பெண்கள் இல்லை. முதலாவதை அமைக்க ஒரு சுற்று விளையாடுங்கள்!"
+
+msgid "Play a round to get on this board."
+msgstr "இந்தப் பலகையில் இடம்பெற ஒரு சுற்று விளையாடுங்கள்."
+
+msgid "(you)"
+msgstr "(நீங்கள்)"
+
+msgid "Every game's boards: %s"
+msgstr "எல்லா விளையாட்டுகளின் பலகைகள்: %s"
+
+msgid "No online boards for this game yet."
+msgstr "இந்த விளையாட்டுக்கு இன்னும் ஆன்லைன் பலகைகள் இல்லை."
+
+msgid "Daily drive"
+msgstr "தினசரி ஓட்டம்"
+
+msgid "Best score on today's road, stock car and no upgrades"
+msgstr "இன்றைய சாலையில் சிறந்த மதிப்பெண், அடிப்படைக் கார், மேம்பாடுகள் இல்லை"
+
+msgid "This board opens soon. Your best on this device is below."
+msgstr "இந்தப் பலகை விரைவில் திறக்கும். இந்தச் சாதனத்தில் உங்கள் சிறந்தது கீழே."
+
+msgid "Online boards are on the web version (%s). Your best on this device is below."
+msgstr "ஆன்லைன் பலகைகள் இணையப் பதிப்பில் உள்ளன (%s). இந்தச் சாதனத்தில் உங்கள் சிறந்தது கீழே."
+
+msgid "You're offline, so this shows your best on this device. It will count once you're back online."
+msgstr "நீங்கள் ஆஃப்லைனில் உள்ளீர்கள், எனவே இந்தச் சாதனத்தில் உங்கள் சிறந்தது காட்டப்படுகிறது. மீண்டும் இணைந்ததும் அது கணக்கில் சேரும்."
+
+msgid "NEW BEST!"
+msgstr "புதிய சாதனை!"
+
+msgid "Couldn't reach the online boards. Your score will be sent next time."
+msgstr "ஆன்லைன் பலகைகளை அடைய முடியவில்லை. உங்கள் மதிப்பெண் அடுத்த முறை அனுப்பப்படும்."
+
+msgid "Online boards are on the web version."
+msgstr "ஆன்லைன் பலகைகள் இணையப் பதிப்பில் உள்ளன."
+
+msgid "Posting to the online board…"
+msgstr "ஆன்லைன் பலகைக்கு அனுப்புகிறது…"
+
+msgid "New online best!"
+msgstr "புதிய ஆன்லைன் சாதனை!"
+
+msgid "Posted. Your online best still stands."
+msgstr "அனுப்பப்பட்டது. உங்கள் ஆன்லைன் சாதனை அப்படியே உள்ளது."
+
+msgid "Your best is saved on this device."
+msgstr "உங்கள் சிறந்தது இந்தச் சாதனத்தில் சேமிக்கப்பட்டது."
+
+msgid "Offline for now. Your score will be sent next time you're online."
+msgstr "இப்போது ஆஃப்லைன். அடுத்த முறை இணையும்போது உங்கள் மதிப்பெண் அனுப்பப்படும்."
+
+msgid "Achievement: %s"
+msgstr "சாதனை: %s"
+
+msgid "Mission done: %s"
+msgstr "பணி முடிந்தது: %s"
+
 msgid "Translations were machine-written and still need review by native speakers."
 msgstr "மொழிபெயர்ப்புகள் இயந்திரத்தால் எழுதப்பட்டவை; தாய்மொழியாளர்களின் சரிபார்ப்பு இன்னும் தேவை."

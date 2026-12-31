@@ -765,5 +765,104 @@ msgstr "ملك الطريق السريع"
 msgid "Drive 8,000 m"
 msgstr "قُد 8,000 م"
 
+msgid "Leaderboards"
+msgstr "لوحات الصدارة"
+
+msgid "Leaderboard"
+msgstr "لوحة الصدارة"
+
+msgid "GO!"
+msgstr "انطلق!"
+
+msgid "MAX"
+msgstr "الحد الأقصى"
+
+msgid "Spd %d · Acc %d · Grip %d%s"
+msgstr "السرعة %d · التسارع %d · التماسك %d%s"
+
+msgid " · +%d shield"
+msgstr " · +%d درع"
+
+msgid "Today"
+msgstr "اليوم"
+
+msgid "This week"
+msgstr "هذا الأسبوع"
+
+msgid "All time"
+msgstr "كل الأوقات"
+
+msgid "Loading…"
+msgstr "جارٍ التحميل…"
+
+msgid "Your best on this device"
+msgstr "أفضل نتيجة لك على هذا الجهاز"
+
+msgid "No score for this period on this device yet."
+msgstr "لا توجد نتيجة لهذه الفترة على هذا الجهاز بعد."
+
+msgid "Your rank %s"
+msgstr "ترتيبك · %s"
+
+msgid "No scores %s yet. Play a round to set the first one!"
+msgstr "لا توجد نتائج بعد (%s). العب جولة لتسجّل أول نتيجة!"
+
+msgid "Play a round to get on this board."
+msgstr "العب جولة لتظهر في هذه اللوحة."
+
+msgid "(you)"
+msgstr "(أنت)"
+
+msgid "Every game's boards: %s"
+msgstr "لوحات كل الألعاب: %s"
+
+msgid "No online boards for this game yet."
+msgstr "لا توجد لوحات على الإنترنت لهذه اللعبة بعد."
+
+msgid "Daily drive"
+msgstr "قيادة اليوم"
+
+msgid "Best score on today's road, stock car and no upgrades"
+msgstr "أفضل نتيجة على طريق اليوم بسيارة أساسية ودون ترقيات"
+
+msgid "This board opens soon. Your best on this device is below."
+msgstr "ستُفتح هذه اللوحة قريبًا. أفضل نتيجة لك على هذا الجهاز بالأسفل."
+
+msgid "Online boards are on the web version (%s). Your best on this device is below."
+msgstr "اللوحات على الإنترنت موجودة في نسخة الويب (%s). أفضل نتيجة لك على هذا الجهاز بالأسفل."
+
+msgid "You're offline, so this shows your best on this device. It will count once you're back online."
+msgstr "أنت غير متصل، لذا تظهر هنا أفضل نتيجة لك على هذا الجهاز. ستُحتسب حين تعود متصلًا."
+
+msgid "NEW BEST!"
+msgstr "رقم قياسي جديد!"
+
+msgid "Couldn't reach the online boards. Your score will be sent next time."
+msgstr "تعذّر الوصول إلى اللوحات على الإنترنت. ستُرسل نتيجتك في المرة القادمة."
+
+msgid "Online boards are on the web version."
+msgstr "اللوحات على الإنترنت موجودة في نسخة الويب."
+
+msgid "Posting to the online board…"
+msgstr "جارٍ الإرسال إلى اللوحة على الإنترنت…"
+
+msgid "New online best!"
+msgstr "رقم قياسي جديد على الإنترنت!"
+
+msgid "Posted. Your online best still stands."
+msgstr "تم الإرسال. رقمك القياسي على الإنترنت ما زال قائمًا."
+
+msgid "Your best is saved on this device."
+msgstr "أفضل نتيجة لك محفوظة على هذا الجهاز."
+
+msgid "Offline for now. Your score will be sent next time you're online."
+msgstr "غير متصل حاليًا. ستُرسل نتيجتك حين تتصل في المرة القادمة."
+
+msgid "Achievement: %s"
+msgstr "إنجاز: %s"
+
+msgid "Mission done: %s"
+msgstr "اكتملت المهمة: %s"
+
 msgid "Translations were machine-written and still need review by native speakers."
 msgstr "الترجمات آلية وما زالت بحاجة إلى مراجعة من متحدثين أصليين."

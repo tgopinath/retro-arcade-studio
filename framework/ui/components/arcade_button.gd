@@ -7,6 +7,7 @@ extends Button
 ## state changes (or every frame while a CTA `pulse` glow is running).
 
 enum Shape { PILL, ROUND, CARD }
+const CARD_GLOSS_H := 24.0      # height of a card's top highlight band
 
 var face := Tokens.PRIMARY:
 	set(v):
@@ -20,9 +21,26 @@ var pulse := false:             # breathing glow for the main call-to-action
 	set(v):
 		pulse = v
 		set_process(v)
-var content: Control            # moved down with the face when pressed
+## Moved down with the face when pressed. The button grows taller when its
+## content needs more room than its minimum height (long or wrapped text in
+## some languages), so text never spills over the card's edges.
+var content: Control:
+	set(v):
+		content = v
+		if v and not v.minimum_size_changed.is_connected(_queue_fit):
+			v.minimum_size_changed.connect(_queue_fit)
+		_queue_fit()
 
 var _press := 0.0
+## Text buttons: at least as wide as their icon + label plus `hug_pad`, so a
+## long translation widens the button instead of spilling over its edges.
+var hug_width := false
+var hug_pad := 40.0
+var _base_h := -1.0             # the minimum height (width) the caller asked for
+var _base_w := -1.0
+var _auto_h := -1.0             # the height (width) this button last set itself
+var _auto_w := -1.0
+var _fit_queued := false
 var _hover := false
 var _t := 0.0
 var _sb_shadow := StyleBoxFlat.new()
@@ -57,6 +75,36 @@ func _init() -> void:
 
 func _ready() -> void:
 	_place_content()
+	_fit_height()
+
+
+func _queue_fit() -> void:
+	if _fit_queued:
+		return
+	_fit_queued = true
+	_fit_height.call_deferred()
+
+
+## Minimum height = the caller's height, or the content's height plus the lip
+## (and with hug_width, the same for the width).
+func _fit_height() -> void:
+	_fit_queued = false
+	if content == null or not is_instance_valid(content):
+		return
+	if _base_h < 0.0 or not is_equal_approx(custom_minimum_size.y, _auto_h):
+		_base_h = custom_minimum_size.y   # set (or changed) by the caller
+	var need := content.get_combined_minimum_size()
+	var h := maxf(_base_h, ceilf(need.y + _depth()))
+	_auto_h = h
+	if not is_equal_approx(custom_minimum_size.y, h):
+		custom_minimum_size.y = h
+	if hug_width:
+		if _base_w < 0.0 or not is_equal_approx(custom_minimum_size.x, _auto_w):
+			_base_w = custom_minimum_size.x
+		var w := maxf(_base_w, ceilf(need.x + hug_pad))
+		_auto_w = w
+		if not is_equal_approx(custom_minimum_size.x, w):
+			custom_minimum_size.x = w
 
 
 func _process(delta: float) -> void:
@@ -158,9 +206,11 @@ func _draw() -> void:
 		ring.border_color = Tokens.ACCENT
 		ring.set_border_width_all(4)
 		draw_style_box(ring, body.grow(5))
-	# Gloss on the upper half
+	# Gloss: the upper half of pills; on cards a fixed band along the top edge,
+	# above the content (UIKit.tile starts its content below it), however tall the card grows.
 	if not glass:
-		var g := face_rect.grow_individual(-5, -3, -5, -face_rect.size.y * 0.52)
+		var keep := face_rect.size.y * 0.52 if shape != Shape.CARD else maxf(0.0, face_rect.size.y - CARD_GLOSS_H)
+		var g := face_rect.grow_individual(-5, -3, -5, -keep)
 		_sb_gloss.bg_color = Color(1, 1, 1, 0.16 - 0.06 * _press)
 		_sb_gloss.set_corner_radius_all(maxi(2, r - 5))
 		draw_style_box(_sb_gloss, g)

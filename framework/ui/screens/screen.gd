@@ -89,10 +89,10 @@ func add_header(title: String, show_back := true, show_coins := true, extra: Arr
 		var b := UIKit.icon_button("back", func(): Router.back(), "IconButton", Tokens.ICON_BTN, "back")
 		b.name = "BackButton"
 		h.add_child(b)
-	var l := UIKit.label(title, "Title")
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	l.clip_text = true
-	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	# Wraps instead of cutting off: some languages need two lines at 360 px.
+	var l := UIKit.label(title, "Title", HORIZONTAL_ALIGNMENT_LEFT, true)
+	l.name = "HeaderTitle"
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(l)
 	if show_coins:
 		var pill := UIKit.coin_pill()

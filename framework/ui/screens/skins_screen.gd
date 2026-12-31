@@ -32,7 +32,8 @@ func _render() -> void:
 	for slot in game.skin_slots:
 		body.add_child(section_title(slot.title))
 		var grid := GridContainer.new()
-		grid.columns = 2 if size.x < 900 else 3
+		# Columns by the width the cards really get (the column is capped at MAX_CONTENT_W).
+		grid.columns = 3 if minf(size.x - 2 * Tokens.PAD, _content_w) >= 900 else 2
 		grid.add_theme_constant_override("h_separation", 12)
 		grid.add_theme_constant_override("v_separation", 12)
 		for it in slot.items:
@@ -96,11 +97,10 @@ func _item_card(slot: String, it: Dictionary) -> Control:
 	sw.locked = not owned
 	sw.custom_minimum_size = Vector2(0, 120)
 	v.add_child(sw)
-	var name_l := UIKit.label(str(it.name), "", HORIZONTAL_ALIGNMENT_CENTER)
-	name_l.clip_text = true
+	var name_l := UIKit.label(str(it.name), "", HORIZONTAL_ALIGNMENT_CENTER, true)   # wraps; the card grows
 	v.add_child(name_l)
 	if has_desc:
-		var dl := UIKit.label(str(it.desc), "Muted", HORIZONTAL_ALIGNMENT_CENTER, true)
+		var dl := UIKit.label(UIKit.tr_format(it.desc_format) if it.has("desc_format") else str(it.desc), "Muted", HORIZONTAL_ALIGNMENT_CENTER, true)
 		dl.name = "Desc_" + it.id
 		v.add_child(dl)
 	var status := UIKit.hbox(6)
@@ -108,12 +108,12 @@ func _item_card(slot: String, it: Dictionary) -> Control:
 	status.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if equipped:
 		status.add_child(ArcadeIcon.make("check", 24, Tokens.SUCCESS))
-		status.add_child(UIKit.label("Equipped", "Small"))
+		status.add_child(_status_label("Equipped", "Small"))
 	elif owned:
-		status.add_child(UIKit.label("Tap to equip", "Muted"))
+		status.add_child(_status_label("Tap to equip", "Muted"))
 	elif it.has("earn"):     # earned in play only (e.g. a season pass tier), never sold
 		status.add_child(ArcadeIcon.make("lock", 24, Tokens.TEXT_MUTED))
-		var el := UIKit.label(str(it.earn), "Small")
+		var el := _status_label(str(it.earn), "Small")
 		el.name = "Earn_" + it.id
 		status.add_child(el)
 	else:
@@ -126,6 +126,11 @@ func _item_card(slot: String, it: Dictionary) -> Control:
 	b.content.add_child(v)
 	b.pressed.connect(func(): _on_item(slot, it))
 	return b
+
+
+## A card's status line wraps (centred) when a translation is wider than the card.
+func _status_label(text: String, variation: String) -> Label:
+	return UIKit.label(text, variation, HORIZONTAL_ALIGNMENT_CENTER, true)   # fills the row beside its icon
 
 
 func _on_item(slot: String, it: Dictionary) -> void:

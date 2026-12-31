@@ -765,5 +765,104 @@ msgstr "Rey de la carretera"
 msgid "Drive 8,000 m"
 msgstr "Conduce 8.000 m"
 
+msgid "Leaderboards"
+msgstr "Clasificaciones"
+
+msgid "Leaderboard"
+msgstr "Clasificación"
+
+msgid "GO!"
+msgstr "¡YA!"
+
+msgid "MAX"
+msgstr "MÁX."
+
+msgid "Spd %d · Acc %d · Grip %d%s"
+msgstr "Vel %d · Acel %d · Agarre %d%s"
+
+msgid " · +%d shield"
+msgstr " · +%d escudo"
+
+msgid "Today"
+msgstr "Hoy"
+
+msgid "This week"
+msgstr "Esta semana"
+
+msgid "All time"
+msgstr "Histórico"
+
+msgid "Loading…"
+msgstr "Cargando…"
+
+msgid "Your best on this device"
+msgstr "Tu mejor marca en este dispositivo"
+
+msgid "No score for this period on this device yet."
+msgstr "Aún no hay puntuación de este periodo en este dispositivo."
+
+msgid "Your rank %s"
+msgstr "Tu puesto · %s"
+
+msgid "No scores %s yet. Play a round to set the first one!"
+msgstr "Aún no hay puntuaciones (%s). ¡Juega una ronda y pon la primera!"
+
+msgid "Play a round to get on this board."
+msgstr "Juega una ronda para entrar en esta tabla."
+
+msgid "(you)"
+msgstr "(tú)"
+
+msgid "Every game's boards: %s"
+msgstr "Tablas de todos los juegos: %s"
+
+msgid "No online boards for this game yet."
+msgstr "Este juego aún no tiene tablas en línea."
+
+msgid "Daily drive"
+msgstr "Conducción diaria"
+
+msgid "Best score on today's road, stock car and no upgrades"
+msgstr "Mejor puntuación en la carretera de hoy, coche de serie y sin mejoras"
+
+msgid "This board opens soon. Your best on this device is below."
+msgstr "Esta tabla abrirá pronto. Abajo tienes tu mejor marca en este dispositivo."
+
+msgid "Online boards are on the web version (%s). Your best on this device is below."
+msgstr "Las tablas en línea están en la versión web (%s). Abajo tienes tu mejor marca en este dispositivo."
+
+msgid "You're offline, so this shows your best on this device. It will count once you're back online."
+msgstr "No tienes conexión, así que se muestra tu mejor marca en este dispositivo. Contará cuando vuelvas a estar en línea."
+
+msgid "NEW BEST!"
+msgstr "¡NUEVO RÉCORD!"
+
+msgid "Couldn't reach the online boards. Your score will be sent next time."
+msgstr "No se pudo conectar con las tablas en línea. Tu puntuación se enviará la próxima vez."
+
+msgid "Online boards are on the web version."
+msgstr "Las tablas en línea están en la versión web."
+
+msgid "Posting to the online board…"
+msgstr "Enviando a la tabla en línea…"
+
+msgid "New online best!"
+msgstr "¡Nuevo récord en línea!"
+
+msgid "Posted. Your online best still stands."
+msgstr "Enviado. Tu récord en línea sigue en pie."
+
+msgid "Your best is saved on this device."
+msgstr "Tu mejor marca está guardada en este dispositivo."
+
+msgid "Offline for now. Your score will be sent next time you're online."
+msgstr "Sin conexión por ahora. Tu puntuación se enviará la próxima vez que te conectes."
+
+msgid "Achievement: %s"
+msgstr "Logro: %s"
+
+msgid "Mission done: %s"
+msgstr "Misión cumplida: %s"
+
 msgid "Translations were machine-written and still need review by native speakers."
 msgstr "Las traducciones son automáticas y aún deben revisarlas hablantes nativos."

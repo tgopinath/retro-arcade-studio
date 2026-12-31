@@ -765,5 +765,104 @@ msgstr "ハイウェイの王"
 msgid "Drive 8,000 m"
 msgstr "8,000 m走る"
 
+msgid "Leaderboards"
+msgstr "ランキング"
+
+msgid "Leaderboard"
+msgstr "ランキング"
+
+msgid "GO!"
+msgstr "スタート！"
+
+msgid "MAX"
+msgstr "最大"
+
+msgid "Spd %d · Acc %d · Grip %d%s"
+msgstr "速度 %d · 加速 %d · グリップ %d%s"
+
+msgid " · +%d shield"
+msgstr " · シールド+%d"
+
+msgid "Today"
+msgstr "今日"
+
+msgid "This week"
+msgstr "今週"
+
+msgid "All time"
+msgstr "全期間"
+
+msgid "Loading…"
+msgstr "読み込み中…"
+
+msgid "Your best on this device"
+msgstr "この端末でのベスト"
+
+msgid "No score for this period on this device yet."
+msgstr "この期間のスコアはこの端末にまだありません。"
+
+msgid "Your rank %s"
+msgstr "あなたの順位 · %s"
+
+msgid "No scores %s yet. Play a round to set the first one!"
+msgstr "まだスコアがありません（%s）。1回プレイして最初の記録を作ろう！"
+
+msgid "Play a round to get on this board."
+msgstr "1回プレイしてこのランキングに載ろう。"
+
+msgid "(you)"
+msgstr "（あなた）"
+
+msgid "Every game's boards: %s"
+msgstr "全ゲームのランキング: %s"
+
+msgid "No online boards for this game yet."
+msgstr "このゲームのオンラインランキングはまだありません。"
+
+msgid "Daily drive"
+msgstr "デイリードライブ"
+
+msgid "Best score on today's road, stock car and no upgrades"
+msgstr "今日の道でのベストスコア（標準車・強化なし）"
+
+msgid "This board opens soon. Your best on this device is below."
+msgstr "このランキングはまもなく公開されます。この端末でのベストは下にあります。"
+
+msgid "Online boards are on the web version (%s). Your best on this device is below."
+msgstr "オンラインランキングはウェブ版にあります（%s）。この端末でのベストは下にあります。"
+
+msgid "You're offline, so this shows your best on this device. It will count once you're back online."
+msgstr "オフラインのため、この端末でのベストを表示しています。オンラインに戻ると反映されます。"
+
+msgid "NEW BEST!"
+msgstr "自己ベスト更新！"
+
+msgid "Couldn't reach the online boards. Your score will be sent next time."
+msgstr "オンラインランキングに接続できませんでした。スコアは次回送信されます。"
+
+msgid "Online boards are on the web version."
+msgstr "オンラインランキングはウェブ版にあります。"
+
+msgid "Posting to the online board…"
+msgstr "オンラインランキングに送信中…"
+
+msgid "New online best!"
+msgstr "オンライン自己ベスト更新！"
+
+msgid "Posted. Your online best still stands."
+msgstr "送信しました。オンラインのベストは変わりません。"
+
+msgid "Your best is saved on this device."
+msgstr "ベストはこの端末に保存されました。"
+
+msgid "Offline for now. Your score will be sent next time you're online."
+msgstr "現在オフラインです。次にオンラインになったときにスコアを送信します。"
+
+msgid "Achievement: %s"
+msgstr "実績: %s"
+
+msgid "Mission done: %s"
+msgstr "ミッション達成: %s"
+
 msgid "Translations were machine-written and still need review by native speakers."
 msgstr "翻訳は機械によるもので、ネイティブスピーカーによる確認がまだ必要です。"

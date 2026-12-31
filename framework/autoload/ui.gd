@@ -25,9 +25,9 @@ func _ready() -> void:
 	add_child(_toast_layer)
 	Achievements.unlocked.connect(func(_g, def):
 		Audio.play("achievement")
-		toast("Achievement: " + str(def.get("title", "")) + ("   +%d" % int(def.coins) if int(def.get("coins", 0)) > 0 else ""), "trophy", Tokens.ACCENT))
-	Missions.completed.connect(func(_g, m): toast("Mission done: " + str(m.desc), "check", Tokens.SUCCESS))
-	Daily.completed.connect(func(_g, reward): toast("Daily challenge complete!  +%d" % reward, "calendar", Tokens.SUCCESS))
+		toast(tr("Achievement: %s") % tr(str(def.get("title", ""))) + ("   +%d" % int(def.coins) if int(def.get("coins", 0)) > 0 else ""), "trophy", Tokens.ACCENT))
+	Missions.completed.connect(func(_g, m): toast(tr("Mission done: %s") % tr(str(m.desc)), "check", Tokens.SUCCESS))
+	Daily.completed.connect(func(_g, reward): toast(tr("Daily challenge complete!  +%d") % reward, "calendar", Tokens.SUCCESS))
 
 
 # --- Input -----------------------------------------------------------------

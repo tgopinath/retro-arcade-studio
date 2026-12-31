@@ -765,5 +765,104 @@ msgstr "Otoyol kralı"
 msgid "Drive 8,000 m"
 msgstr "8.000 m sür"
 
+msgid "Leaderboards"
+msgstr "Sıralamalar"
+
+msgid "Leaderboard"
+msgstr "Sıralama"
+
+msgid "GO!"
+msgstr "BAŞLA!"
+
+msgid "MAX"
+msgstr "MAKS"
+
+msgid "Spd %d · Acc %d · Grip %d%s"
+msgstr "Hız %d · İvme %d · Tutuş %d%s"
+
+msgid " · +%d shield"
+msgstr " · +%d kalkan"
+
+msgid "Today"
+msgstr "Bugün"
+
+msgid "This week"
+msgstr "Bu hafta"
+
+msgid "All time"
+msgstr "Tüm zamanlar"
+
+msgid "Loading…"
+msgstr "Yükleniyor…"
+
+msgid "Your best on this device"
+msgstr "Bu cihazdaki en iyin"
+
+msgid "No score for this period on this device yet."
+msgstr "Bu dönem için bu cihazda henüz skor yok."
+
+msgid "Your rank %s"
+msgstr "Sıran · %s"
+
+msgid "No scores %s yet. Play a round to set the first one!"
+msgstr "Henüz skor yok (%s). İlkini koymak için bir tur oyna!"
+
+msgid "Play a round to get on this board."
+msgstr "Bu tabloya girmek için bir tur oyna."
+
+msgid "(you)"
+msgstr "(sen)"
+
+msgid "Every game's boards: %s"
+msgstr "Tüm oyunların tabloları: %s"
+
+msgid "No online boards for this game yet."
+msgstr "Bu oyun için henüz çevrimiçi tablo yok."
+
+msgid "Daily drive"
+msgstr "Günlük sürüş"
+
+msgid "Best score on today's road, stock car and no upgrades"
+msgstr "Bugünün yolundaki en iyi skor, standart araç, yükseltme yok"
+
+msgid "This board opens soon. Your best on this device is below."
+msgstr "Bu tablo yakında açılıyor. Bu cihazdaki en iyin aşağıda."
+
+msgid "Online boards are on the web version (%s). Your best on this device is below."
+msgstr "Çevrimiçi tablolar web sürümünde (%s). Bu cihazdaki en iyin aşağıda."
+
+msgid "You're offline, so this shows your best on this device. It will count once you're back online."
+msgstr "Çevrimdışısın, bu yüzden bu cihazdaki en iyin gösteriliyor. Tekrar çevrimiçi olunca sayılacak."
+
+msgid "NEW BEST!"
+msgstr "YENİ REKOR!"
+
+msgid "Couldn't reach the online boards. Your score will be sent next time."
+msgstr "Çevrimiçi tablolara ulaşılamadı. Skorun bir dahaki sefere gönderilecek."
+
+msgid "Online boards are on the web version."
+msgstr "Çevrimiçi tablolar web sürümünde."
+
+msgid "Posting to the online board…"
+msgstr "Çevrimiçi tabloya gönderiliyor…"
+
+msgid "New online best!"
+msgstr "Yeni çevrimiçi rekor!"
+
+msgid "Posted. Your online best still stands."
+msgstr "Gönderildi. Çevrimiçi rekorun hâlâ geçerli."
+
+msgid "Your best is saved on this device."
+msgstr "En iyin bu cihaza kaydedildi."
+
+msgid "Offline for now. Your score will be sent next time you're online."
+msgstr "Şu an çevrimdışı. Skorun bir dahaki çevrimiçi oluşunda gönderilecek."
+
+msgid "Achievement: %s"
+msgstr "Başarı: %s"
+
+msgid "Mission done: %s"
+msgstr "Görev tamam: %s"
+
 msgid "Translations were machine-written and still need review by native speakers."
 msgstr "Çeviriler makine tarafından yapıldı ve hâlâ ana dili konuşanlarca gözden geçirilmeli."

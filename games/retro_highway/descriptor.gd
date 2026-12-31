@@ -92,8 +92,11 @@ static func vehicles() -> Array:
 	for v in VEHICLES:
 		var it: Dictionary = v.duplicate(true)
 		var s: Dictionary = it.stats
-		it["desc"] = "Spd %d · Acc %d · Grip %d%s" % [int(round(s.top * 100)), int(round(s.accel * 100)), int(round(s.grip * 100)),
-			" · +%d shield" % int(s.armor) if int(s.armor) > 0 else ""]
+		var nums: Array = [int(round(s.top * 100)), int(round(s.accel * 100)), int(round(s.grip * 100))]
+		var shield: Variant = [" · +%d shield", [int(s.armor)]] if int(s.armor) > 0 else ""
+		it["desc"] = "Spd %d · Acc %d · Grip %d%s" % (nums + [" · +%d shield" % int(s.armor) if int(s.armor) > 0 else ""])
+		# The shop card translates this (UIKit.tr_format): the English line above is for code and tests.
+		it["desc_format"] = ["Spd %d · Acc %d · Grip %d%s", nums + [shield]]
 		out.append(it)
 	return out
 

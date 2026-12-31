@@ -51,6 +51,7 @@ static func button(text: String, variant := "PrimaryButton", icon := "", cb := C
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(l)
 	b.add_child(row)
+	b.hug_width = text != ""
 	b.content = row
 	b.set_meta("label_row", row)
 	juice(b, "click")
@@ -97,8 +98,12 @@ static func tile(height: float, tint := Color(0, 0, 0, 0)) -> ArcadeButton:
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var holder := MarginContainer.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for side in ["left", "right", "top", "bottom"]:
-		holder.add_theme_constant_override("margin_" + side, 16)
+	# Content starts below the top highlight band and keeps even padding below;
+	# the card grows with its content (ArcadeButton), so long text never clips.
+	holder.add_theme_constant_override("margin_left", 18)
+	holder.add_theme_constant_override("margin_right", 18)
+	holder.add_theme_constant_override("margin_top", int(ArcadeButton.CARD_GLOSS_H) + 6)
+	holder.add_theme_constant_override("margin_bottom", 18)
 	b.add_child(holder)
 	b.content = holder
 	juice(b, "click")
@@ -137,6 +142,18 @@ static func stagger_in(items: Array, delay := 0.05) -> void:
 static func caption(text: String) -> Label:
 	var l := label(TranslationServer.translate(text).to_upper(), "Caption")   # translate before upper-casing
 	return l
+
+
+## Translates a [format, args] pair: the format through tr(), and every arg that
+## is itself a [format, args] pair the same way (numbers and text pass through).
+## For text built from numbers, e.g. a garage card's "Spd 100 · Acc 120 · Grip 90".
+static func tr_format(spec) -> String:
+	if not spec is Array:
+		return str(spec)
+	var args: Array = []
+	for a in spec[1]:
+		args.append(tr_format(a) if a is Array else a)
+	return TranslationServer.translate(str(spec[0])) % args
 
 
 static func label(text: String, variation := "", align := HORIZONTAL_ALIGNMENT_LEFT, wrap := false) -> Label:

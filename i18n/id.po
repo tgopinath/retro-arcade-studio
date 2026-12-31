@@ -765,5 +765,104 @@ msgstr "Raja jalan raya"
 msgid "Drive 8,000 m"
 msgstr "Melaju 8.000 m"
 
+msgid "Leaderboards"
+msgstr "Papan peringkat"
+
+msgid "Leaderboard"
+msgstr "Papan peringkat"
+
+msgid "GO!"
+msgstr "AYO!"
+
+msgid "MAX"
+msgstr "MAKS"
+
+msgid "Spd %d · Acc %d · Grip %d%s"
+msgstr "Kcp %d · Akl %d · Cengkram %d%s"
+
+msgid " · +%d shield"
+msgstr " · +%d perisai"
+
+msgid "Today"
+msgstr "Hari ini"
+
+msgid "This week"
+msgstr "Minggu ini"
+
+msgid "All time"
+msgstr "Sepanjang masa"
+
+msgid "Loading…"
+msgstr "Memuat…"
+
+msgid "Your best on this device"
+msgstr "Terbaikmu di perangkat ini"
+
+msgid "No score for this period on this device yet."
+msgstr "Belum ada skor untuk periode ini di perangkat ini."
+
+msgid "Your rank %s"
+msgstr "Peringkatmu · %s"
+
+msgid "No scores %s yet. Play a round to set the first one!"
+msgstr "Belum ada skor (%s). Main satu ronde untuk mencetak yang pertama!"
+
+msgid "Play a round to get on this board."
+msgstr "Main satu ronde untuk masuk papan ini."
+
+msgid "(you)"
+msgstr "(kamu)"
+
+msgid "Every game's boards: %s"
+msgstr "Papan semua game: %s"
+
+msgid "No online boards for this game yet."
+msgstr "Game ini belum punya papan online."
+
+msgid "Daily drive"
+msgstr "Berkendara harian"
+
+msgid "Best score on today's road, stock car and no upgrades"
+msgstr "Skor terbaik di jalan hari ini, mobil standar tanpa peningkatan"
+
+msgid "This board opens soon. Your best on this device is below."
+msgstr "Papan ini segera dibuka. Skor terbaikmu di perangkat ini ada di bawah."
+
+msgid "Online boards are on the web version (%s). Your best on this device is below."
+msgstr "Papan online ada di versi web (%s). Skor terbaikmu di perangkat ini ada di bawah."
+
+msgid "You're offline, so this shows your best on this device. It will count once you're back online."
+msgstr "Kamu sedang offline, jadi ini skor terbaikmu di perangkat ini. Skor akan dihitung saat kamu online lagi."
+
+msgid "NEW BEST!"
+msgstr "REKOR BARU!"
+
+msgid "Couldn't reach the online boards. Your score will be sent next time."
+msgstr "Tidak bisa menjangkau papan online. Skormu akan dikirim lain kali."
+
+msgid "Online boards are on the web version."
+msgstr "Papan online ada di versi web."
+
+msgid "Posting to the online board…"
+msgstr "Mengirim ke papan online…"
+
+msgid "New online best!"
+msgstr "Rekor online baru!"
+
+msgid "Posted. Your online best still stands."
+msgstr "Terkirim. Rekor online-mu masih bertahan."
+
+msgid "Your best is saved on this device."
+msgstr "Skor terbaikmu tersimpan di perangkat ini."
+
+msgid "Offline for now. Your score will be sent next time you're online."
+msgstr "Sedang offline. Skormu akan dikirim saat kamu online lagi."
+
+msgid "Achievement: %s"
+msgstr "Pencapaian: %s"
+
+msgid "Mission done: %s"
+msgstr "Misi selesai: %s"
+
 msgid "Translations were machine-written and still need review by native speakers."
 msgstr "Terjemahan ditulis oleh mesin dan masih perlu ditinjau penutur asli."

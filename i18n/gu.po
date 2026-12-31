@@ -765,5 +765,104 @@ msgstr "હાઇવેનો રાજા"
 msgid "Drive 8,000 m"
 msgstr "8,000 મી ચલાવો"
 
+msgid "Leaderboards"
+msgstr "લીડરબોર્ડ"
+
+msgid "Leaderboard"
+msgstr "લીડરબોર્ડ"
+
+msgid "GO!"
+msgstr "ચાલો!"
+
+msgid "MAX"
+msgstr "મહત્તમ"
+
+msgid "Spd %d · Acc %d · Grip %d%s"
+msgstr "ઝડપ %d · પ્રવેગ %d · પકડ %d%s"
+
+msgid " · +%d shield"
+msgstr " · +%d કવચ"
+
+msgid "Today"
+msgstr "આજે"
+
+msgid "This week"
+msgstr "આ અઠવાડિયે"
+
+msgid "All time"
+msgstr "સર્વકાલીન"
+
+msgid "Loading…"
+msgstr "લોડ થઈ રહ્યું છે…"
+
+msgid "Your best on this device"
+msgstr "આ ઉપકરણ પર તમારો શ્રેષ્ઠ"
+
+msgid "No score for this period on this device yet."
+msgstr "આ સમયગાળા માટે આ ઉપકરણ પર હજી સ્કોર નથી."
+
+msgid "Your rank %s"
+msgstr "તમારો ક્રમ · %s"
+
+msgid "No scores %s yet. Play a round to set the first one!"
+msgstr "%s હજી કોઈ સ્કોર નથી. પહેલો બનાવવા એક રાઉન્ડ રમો!"
+
+msgid "Play a round to get on this board."
+msgstr "આ બોર્ડ પર આવવા એક રાઉન્ડ રમો."
+
+msgid "(you)"
+msgstr "(તમે)"
+
+msgid "Every game's boards: %s"
+msgstr "બધી રમતોના બોર્ડ: %s"
+
+msgid "No online boards for this game yet."
+msgstr "આ રમત માટે હજી ઑનલાઇન બોર્ડ નથી."
+
+msgid "Daily drive"
+msgstr "દૈનિક ડ્રાઇવ"
+
+msgid "Best score on today's road, stock car and no upgrades"
+msgstr "આજના રસ્તા પર શ્રેષ્ઠ સ્કોર, સામાન્ય કાર, અપગ્રેડ વિના"
+
+msgid "This board opens soon. Your best on this device is below."
+msgstr "આ બોર્ડ જલદી ખુલશે. આ ઉપકરણ પર તમારો શ્રેષ્ઠ નીચે છે."
+
+msgid "Online boards are on the web version (%s). Your best on this device is below."
+msgstr "ઑનલાઇન બોર્ડ વેબ આવૃત્તિ પર છે (%s). આ ઉપકરણ પર તમારો શ્રેષ્ઠ નીચે છે."
+
+msgid "You're offline, so this shows your best on this device. It will count once you're back online."
+msgstr "તમે ઑફલાઇન છો, તેથી આ ઉપકરણ પર તમારો શ્રેષ્ઠ બતાવ્યો છે. ફરી ઑનલાઇન થતાં તે ગણાશે."
+
+msgid "NEW BEST!"
+msgstr "નવો રેકોર્ડ!"
+
+msgid "Couldn't reach the online boards. Your score will be sent next time."
+msgstr "ઑનલાઇન બોર્ડ સુધી પહોંચી શકાયું નહીં. તમારો સ્કોર આગલી વખતે મોકલાશે."
+
+msgid "Online boards are on the web version."
+msgstr "ઑનલાઇન બોર્ડ વેબ આવૃત્તિ પર છે."
+
+msgid "Posting to the online board…"
+msgstr "ઑનલાઇન બોર્ડ પર મોકલી રહ્યા છીએ…"
+
+msgid "New online best!"
+msgstr "નવો ઑનલાઇન રેકોર્ડ!"
+
+msgid "Posted. Your online best still stands."
+msgstr "મોકલાયું. તમારો ઑનલાઇન રેકોર્ડ યથાવત્ છે."
+
+msgid "Your best is saved on this device."
+msgstr "તમારો શ્રેષ્ઠ આ ઉપકરણ પર સાચવ્યો છે."
+
+msgid "Offline for now. Your score will be sent next time you're online."
+msgstr "હાલ ઑફલાઇન. આગલી વખતે ઑનલાઇન થશો ત્યારે તમારો સ્કોર મોકલાશે."
+
+msgid "Achievement: %s"
+msgstr "સિદ્ધિ: %s"
+
+msgid "Mission done: %s"
+msgstr "મિશન પૂર્ણ: %s"
+
 msgid "Translations were machine-written and still need review by native speakers."
 msgstr "અનુવાદો મશીન દ્વારા લખાયેલા છે અને હજી માતૃભાષીઓ દ્વારા સમીક્ષા બાકી છે."
