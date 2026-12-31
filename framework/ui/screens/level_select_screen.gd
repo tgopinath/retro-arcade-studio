@@ -1,5 +1,6 @@
 extends Screen
-## Level grid with stars and locks. Params: {game_id}.
+## Level grid with stars and locks. Params: {game_id, first?, last?, title?}:
+## first..last limits the grid to a range (a world picker opens one world).
 
 var game: GameDescriptor
 var _extras = null      # game.level_extras script (static level_note / summary), if any
@@ -13,10 +14,20 @@ func _init() -> void:
 
 
 func _build() -> void:
-	add_header("Levels")
+	add_header(str(Router.params.get("title", "Levels")))
 	if game == null:
 		return
-	body.add_child(UIKit.label("%d / %d stars" % [Progression.total_stars(game.id), game.level_count * 3], "Muted", HORIZONTAL_ALIGNMENT_CENTER))
+	var first := clampi(int(Router.params.get("first", 1)), 1, game.level_count)
+	var last := clampi(int(Router.params.get("last", game.level_count)), first, game.level_count)
+	if first == 1 and last == game.level_count:
+		body.add_child(UIKit.label("%d / %d stars" % [Progression.total_stars(game.id), game.level_count * 3], "Muted", HORIZONTAL_ALIGNMENT_CENTER))
+	else:
+		var got := 0
+		for lv in range(first, last + 1):
+			got += Progression.stars(game.id, lv)
+		var rl := UIKit.label("Levels %d-%d  ·  %d / %d stars" % [first, last, got, (last - first + 1) * 3], "Muted", HORIZONTAL_ALIGNMENT_CENTER)
+		rl.name = "RangeStars"
+		body.add_child(rl)
 	if game.level_extras != "":
 		_extras = load(game.level_extras)
 		var sm := UIKit.label(_extras.summary(game.id), "Muted", HORIZONTAL_ALIGNMENT_CENTER, true)
@@ -26,7 +37,7 @@ func _build() -> void:
 	grid.columns = 4 if size.x < 900 else 6
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 12)
-	for i in range(1, game.level_count + 1):
+	for i in range(first, last + 1):
 		grid.add_child(_cell(i))
 	body.add_child(grid)
 	body.add_child(UIKit.spacer(12))

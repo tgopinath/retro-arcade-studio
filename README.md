@@ -129,6 +129,28 @@ shared framework.
   for now (`framework/autoload/lang.gd`, `Lang.SCOPED`). Vehicle names stay in English as product names.
   > **The translations were machine-written (by an AI model) and need review by native speakers before
   > release.** Strings live in `i18n/<lang>.po`, generated from the table in `tools/i18n_highway.py`.
+- **Retro Highway: 19 languages.** Added Telugu, Kannada, Malayalam, Bengali, Marathi, Gujarati, Arabic,
+  German, Japanese, Russian, Turkish and Vietnamese (all 254 strings each, same scope as above). The *Language*
+  button now opens a language screen listing Auto and all 19, each in its own script. Arabic is right to left:
+  Godot's text server shapes it and menu screens mirror their layout (`Lang.is_rtl()`); the game field itself
+  isn't mirrored. Titles switch from Fredoka to Nunito for Russian, Turkish and Vietnamese (Fredoka lacks
+  those letters). Fonts are bundled so the web build has no tofu: subset Noto Sans Tamil, Devanagari, Telugu,
+  Kannada, Malayalam, Bengali, Gujarati, Arabic and JP (Bold, whole script block; Japanese: kana plus the kanji
+  in `ja.po`), about 1.1 MB in all, built by `tools/subset_fonts.py`. The new languages' tables are
+  `tools/i18n_highway/<code>.json`.
+  > **Also machine-written (by an AI model); every language needs native review before release.**
+- **Mini Tank Battle: Tank Cup.** A weekly tournament like Block Master's Weekly Cup: one seed per ISO week
+  picks the arena (a generated stage 21-250, never a boss stage) and 10 enemy waves (6 to 20 tanks, bosses
+  on waves 5 and 10), the same for everyone. 3 attempts a week, the best counts; Normal, stock Ranger, no
+  upgrades. Cup points = tank kills at their usual values + 500 × wave number per wave cleared + 3,000 and
+  500 per life left (up to 5) for clearing wave 10; the most any week allows is about 66,000-73,000 (cap
+  100,000). Hub card, cup screen with countdown (`WeekClock`), weekly board `ra-tank-cup`
+  (`tank_cup.gd`, `tank_cup_screen.gd`, save section `tank_cup`).
+- **Brick Breaker: 1,500 levels in 30 worlds.** Levels 1-500 are unchanged; 501-1500 are 20 themed packs of
+  50 (Neon Gardens ... Grand Finale) generated from the level number, each level passing the same check as
+  the Level of the day (every brick reachable past steel, 3+ brick kinds, steel at most a quarter and never
+  on sliders, at most 10 bombs). Level select opens a world picker; a world opens when its first level is
+  unlocked, so saves keep their progress (`brick_packs.gd`, `brick_worlds_screen.gd`).
 
 ## Asset list
 
@@ -364,6 +386,7 @@ Boards live on the Baniantree account (Firestore `bt_scores`, rules and SDK in t
 | ra-balloon-daily | Balloon Pop · Daily (classic balloon) | day | 500,000 |
 | ra-maze-daily | Maze Runner · Daily (Scout) | day | 30,000 |
 | ra-tank-daily | Mini Tank Battle · Daily (starter tank, no upgrades) | day | 20,000 |
+| ra-tank-cup | Mini Tank Battle · Tank Cup (posts the week's best of 3 attempts; points = kills + wave bonuses) | week | 100,000 |
 | ra-circus-daily | Circus Jump · Daily (no camp perks) | day | 10,000 |
 | ra-bomb-daily, ra-bomb-battle | Bomb Maze · Daily (no upgrades), Battle | day, d/w/a | 30,000 / 15,000 |
 | ra-gold-time, ra-gold-daily | Gold Escape · Timer challenge, Daily | d/w/a, day | 300,000 / 50,000 |
@@ -373,8 +396,8 @@ with a score from 1 to the cap. Coins upgrades, vehicles, rides, tanks and Circu
 those modes have no board; Highway, Tank and Bomb dailies now ignore them (Balloon, Maze and Tank chassis
 already did).
 
-`ra-block-cup` is marked `optional` in `BOARDS`: it is registered on the Baniantree side separately, and until
-it exists a failed post is dropped quietly (not queued), the game-over card says the best is saved on this
+`ra-block-cup` and `ra-tank-cup` are marked `optional` in `BOARDS`: they are registered on the Baniantree side separately, and until
+each exists a failed post is dropped quietly (not queued), the game-over card says the best is saved on this
 device, and the leaderboard screen shows the local best. Offline/no-SDK posts still queue as usual.
 
 **Web wiring:** the Web preset's `head_include` loads `https://games.baniantreee.com/sdk/baniantree.js` and a
@@ -410,10 +433,9 @@ load, posts are queued in the save and sent later.
   check and be refused rather than raced. Tilt balancing is off in races (only touches are logged).
 - **Season pass XP pacing** (3,975 XP for all 30 tiers, about 50–60 runs per event) is a first guess,
   not tuned from play data.
-- **Tamil and Devanagari use system fonts.** Android ships Noto Sans Tamil and Devanagari, so the Highway
-  translations render there, but the repo doesn't bundle them yet. To bundle, add the OFL files as
-  `framework/ui/fonts/NotoSansTamil.ttf` and `NotoSansDevanagari.ttf` (with their OFL.txt); `UI` picks them up.
-- **Translations are machine-written** and cover Retro Highway (plus the shared screens it shows) only.
+- **Translations are machine-written** (19 languages) and cover Retro Highway (plus the shared screens it
+  shows) only; the other nine games and the main menu/settings stay English. The Japanese font holds only the
+  kanji `ja.po` uses: re-run `tools/subset_fonts.py` after changing Japanese text.
 - **Device coverage:** Android API 36 emulator (1080×2400, software GPU) only. The emulator runs at a
   low frame rate, so 60 FPS on low-end phones is not yet measured on real hardware.
 - **Generated levels** are validated for solvability, not hand-tuned for difficulty curve. Some

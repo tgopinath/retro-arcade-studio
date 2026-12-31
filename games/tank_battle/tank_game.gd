@@ -119,6 +119,9 @@ var player_spawn := TankLevels.PLAYER_SPAWN
 var editing := false          # mode "editor": this node only hosts the map editor
 var _editor: Control
 const EDITOR := preload("res://games/tank_battle/tank_editor.gd")
+const Cup := preload("res://games/tank_battle/tank_cup.gd")
+var cup: Dictionary = {}             # Tank Cup: {ok, attempt, week, seed, arena} from Cup.begin_attempt()
+var cup_result: Dictionary = {}
 const Codes := preload("res://games/tank_battle/tank_codes.gd")
 
 
@@ -149,12 +152,21 @@ func handle_back() -> bool:
 # --- setup -------------------------------------------------------------------
 
 func _game_setup() -> void:
+	if mode == Cup.MODE:
+		# Same arena and waves for everyone this week, Normal rules, one attempt used.
+		difficulty = "normal"
+		cup = Cup.begin_attempt()
+		seed_value = int(cup.seed)
+		rng.seed = seed_value
+		if not cup.ok:
+			record_score = false
+			_cup_refused.call_deferred()
 	_colors = equipped("tank").get("colors", ["#3dc5ff", "#1f6f8b"])
 	_armor = Economy.upgrade_level(game_id, "armor")
 	_reload_lv = Economy.upgrade_level(game_id, "reload")
 	_engine = Economy.upgrade_level(game_id, "engine")
 	_power_lv = Economy.upgrade_level(game_id, "power")
-	if mode == "daily":   # Daily is the same stage for everyone: starter tank, no upgrades (global board)
+	if mode == "daily" or mode == Cup.MODE:   # same stage for everyone: starter tank, no upgrades (global boards)
 		_armor = 0
 		_reload_lv = 0
 		_engine = 0
@@ -164,7 +176,7 @@ func _game_setup() -> void:
 	# Earned tanks for stages already cleared (e.g. saves from before v1.4).
 	for id in earned_chassis(Progression.unlocked(game_id) - 1):
 		Economy.grant(game_id, id)
-	chassis_id = DEFAULT_CHASSIS if mode == "daily" else str(equipped("chassis").get("id", DEFAULT_CHASSIS))
+	chassis_id = DEFAULT_CHASSIS if mode == "daily" or mode == Cup.MODE else str(equipped("chassis").get("id", DEFAULT_CHASSIS))
 	if not CHASSIS.has(chassis_id):
 		chassis_id = DEFAULT_CHASSIS
 	_stick = TouchControls.Joystick.new()
@@ -213,8 +225,10 @@ func _game_reset() -> void:
 	lives = 5 if two_player else diff(5, 3, 2)
 	deaths = 0
 	kills = 0
-	wave = 0 if mode == "survival" else 1   # survival's first wave is announced by the spawner
+	wave = 0 if _waves() else 1   # survival's (and the cup's) first wave is announced by the spawner
 	stage = level if mode == "levels" else (1 + int(seed_value % 49) if mode == "daily" else 1)
+	if mode == Cup.MODE:
+		stage = int(cup.get("arena", Cup.arena_for(seed_value)))
 	player = {}
 	player2 = {}
 	_load_stage()
@@ -235,8 +249,11 @@ func _load_stage() -> void:
 		spawns.append(sp)
 	player_spawn = stage_data.get("player", TankLevels.PLAYER_SPAWN)
 	roster = stage_data.roster.duplicate()
-	if mode == "survival":
+	if _waves():
 		roster.clear()
+	if mode == Cup.MODE:
+		stage_data = stage_data.duplicate()
+		stage_data.max_alive = Cup.MAX_ALIVE
 	elif mode != "test" and difficulty != "normal":
 		roster = _tune_roster(roster)
 	if difficulty == "hard" and mode != "test":
@@ -323,6 +340,8 @@ func _target_for(e: Dictionary) -> Dictionary:
 func _game_start() -> void:
 	if mode == "custom":
 		hud.banner("CUSTOM MAP", Tokens.ACCENT)
+	elif mode == Cup.MODE and cup.get("ok", false):
+		hud.banner("CUP ATTEMPT %d / %d" % [int(cup.attempt), Cup.ATTEMPTS], Tokens.ACCENT, 1.0)
 	elif mode == "levels" or mode == "daily" or mode == "coop":
 		hud.banner(("BOSS STAGE %d" % stage) if stage_data.boss else ("STAGE %d" % stage), Tokens.ACCENT)
 
@@ -427,7 +446,7 @@ func _game_update(delta: float) -> void:
 	_step_pickups(delta)
 	if state != State.PLAYING:
 		return
-	if roster.is_empty() and enemies.is_empty() and mode != "survival":
+	if roster.is_empty() and enemies.is_empty() and not _waves():
 		_stage_clear()
 	_update_info()
 	queue_redraw()
@@ -594,7 +613,11 @@ func _blast(c: Vector2i) -> void:
 
 
 func _step_spawns(delta: float) -> void:
-	if mode == "survival" and roster.is_empty() and enemies.is_empty():
+	if mode == Cup.MODE and roster.is_empty() and enemies.is_empty():
+		_next_cup_wave()
+		if state != State.PLAYING:
+			return
+	elif mode == "survival" and roster.is_empty() and enemies.is_empty():
 		wave += 1
 		for i in mini(4 + wave * 2, 22):
 			roster.append(["scout", "trooper", "trooper", "heavy", "sniper"][(i + wave) % 5] if wave > 2 else ["scout", "trooper"][i % 2])
@@ -611,7 +634,7 @@ func _step_spawns(delta: float) -> void:
 		return
 	var kind: String = roster.pop_front()
 	var k: Dictionary = TankLevels.KINDS[kind]
-	var iq: float = stage_data.iq if mode != "survival" else clampf(0.25 + wave * 0.06, 0.25, 0.9)
+	var iq: float = stage_data.iq if not _waves() else clampf(0.25 + wave * 0.06, 0.25, 0.9)
 	enemies.append({"pos": Vector2(sp), "dir": Vector2i.DOWN, "kind": kind, "hp": k.hp, "speed": float(k.speed) * diff(0.8, 1.0, 1.15), "reload": 1.0,
 		"is_player": false, "spawn": SPAWN_TIME, "think": 0.0, "turn": rng.randf_range(1.5, 3.0), "iq": iq,
 		"carrier": spawn_i % 4 == 0, "tread": 0.0})
@@ -1051,6 +1074,65 @@ func _stage_clear() -> void:
 		end_game({"title": "Victory!", "won": true, "lines": [["Tanks destroyed", kills]]})
 
 
+# --- Tank Cup (tank_cup.gd) ------------------------------------------------------
+
+## Survival and the Tank Cup are played in waves on one arena.
+func _waves() -> bool:
+	return mode == "survival" or mode == Cup.MODE
+
+
+## The cup's waves come from the week's seed; clearing one pays its bonus and
+## clearing the last ends the run as a win.
+func _next_cup_wave() -> void:
+	if wave > 0:
+		add_score(Cup.wave_bonus(wave))
+		if wave >= Cup.WAVES:
+			add_score(Cup.win_bonus(lives))
+			end_game({"title": "Tank Cup cleared!", "won": true})
+			return
+	wave += 1
+	roster = Cup.wave_roster(seed_value, wave)
+	spawn_t = 1.2
+	hud.banner(("WAVE %d · BOSS" % wave) if "boss" in roster else ("WAVE %d" % wave), Tokens.ACCENT)
+
+
+## Tank Cup: the run counts for the week it started in, and the board gets the week's best.
+func end_game(extra: Dictionary = {}) -> void:
+	if state == State.OVER:
+		return
+	if mode == Cup.MODE and cup.get("ok", false):
+		cup_result = Cup.record(str(cup.week), score)
+		var lines: Array = extra.get("lines", [])
+		lines.append(["Tank Cup", "attempt %d of %d" % [int(cup.attempt), Cup.ATTEMPTS]])
+		lines.append(["Cup best this week", cup_result.best])
+		var left := Cup.attempts_left() if str(cup.week) == Cup.cup_for().key else 0
+		lines.append(["Attempts left", str(left) if left > 0 else "none, new cup Monday"])
+		extra["lines"] = lines
+		extra["again_text"] = ("Next attempt (%d left)" % left) if left > 0 else "Back to the cup"
+	super.end_game(extra)
+
+
+func _cup_refused() -> void:
+	UI.toast("All %d attempts used. A new cup starts Monday." % Cup.ATTEMPTS, "lock", Tokens.TEXT_MUTED)
+	quit_to_menu()
+
+
+## What GlobalBoards posts for this run: the cup posts the week's best attempt.
+func board_value() -> int:
+	if mode == Cup.MODE and not cup_result.is_empty():
+		return maxi(score, int(cup_result.best))
+	return score
+
+
+## Play again in the cup uses the next attempt; with none left it goes back to the cup screen.
+func restart() -> void:
+	if mode == Cup.MODE and Cup.attempts_left() <= 0:
+		UI.toast("All %d attempts used. A new cup starts Monday." % Cup.ATTEMPTS, "lock", Tokens.TEXT_MUTED)
+		quit_to_menu()
+		return
+	super.restart()
+
+
 func _chassis_name(id: String) -> String:
 	for it in game.skin_slot("chassis").items:
 		if it.id == id:
@@ -1060,12 +1142,14 @@ func _chassis_name(id: String) -> String:
 
 func _update_info() -> void:
 	var left := roster.size() + enemies.size()
-	hud.set_info(("Wave %d" % wave) if mode == "survival" else ("%d" % left), "tank")
+	hud.set_info(("Wave %d" % wave) if _waves() else ("%d" % left), "tank")
 
 
 func _result_lines() -> Array:
 	if mode == "custom":
 		return [["Custom map", "Slot %d" % int(Router.params.get("slot", 1))], ["Kills", kills]]
+	if mode == Cup.MODE:
+		return [["Wave", "%d / %d" % [wave, Cup.WAVES]], ["Arena", "Stage %d" % stage], ["Kills", kills]]
 	return [["Stage" if mode != "survival" else "Wave", stage if mode != "survival" else wave], ["Kills", kills]]
 
 
@@ -1141,7 +1225,7 @@ func _draw() -> void:
 			if grid[y][x] == TankLevels.BUSH:
 				_draw_tile(TankLevels.BUSH, Rect2(origin + Vector2(x, y) * cell, Vector2(cell, cell)))
 	var font := ThemeDB.fallback_font
-	draw_string(font, Vector2(arena.position.x, arena.end.y + 32), "Lives %d   ·   %s" % [lives, ("Wave %d" % wave) if mode == "survival" else ("Stage %d" % stage)],
+	draw_string(font, Vector2(arena.position.x, arena.end.y + 32), "Lives %d   ·   %s" % [lives, ("Wave %d" % wave) if _waves() else ("Stage %d" % stage)],
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Tokens.TEXT_MUTED)
 	# Current weapon + ammo for each player.
 	var wy := arena.end.y + 32

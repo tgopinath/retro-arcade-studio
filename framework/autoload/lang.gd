@@ -11,13 +11,25 @@ extends Node
 ##
 ## Settings "language": "auto" (default) follows the device locale; otherwise
 ## one of CODES. The translations were machine-written and need native review.
+##
+## 19 languages. Scripts other than Latin / Cyrillic are drawn with bundled,
+## subset Noto fonts (UI.SCRIPT_FONTS, built by tools/subset_fonts.py), so the
+## web build has no tofu. Arabic is right-to-left: Godot's text server shapes
+## and orders it, and menu screens mirror their layout (Screen checks is_rtl()).
 
-const CODES := ["en", "ta", "hi", "es", "pt_BR", "id", "fr"]
+const CODES := ["en", "ta", "hi", "es", "pt_BR", "id", "fr",
+	"te", "kn", "ml", "bn", "mr", "gu", "ar", "de", "ja", "ru", "tr", "vi"]
 ## Each language's name in its own script, for the picker.
 const NAMES := {
 	"en": "English", "ta": "தமிழ்", "hi": "हिन्दी", "es": "Español",
 	"pt_BR": "Português (Brasil)", "id": "Bahasa Indonesia", "fr": "Français",
+	"te": "తెలుగు", "kn": "ಕನ್ನಡ", "ml": "മലയാളം", "bn": "বাংলা", "mr": "मराठी",
+	"gu": "ગુજરાતી", "ar": "العربية", "de": "Deutsch", "ja": "日本語", "ru": "Русский",
+	"tr": "Türkçe", "vi": "Tiếng Việt",
 }
+const RTL := ["ar"]
+## Languages Fredoka (the display face) can't draw fully: titles use Nunito instead.
+const NUNITO_DISPLAY := ["ru", "tr", "vi"]
 const SCOPED := ["retro_highway"]
 const DIR := "res://i18n"
 
@@ -65,7 +77,7 @@ static func match_locale(loc: String) -> String:
 			return "pt_BR"
 		"in", "id":
 			return "id"
-		"ta", "hi", "es", "fr":
+		"ta", "hi", "es", "fr", "te", "kn", "ml", "bn", "mr", "gu", "ar", "de", "ja", "ru", "tr", "vi":
 			return base
 	return "en"
 
@@ -79,3 +91,9 @@ func apply(params: Dictionary) -> void:
 	var loc := current() if is_scoped(params) else "en"
 	if TranslationServer.get_locale() != loc:
 		TranslationServer.set_locale(loc)
+	UI.use_display_for(loc)
+
+
+## True while the active language is written right to left (menu screens mirror).
+func is_rtl() -> bool:
+	return TranslationServer.get_locale() in RTL

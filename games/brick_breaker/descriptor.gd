@@ -6,7 +6,7 @@ static func make() -> Dictionary:
 	return {
 		"id": "brick_breaker",
 		"title": "Brick Breaker",
-		"tagline": "500 glowing stages, a level editor with share codes and a boss every 10 levels.",
+		"tagline": "1,500 glowing stages in 30 worlds, a level editor with share codes and a boss every 10 levels.",
 		"color": "#ff8f4a",
 		"color2": "#b46cff",
 		"icon": "brick",
@@ -14,7 +14,8 @@ static func make() -> Dictionary:
 		"theme": {"pattern": "bricks"},
 		"scene": "res://games/brick_breaker/brick_game.gd",
 		"coins_per_points": 100,
-		"level_count": 500,
+		"level_count": 1500,
+		"level_screen": "res://games/brick_breaker/brick_worlds_screen.gd",   # world picker -> level select per world
 		"modes": [
 			{"id": "levels", "title": "Continue", "icon": "play", "desc": "Resume at your highest unlocked stage."},
 			{"id": "endless", "title": "Endless", "icon": "restart", "desc": "Stage after stage until your lives run out."},

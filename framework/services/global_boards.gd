@@ -46,6 +46,9 @@ const BOARDS := {
 	"ra-highway-daily": {"game": "retro_highway", "mode": "daily", "title": "Daily drive", "sub": "Best score on today's road, stock car and no upgrades", "max": 500000, "periods": DAY},
 	"ra-balloon-daily": {"game": "balloon_pop", "mode": "daily", "title": "Daily flight", "sub": "Best score on today's sky, classic balloon", "max": 500000, "periods": DAY},
 	"ra-maze-daily": {"game": "maze_runner", "mode": "daily", "title": "Daily maze", "sub": "Best score in today's maze, Scout runner", "max": 30000, "periods": DAY},
+	# Tank Cup (games/tank_battle/tank_cup.gd), optional like ra-block-cup. Points: kills + wave
+	# bonuses + win bonus; the most any week allows is under 100,000 (tests check every week of 2 years).
+	"ra-tank-cup": {"game": "tank_battle", "mode": "cup", "title": "Tank Cup", "sub": "Best of 3 attempts on this week's arena and waves", "max": 100000, "periods": WEEK, "optional": true},
 	"ra-tank-daily": {"game": "tank_battle", "mode": "daily", "title": "Daily stage", "sub": "Best score on today's stage, starter tank and no upgrades", "max": 20000, "periods": DAY},
 	"ra-circus-daily": {"game": "circus_jump", "mode": "daily", "title": "Daily act", "sub": "Best score in today's act (no camp perks)", "max": 10000, "periods": DAY},
 	"ra-bomb-daily": {"game": "bomb_maze", "mode": "daily", "title": "Daily level", "sub": "Best score on today's level, no upgrades", "max": 30000, "periods": DAY},

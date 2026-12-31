@@ -764,3 +764,6 @@ msgstr "हाईवे का राजा"
 
 msgid "Drive 8,000 m"
 msgstr "8,000 मी चलाएँ"
+
+msgid "Translations were machine-written and still need review by native speakers."
+msgstr "अनुवाद मशीन से लिखे गए हैं और अभी मूल भाषियों की जाँच बाकी है।"

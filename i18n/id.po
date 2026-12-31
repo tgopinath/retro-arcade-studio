@@ -764,3 +764,6 @@ msgstr "Raja jalan raya"
 
 msgid "Drive 8,000 m"
 msgstr "Melaju 8.000 m"
+
+msgid "Translations were machine-written and still need review by native speakers."
+msgstr "Terjemahan ditulis oleh mesin dan masih perlu ditinjau penutur asli."

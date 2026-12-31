@@ -764,3 +764,6 @@ msgstr "Roi de l'autoroute"
 
 msgid "Drive 8,000 m"
 msgstr "Parcours 8 000 m"
+
+msgid "Translations were machine-written and still need review by native speakers."
+msgstr "Les traductions sont automatiques et doivent encore être relues par des locuteurs natifs."

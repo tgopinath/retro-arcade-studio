@@ -34,7 +34,7 @@ func _toughness(a: int, b: int) -> float:
 func run(t) -> void:
 	t.section("Brick Breaker: levels 251-500")
 	var game: GameDescriptor = Games.get_game(ID)
-	t.check(BrickLevels.COUNT == 500 and game.level_count == 500, "500 levels in level select")
+	t.check(BrickLevels.V14_COUNT == 500 and game.level_count >= 500, "levels 251-500 are part of the level list (1,500 since the packs, see bricks_worlds)")
 	var v13 := ""
 	for lv in range(1, 251):
 		v13 += str(BrickLevels.rows(lv))
@@ -99,13 +99,13 @@ func run(t) -> void:
 	Progression.complete(ID, 499, 3, game.level_count)
 	t.check(Progression.unlocked(ID) == 500, "clearing level 499 unlocks level 500")
 	Progression.complete(ID, 500, 2, game.level_count)
-	t.check(Progression.unlocked(ID) == 500 and Progression.total_stars(ID) == 5, "level 500 is the last; stars add up (%d)" % Progression.total_stars(ID))
-	var ls = await t.goto_and_wait("res://framework/ui/screens/level_select_screen.gd", {"game_id": ID})
-	t.check(t.find(ls, "Level_500") != null and t.find(ls, "Level_501") == null, "level select shows levels 1-500")
+	t.check(Progression.unlocked(ID) == 501 and Progression.total_stars(ID) == 5, "clearing level 500 opens 501 (the packs); stars add up (%d)" % Progression.total_stars(ID))
+	var ls = await t.goto_and_wait("res://framework/ui/screens/level_select_screen.gd", {"game_id": ID, "first": 451, "last": 500})
+	t.check(t.find(ls, "Level_500") != null and t.find(ls, "Level_501") == null and t.find(ls, "Level_450") == null, "world 10 in level select shows levels 451-500")
 	var labels: Array = ls.find_children("*", "Label", true, false).map(func(l): return l.text)
-	t.check("5 / 1500 stars" in labels, "level select counts stars out of 1,500")
+	t.check(labels.any(func(s): return "5 / 150 stars" in s), "the world's grid counts its stars out of 150")
 	var hub = await t.goto_and_wait("res://framework/ui/screens/game_hub.gd", {"game_id": ID})
 	var hub_labels: Array = hub.find_children("*", "Label", true, false).map(func(l): return l.text)
-	t.check(hub_labels.any(func(s): return "/ 1500 stars" in s), "the hub counts stars out of 1,500")
+	t.check(hub_labels.any(func(s): return "/ 4500 stars" in s), "the hub counts stars out of 4,500")
 	prog[ID] = saved
 	SaveManager.mark_dirty()

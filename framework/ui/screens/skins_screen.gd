@@ -54,7 +54,7 @@ func _reward_card() -> Control:
 	row.add_child(ArcadeIcon.make("ad", 52, Tokens.SECONDARY))
 	var txt := UIKit.vbox(2)
 	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	txt.add_child(UIKit.label("Bonus coins", "Heading"))
+	txt.add_child(UIKit.label("Bonus coins", "Heading", HORIZONTAL_ALIGNMENT_LEFT, true))   # wraps: long in some languages
 	txt.add_child(UIKit.label(tr("Optional: watch a short ad for +%d coins (%d left today)") % [FREE_COINS, _free_left()], "Muted", HORIZONTAL_ALIGNMENT_LEFT, true))
 	row.add_child(txt)
 	var b := UIKit.button("Watch", "SecondaryButton", "", Callable(), Tokens.BUTTON_H_SM)

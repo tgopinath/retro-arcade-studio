@@ -764,3 +764,6 @@ msgstr "Rei da estrada"
 
 msgid "Drive 8,000 m"
 msgstr "Dirija 8.000 m"
+
+msgid "Translations were machine-written and still need review by native speakers."
+msgstr "As traduções foram feitas por máquina e ainda precisam de revisão de falantes nativos."

@@ -70,7 +70,7 @@ func _build() -> void:
 			left.add_child(c)
 	if game.level_count > 0:
 		var lv := _mode_card({"id": "levels_btn", "title": "Level select", "icon": "grid",
-			"desc": "%d / %d stars collected" % [Progression.total_stars(game.id), game.level_count * 3]}, th, func(): Router.goto(LEVELS, {"game_id": game.id}))
+			"desc": "%d / %d stars collected" % [Progression.total_stars(game.id), game.level_count * 3]}, th, func(): Router.goto(game.level_screen if game.level_screen != "" else LEVELS, {"game_id": game.id}))
 		lv.name = "LevelsButton"
 		modes.add_child(lv)
 	if modes.get_child_count() > 0:
@@ -206,7 +206,7 @@ func _daily_card() -> Control:
 	row.add_child(ArcadeIcon.make("calendar", 52, Tokens.SUCCESS if c.done else Tokens.ACCENT))
 	var txt := UIKit.vbox(2)
 	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	txt.add_child(UIKit.label(tr("Daily: %s") % tr(str(c.title)), "Heading"))
+	txt.add_child(UIKit.label(tr("Daily: %s") % tr(str(c.title)), "Heading", HORIZONTAL_ALIGNMENT_LEFT, true))   # wraps: long in some languages
 	var sub := tr("Completed today. Back tomorrow!") if c.done else tr("Score %d  ·  reward %d coins · streak %d") % [c.target, c.reward, Daily.streak]
 	txt.add_child(UIKit.label(sub, "Muted", HORIZONTAL_ALIGNMENT_LEFT, true))
 	row.add_child(txt)

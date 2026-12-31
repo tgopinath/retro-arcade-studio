@@ -8,11 +8,19 @@ Keys are the exact English UI text (msgid). Format markers (%d, %s, %ds, %.1f)
 must appear in the same order in each translation; tests/extra/highway_languages.gd
 checks that. Vehicle names are product names and stay in English.
 
+The 12 languages added later (Telugu, Kannada, Malayalam, Bengali, Marathi,
+Gujarati, Arabic, Japanese, Russian, German, Turkish, Vietnamese) live in
+tools/i18n_highway/<code>.json ({English: translation}), also MACHINE-WRITTEN.
+Every English key in T must be in every JSON file (the script refuses otherwise).
+
 Run:  python3 tools/i18n_highway.py   (rewrites i18n/*.po)
 """
+import json
 import os
+import re
 
 LANGS = ["ta", "hi", "es", "pt_BR", "id", "fr"]
+EXTRA = ["te", "kn", "ml", "bn", "mr", "gu", "ar", "ja", "ru", "de", "tr", "vi"]
 
 # (English, Tamil, Hindi, Spanish, Portuguese (Brazil), Indonesian, French)
 T = [
@@ -276,6 +284,14 @@ T = [
     ("Finish a time trial with 30 s left", "30 வி மீதமிருக்க நேரப் போட்டியை முடியுங்கள்", "30 से बाकी रहते टाइम ट्रायल पूरा करें", "Termina una contrarreloj con 30 s de sobra", "Termine uma corrida contra o relógio com 30 s sobrando", "Selesaikan uji waktu dengan sisa 30 dtk", "Termine un contre-la-montre avec 30 s d'avance"),
     ("Highway king", "நெடுஞ்சாலை அரசர்", "हाईवे का राजा", "Rey de la carretera", "Rei da estrada", "Raja jalan raya", "Roi de l'autoroute"),
     ("Drive 8,000 m", "8,000 மீ ஓட்டுங்கள்", "8,000 मी चलाएँ", "Conduce 8.000 m", "Dirija 8.000 m", "Melaju 8.000 m", "Parcours 8 000 m"),
+    # --- language picker ---------------------------------------------------
+    ("Translations were machine-written and still need review by native speakers.",
+     "மொழிபெயர்ப்புகள் இயந்திரத்தால் எழுதப்பட்டவை; தாய்மொழியாளர்களின் சரிபார்ப்பு இன்னும் தேவை.",
+     "अनुवाद मशीन से लिखे गए हैं और अभी मूल भाषियों की जाँच बाकी है।",
+     "Las traducciones son automáticas y aún deben revisarlas hablantes nativos.",
+     "As traduções foram feitas por máquina e ainda precisam de revisão de falantes nativos.",
+     "Terjemahan ditulis oleh mesin dan masih perlu ditinjau penutur asli.",
+     "Les traductions sont automatiques et doivent encore être relues par des locuteurs natifs."),
 ]
 
 
@@ -291,7 +307,20 @@ def main():
         assert len(row) == 1 + len(LANGS), row[0]
         assert row[0] not in seen, "duplicate: " + row[0]
         seen.add(row[0])
+    marker = re.compile(r"%[-0-9.]*[dsf%]")
+    tables = {}
     for i, code in enumerate(LANGS):
+        tables[code] = [row[1 + i] for row in T]
+    for code in EXTRA:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "i18n_highway", code + ".json"), encoding="utf-8") as f:
+            d = json.load(f)
+        missing = [row[0] for row in T if not d.get(row[0])]
+        assert not missing, "%s is missing %d strings, e.g. %r" % (code, len(missing), missing[:3])
+        tables[code] = [d[row[0]] for row in T]
+    for code, vals in tables.items():
+        for row, v in zip(T, vals):
+            assert marker.findall(row[0]) == marker.findall(v), "%s: format markers differ in %r" % (code, row[0])
+    for code in LANGS + EXTRA:
         lines = [
             "# Retro Highway and shared shell UI: %s." % code,
             "# MACHINE-WRITTEN translation: needs review by a native speaker.",
@@ -302,13 +331,13 @@ def main():
             '"Language: %s\\n"' % code,
             "",
         ]
-        for row in T:
+        for row, v in zip(T, tables[code]):
             lines.append('msgid "%s"' % po_escape(row[0]))
-            lines.append('msgstr "%s"' % po_escape(row[1 + i]))
+            lines.append('msgstr "%s"' % po_escape(v))
             lines.append("")
         with open(os.path.join(root, code + ".po"), "w", encoding="utf-8") as f:
             f.write("\n".join(lines))
-    print("wrote %d strings x %d languages" % (len(T), len(LANGS)))
+    print("wrote %d strings x %d languages" % (len(T), len(LANGS) + len(EXTRA)))
 
 
 if __name__ == "__main__":

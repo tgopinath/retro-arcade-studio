@@ -110,31 +110,60 @@ func rebuild_theme() -> void:
 
 
 ## Bundled SIL-OFL fonts (framework/ui/fonts). Variable fonts are pinned to a
-## weight with FontVariation; the system font is a fallback for rare glyphs.
-## Tamil and Devanagari (Retro Highway's ta / hi translations) fall back to
-## SCRIPT_FONTS: bundled OFL Noto files if present in framework/ui/fonts, else
-## the phone's own script fonts (Android ships Noto Sans Tamil / Devanagari).
+## weight with FontVariation. Nunito covers Latin, Cyrillic and Vietnamese;
+## every other script Retro Highway's translations use falls back to a bundled
+## Noto font, subset by tools/subset_fonts.py (Bold, whole script block; Japanese:
+## kana plus the kanji in ja.po), so web builds draw them without system fonts.
+## The phone's own fonts stay in the chain after them for anything else.
 const SCRIPT_FONTS := [
 	{"file": "res://framework/ui/fonts/NotoSansTamil.ttf", "system": ["Noto Sans Tamil", "Noto Sans Tamil UI", "Tamil Sangam MN", "Tamil MN", "Latha", "Nirmala UI"]},
 	{"file": "res://framework/ui/fonts/NotoSansDevanagari.ttf", "system": ["Noto Sans Devanagari", "Noto Sans Devanagari UI", "Kohinoor Devanagari", "Devanagari Sangam MN", "Mangal", "Nirmala UI"]},
+	{"file": "res://framework/ui/fonts/NotoSansTelugu.ttf", "system": ["Noto Sans Telugu", "Noto Sans Telugu UI", "Telugu Sangam MN", "Gautami", "Nirmala UI"]},
+	{"file": "res://framework/ui/fonts/NotoSansKannada.ttf", "system": ["Noto Sans Kannada", "Noto Sans Kannada UI", "Kannada Sangam MN", "Tunga", "Nirmala UI"]},
+	{"file": "res://framework/ui/fonts/NotoSansMalayalam.ttf", "system": ["Noto Sans Malayalam", "Noto Sans Malayalam UI", "Malayalam Sangam MN", "Kartika", "Nirmala UI"]},
+	{"file": "res://framework/ui/fonts/NotoSansBengali.ttf", "system": ["Noto Sans Bengali", "Noto Sans Bengali UI", "Bangla Sangam MN", "Vrinda", "Nirmala UI"]},
+	{"file": "res://framework/ui/fonts/NotoSansGujarati.ttf", "system": ["Noto Sans Gujarati", "Noto Sans Gujarati UI", "Gujarati Sangam MN", "Shruti", "Nirmala UI"]},
+	{"file": "res://framework/ui/fonts/NotoSansArabic.ttf", "system": ["Noto Sans Arabic", "Noto Naskh Arabic", "Geeza Pro", "Segoe UI"]},
+	{"file": "res://framework/ui/fonts/NotoSansJP.ttf", "system": ["Noto Sans CJK JP", "Noto Sans JP", "Hiragino Sans", "Yu Gothic", "Meiryo"]},
 ]
+
+var _nunito: FontFile
+var _fredoka: FontFile
 
 
 func _load_fonts() -> void:
 	var fallback := SystemFont.new()
 	fallback.font_names = PackedStringArray(["Roboto", "Noto Sans", "Helvetica Neue", "Arial"])
-	var chain: Array[Font] = [fallback]
+	var chain: Array[Font] = []
+	var sys_chain: Array[Font] = [fallback]
 	for sf in SCRIPT_FONTS:
 		if ResourceLoader.exists(sf.file):
 			chain.append(load(sf.file))
 		var sys := SystemFont.new()
 		sys.font_names = PackedStringArray(sf.system)
-		chain.append(sys)
-	var nunito: FontFile = load("res://framework/ui/fonts/Nunito.ttf")
-	var fredoka: FontFile = load("res://framework/ui/fonts/Fredoka.ttf")
-	ui_font = _weight(nunito, 700, chain)
-	ui_font_heavy = _weight(nunito, 850, chain)
-	display_font = _weight(fredoka, 600, chain)
+		sys_chain.append(sys)
+	chain.append_array(sys_chain)
+	_nunito = load("res://framework/ui/fonts/Nunito.ttf")
+	_fredoka = load("res://framework/ui/fonts/Fredoka.ttf")
+	ui_font = _weight(_nunito, 700, chain)
+	ui_font_heavy = _weight(_nunito, 850, chain)
+	# Fredoka has no Cyrillic, Turkish or Vietnamese letters: Nunito covers them.
+	var display_chain: Array[Font] = [_weight(_nunito, 800, [] as Array[Font])]
+	display_chain.append_array(chain)
+	display_font = _weight(_fredoka, 600, display_chain)
+
+
+## Titles and scores use Fredoka, except in languages it can't draw whole words
+## of (Lang.NUNITO_DISPLAY), where they switch to Nunito ExtraBold so a word
+## isn't drawn in two faces. Lang.apply() calls this on every screen change.
+func use_display_for(locale: String) -> void:
+	if display_font == null or _nunito == null:
+		return
+	var want: FontFile = _nunito if locale in Lang.NUNITO_DISPLAY else _fredoka
+	if display_font.base_font != want:
+		display_font.base_font = want
+		var ts := TextServerManager.get_primary_interface()
+		display_font.variation_opentype = {ts.name_to_tag("wght"): 800 if want == _nunito else 600}
 
 
 static func _weight(base: FontFile, w: int, fallbacks: Array[Font]) -> FontVariation:

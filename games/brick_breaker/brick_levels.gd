@@ -15,9 +15,12 @@ extends RefCounted
 ## taller walls and a final ramp in 3-hit bricks, sliders and explosives.
 ## Levels 251-500 (v1.4) keep 1-250 unchanged, add 4 more masks (20 in all),
 ## 10-12-row walls and a second, gentler ramp on top of the 250 difficulty.
+## Levels 501-1500 are 20 themed, generated packs of 50 (BrickPacks), each level
+## checked like the Level of the day; 1-500 are unchanged (fingerprint test).
 
 const COLS := 10
-const COUNT := 500
+const COUNT := 1500
+const V14_COUNT := 500      # levels 1-500 are frozen too (BrickPacks starts after them)
 const LEGACY_COUNT := 100   # levels 1-100 are frozen; never change their output
 const V13_COUNT := 250      # levels 1-250 are frozen too (v1.3 fingerprint test)
 
@@ -42,6 +45,8 @@ static func is_boss(level: int) -> bool:
 static func rows(level: int) -> Array:
 	if HANDMADE.has(level):
 		return HANDMADE[level]
+	if level > V14_COUNT:
+		return BrickPacks.rows(level)
 	return _generate(level)
 
 

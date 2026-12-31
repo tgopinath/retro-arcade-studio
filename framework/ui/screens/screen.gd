@@ -18,6 +18,8 @@ var _content_w := Tokens.MAX_CONTENT_W
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Right-to-left languages (Arabic) mirror the menu layout; text is shaped by the text server.
+	layout_direction = Control.LAYOUT_DIRECTION_RTL if Lang.is_rtl() else Control.LAYOUT_DIRECTION_INHERITED
 	bg = ArcadeBackground.new()
 	bg.tint = tint
 	if theme_game:
