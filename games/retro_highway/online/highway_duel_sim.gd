@@ -26,6 +26,7 @@ const SEG := 30.0              # one traffic row every 30 m
 const LANE_TIME := 0.16        # seconds to slide one lane
 
 var seed_ := 1
+var limit_s := LIMIT_S         # shorter in the end-to-end test
 var t := 0.0                   # race clock (after the countdown)
 var countdown := COUNTDOWN_S
 var dist := 0.0
@@ -169,7 +170,7 @@ func race_over(o: Dictionary, fins: Array) -> bool:
 	for uid in o.keys():
 		if parse(str(o[uid]))["fin"]:
 			return true
-	return t >= LIMIT_S
+	return t >= limit_s
 
 
 ## Winner: the first finish by the server clock; if nobody finished, the one
@@ -196,7 +197,7 @@ func race_result(o: Dictionary, fins: Array) -> Dictionary:
 
 func view() -> Dictionary:
 	return {"dist": dist, "lane_x": lane_x, "speed": speed, "stun": stun, "nitro": nitro, "countdown": countdown,
-			"left": maxf(0.0, LIMIT_S - t), "finished": finished_at >= 0.0, "crashes": crashes}
+			"left": maxf(0.0, limit_s - t), "finished": finished_at >= 0.0, "crashes": crashes}
 
 
 ## Practice bot: changes lane when a car is coming up in its lane, heads for

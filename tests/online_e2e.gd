@@ -102,6 +102,8 @@ func _play(code: String) -> Dictionary:
 		params["round_ticks"] = 400      # 20 s
 	elif game == "bomb_maze":
 		params["round_ticks"] = 400
+	elif game == "brick_breaker":
+		params["limit_s"] = 25.0
 	Router.goto(screen, params)
 	var t0 := Time.get_ticks_msec()
 	while Router.current_path != screen and Time.get_ticks_msec() - t0 < 5000:

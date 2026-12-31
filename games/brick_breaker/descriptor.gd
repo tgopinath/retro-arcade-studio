@@ -16,6 +16,7 @@ static func make() -> Dictionary:
 		"coins_per_points": 100,
 		"level_count": 1500,
 		"level_screen": "res://games/brick_breaker/brick_worlds_screen.gd",   # world picker -> level select per world
+		"online": {"desc": "Versus: the same wall for both of you. Clear rows to send them to the other wall."},
 		"modes": [
 			{"id": "levels", "title": "Continue", "icon": "play", "desc": "Resume at your highest unlocked stage."},
 			{"id": "endless", "title": "Endless", "icon": "restart", "desc": "Stage after stage until your lives run out."},
