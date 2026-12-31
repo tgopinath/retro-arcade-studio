@@ -46,6 +46,7 @@ func _continue() -> void:
 		return
 	_done = true
 	Router.reset_to(Router.MAIN_MENU)
+	Online.open_pending.call_deferred()   # a shared room link (?room=CODE) opens that game's online screen
 
 
 func handle_back() -> bool:

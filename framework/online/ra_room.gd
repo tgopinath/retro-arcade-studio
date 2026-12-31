@@ -1,7 +1,7 @@
 class_name RaRoom
 extends RefCounted
 ## Pure rules of an online room as Firebase holds it (ra_rooms/{CODE}, see
-## firebase/ra.rules.jsonc and docs/ONLINE.md). No nodes, no network: the
+## firebase/ra.rules.jsonc and README "Online multiplayer"). No nodes, no network: the
 ## screens, RaRoomClient and the tests all read rooms through this.
 ##
 ##   meta    {game, host, max, seed, opt, pub, created, expires}

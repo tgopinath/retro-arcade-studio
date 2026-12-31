@@ -213,7 +213,7 @@ func _screen(t) -> void:
 	t.check(scr.sim.lane != l0, "tapping a side of the road changes lane")
 	t.check_buttons_wired(scr, "highway race")
 	OnlineKit.check_fit(t, scr, "highway race")
-	t.shot("online_highway_race_360")
+	await OnlineKit.shot(t, "online_highway_race_360")
 	scr.sim.dist = D.RACE_M - 1.0
 	await t.wait(0.4)
 	t.check(scr.ended and scr.result["winners"] == ["me"], "crossing the line first wins")

@@ -235,7 +235,7 @@ func _screen(t) -> void:
 	scr.pad.release_dir()
 	t.check_buttons_wired(scr, "tank match")
 	OnlineKit.check_fit(t, scr, "tank match")
-	t.shot("online_tank_match_360")
+	await OnlineKit.shot(t, "online_tank_match_360")
 	scr.sim.tick = TankPvpSim.ROUND_TICKS - 1
 	await t.wait(0.4)
 	t.check(scr.ended and Router.top_modal() != null, "time up: result")

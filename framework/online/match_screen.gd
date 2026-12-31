@@ -400,7 +400,8 @@ func _refresh_hud() -> void:
 		var l := hud_row.get_child(k).find_child("Val", true, false) as Label
 		if l:
 			var nm := nick_of(str(r["uid"])).get_slice(" ", 1)
-			l.text = "%s %s" % [nm.left(7), str(r["score"])]
+			# 5-6 players at 360 px: the colour says who it is, the chip shows the score
+			l.text = "%s %s" % [nm.left(7), str(r["score"])] if rows.size() <= 4 else str(r["score"])
 			l.modulate.a = 1.0 if bool(r.get("alive", true)) else 0.45
 	var tl := time_left(v)
 	timer_label.text = "" if tl < 0.0 else "%d:%02d" % [int(tl) / 60, int(tl) % 60]

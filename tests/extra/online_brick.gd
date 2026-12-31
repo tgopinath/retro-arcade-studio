@@ -164,7 +164,7 @@ func _screen(t) -> void:
 	t.check(scr.sim.received == 2, "garbage from the other player lands on my wall")
 	t.check_buttons_wired(scr, "brick versus")
 	OnlineKit.check_fit(t, scr, "brick versus")
-	t.shot("online_brick_versus_360")
+	await OnlineKit.shot(t, "online_brick_versus_360")
 	for r in scr.sim.rows:
 		for i in B.COLS:
 			r["cells"][i] = 0

@@ -208,7 +208,7 @@ func _screen(t) -> void:
 	t.check(scr.turns == before + 2 and scr.my_input().ends_with("14"), "d-pad presses become queued turns in the input")
 	t.check_buttons_wired(scr, "snake match")
 	OnlineKit.check_fit(t, scr, "snake match")
-	t.shot("online_snake_match_360")
+	await OnlineKit.shot(t, "online_snake_match_360")
 	scr.sim.tick = SnakeArenaSim.ROUND_TICKS - 2
 	await t.wait(0.6)
 	t.check(scr.ended and Router.top_modal() != null and Router.top_modal().name == "ResultModal", "time up: the result shows")

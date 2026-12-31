@@ -193,6 +193,18 @@ func _screens(t) -> void:
 			t.check_buttons_wired(scr, "%s online hub %s" % [gid, sz])
 			OnlineKit.check_fit(t, scr, "%s online hub %s" % [gid, sz])
 			t.check(t.find(scr, "CrewButton") != null == Online.CREWS.has(gid), "%s: clan button only where clans exist" % gid)
+			await OnlineKit.shot(t, "online_hub_%s_%d" % [gid, sz.x])
+			# this game's lobby with a room 1 seat short of full
+			var mx: int = RaRoom.cfg(gid)["sizes"][-1]
+			Online.room.code = "QWERTY"
+			Online.room.room = OnlineKit.fake_room(gid, maxi(1, mx - 1), mx, "lobby", 1 if gid == "tank_battle" else 0)
+			Online.auth.state["uid"] = "p0"
+			var gl = await t.goto_and_wait(Online.LOBBY, {"game_id": gid, "code": "QWERTY"})
+			t.check(t.find(gl, "Seat_%d" % (mx - 1)) != null, "%s lobby: %d seats" % [gid, mx])
+			OnlineKit.check_fit(t, gl, "%s lobby %s" % [gid, sz])
+			await OnlineKit.shot(t, "online_lobby_%s_%d" % [gid, sz.x])
+			Online.room.code = ""
+			Online.room.room = null
 		# lobby with a fake room
 		Online.room.code = "ABCDEF"
 		Online.room.room = OnlineKit.fake_room("tank_battle", 3, 4, "lobby", 1)
@@ -206,7 +218,7 @@ func _screens(t) -> void:
 		Online.room.updated.emit(Online.room.room)
 		await t.wait(0.1)
 		t.check(not t.find(lob, "StartMatch").disabled, "Start enabled with 4 players")
-		t.shot("online_lobby_%dx%d" % [sz.x, sz.y])
+		await OnlineKit.shot(t, "online_lobby_%dx%d" % [sz.x, sz.y])
 		Online.room.code = ""
 		Online.room.room = null
 		var crew = await t.goto_and_wait(Online.CREW, {"game_id": "block_master"})

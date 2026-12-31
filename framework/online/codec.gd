@@ -3,7 +3,7 @@ extends RefCounted
 ## Compact snapshot encoding for online matches: a byte buffer written with
 ## small unsigned / signed integers and bit sets, sent as base64 text (RTDB
 ## stores strings). A typical 4-player snapshot is 60-200 bytes, so ~10 a
-## second stays far below the free tier (see docs/ONLINE.md for the numbers).
+## second stays far below the free tier (see README "Online multiplayer" for the numbers).
 ##
 ##   var w := RaCodec.new()
 ##   w.u8(3); w.u16(900); w.bits(mask)

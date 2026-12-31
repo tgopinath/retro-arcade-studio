@@ -105,3 +105,20 @@ static func begin() -> void:
 static func finish() -> void:
 	DirAccess.remove_absolute(Online.state_path)
 	Online.load_state()
+
+
+## Screenshot for the online suites (only with -- --screens): forces a drawn
+## frame first, so a window the OS isn't drawing (occluded, just resized)
+## still gives a real picture. Saved to tests/screenshots/ like t.shot().
+static func shot(t, img_name: String) -> void:
+	if not t._screens:
+		return
+	await t.get_tree().process_frame
+	await t.get_tree().process_frame
+	RenderingServer.force_draw(true, 0.0)
+	var img: Image = t.get_viewport().get_texture().get_image()
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://tests/screenshots"))
+	var gi := ProjectSettings.globalize_path("res://tests/screenshots/.gdignore")
+	if not FileAccess.file_exists(gi):
+		FileAccess.open(gi, FileAccess.WRITE).close()
+	img.save_png(ProjectSettings.globalize_path("res://tests/screenshots/%s.png" % img_name))

@@ -159,6 +159,7 @@ func _build() -> void:
 	_refresh_open()
 	_load_invites()
 	var pend := str(Router.params.get("join", ""))
+	Router.params.erase("join")   # once: coming back from the lobby doesn't join again
 	if pend != "":
 		_join(pend)
 

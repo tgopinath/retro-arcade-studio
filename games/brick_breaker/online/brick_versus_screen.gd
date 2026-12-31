@@ -107,7 +107,8 @@ func draw_view(ci: CanvasItem, r: Rect2, v: Dictionary) -> void:
 	if not bool(v.get("out", false)):
 		ci.draw_circle(r.position + (v.get("ball", Vector2.ZERO) as Vector2) * k, BrickVersusSim.BALL_R * k, Color.WHITE)
 	# the other wall, small, top right: how far down it reaches and what's left
-	var bx := Rect2(Vector2(r.end.x - r.size.x * 0.28 - 6, r.position.y + 6), Vector2(r.size.x * 0.28, r.size.y * 0.22))
+	# below the red line on the right, where no brick ever is
+	var bx := Rect2(Vector2(r.end.x - r.size.x * 0.26 - 6, r.position.y + r.size.y * 0.64), Vector2(r.size.x * 0.26, r.size.y * 0.2))
 	ci.draw_rect(bx, Color(0, 0, 0, 0.45))
 	for uid in sim.others.keys():
 		var o: Dictionary = sim.others[uid]

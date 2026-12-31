@@ -2,7 +2,7 @@ extends Node
 ## Online play (autoload "Online"): friends on different phones (or the web
 ## version) play together through Firebase Realtime Database rooms in the
 ## shared project gopinath-apps, under the ra_* keys only (see
-## firebase/ra.rules.jsonc and docs/ONLINE.md). There is no game server: in
+## firebase/ra.rules.jsonc and README "Online multiplayer"). There is no game server: in
 ## real-time games the host's phone runs the match (RaRealtime).
 ##
 ## Holds this phone's online identity (an anonymous guest, a generated
@@ -113,6 +113,24 @@ func take_pending() -> String:
 	var c := pending_code
 	pending_code = ""
 	return c
+
+
+## Opened from a share link: finds the room's game and opens its online
+## screen, which joins the room. Does nothing without a pending code.
+func open_pending() -> void:
+	var c := take_pending()
+	if c == "":
+		return
+	if not await auth.ensure():
+		UI.toast("You're offline", "info")
+		return
+	var pk: Dictionary = await room.peek(c)
+	var g := RaRoom.game(pk)
+	if not RaRoom.supports(g):
+		UI.toast("No room with that code", "info")
+		return
+	await get_tree().create_timer(0.4).timeout
+	Router.goto(HUB, {"game_id": g, "join": c})
 
 
 # ---------------------------------------------------------------- saved state

@@ -222,7 +222,7 @@ func _screens(t) -> void:
 	scr.pad.release_dir()
 	t.check_buttons_wired(scr, "bomb match")
 	OnlineKit.check_fit(t, scr, "bomb match")
-	t.shot("online_bomb_match_360")
+	await OnlineKit.shot(t, "online_bomb_match_360")
 	for p in scr.sim.players:
 		if p["uid"] != "me":
 			p["alive"] = false
@@ -234,7 +234,7 @@ func _screens(t) -> void:
 	t.check(t.find(crew, "CrewCreate") != null and t.find(crew, "CrewBoard") != null, "clan screen: start / join / open clans / clan board (%s, %s)" % [t.find(crew, "CrewCreate") != null, t.find(crew, "CrewBoard") != null])
 	t.check_buttons_wired(crew, "clan screen")
 	OnlineKit.check_fit(t, crew, "clan screen")
-	t.shot("online_bomb_clan_360")
+	await OnlineKit.shot(t, "online_bomb_clan_360")
 	# clan points from online matches
 	Online.state["crews"]["bomb_maze"] = "CLANAB"
 	Online.state["crew_q"].erase("bomb_maze")

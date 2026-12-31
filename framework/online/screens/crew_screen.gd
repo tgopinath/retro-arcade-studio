@@ -137,6 +137,14 @@ func _render_mine() -> void:
 	bar.max_value = goal
 	bar.show_percentage = false
 	bar.custom_minimum_size = Vector2(0, 28)
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Tokens.SURFACE_3
+	bg.set_corner_radius_all(14)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = game.color if game else Tokens.ACCENT
+	fill.set_corner_radius_all(14)
+	bar.add_theme_stylebox_override("background", bg)
+	bar.add_theme_stylebox_override("fill", fill)
 	hv.add_child(bar)
 	var gl := UIKit.label("", "Small", HORIZONTAL_ALIGNMENT_LEFT, true)
 	gl.name = "GoalText"

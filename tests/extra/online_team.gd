@@ -51,7 +51,7 @@ func run(t) -> void:
 	t.check(t.find(mine, "CrewEmotes") != null and t.find(mine, "CrewShare") != null and t.find(mine, "CrewLeave") != null, "cheers (fixed faces), share code, leave")
 	t.check_buttons_wired(mine, "team screen")
 	OnlineKit.check_fit(t, mine, "team screen")
-	t.shot("online_block_team_360")
+	await OnlineKit.shot(t, "online_block_team_360")
 	Online.state["crews"].erase(GAME)
 	t.get_window().size = win
 	await t.goto_and_wait(Router.MAIN_MENU)
