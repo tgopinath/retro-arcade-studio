@@ -36,7 +36,9 @@ d, scen = sys.argv[1], sys.argv[2]
 h = json.load(open(d + "/host.json")); g = json.load(open(d + "/guest.json"))
 checks = [("host steps all passed (%d)" % h.get("passed", 0), h.get("failed", 1) == 0),
           ("guest steps all passed (%d)" % g.get("passed", 0), g.get("failed", 1) == 0)]
-if scen == "host_leaves":
+if scen == "crew":
+  checks.append(("both phones read the same crew total (%s)" % h.get("total"), h.get("total") == g.get("total") == h.get("expect")))
+elif scen == "host_leaves":
   checks.append(("the guest ended the match with no winner when the host left", g.get("result", {}).get("reason") == "host_left" and g["result"].get("winners") == []))
 else:
   checks.append(("both phones agree on the winners %s" % h.get("result", {}).get("winners"), sorted(h.get("result", {}).get("winners", [None])) == sorted(g.get("result", {}).get("winners", []))))
@@ -47,7 +49,8 @@ else:
     print("download: host %.1f KB, guest %.1f KB  |  upload: host %.1f KB, guest %.1f KB  (%.1f s match)" % (h["bytes_in"]/1024, g["bytes_in"]/1024, h["bytes_out"]/1024, g["bytes_out"]/1024, secs))
   else:
     checks.append(("both phones agree on the scores", h.get("result", {}).get("scores") == g.get("result", {}).get("scores")))
-print("live data via: host %s, guest %s" % (h.get("mode"), g.get("mode")))
+if scen != "crew":
+  print("live data via: host %s, guest %s" % (h.get("mode"), g.get("mode")))
 bad = 0
 for what, good in checks:
   print(("PASS  " if good else "FAIL  ") + what)
