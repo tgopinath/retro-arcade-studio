@@ -23,6 +23,9 @@ var _fallback := false
 
 func setup(d: RaRtdb) -> void:
 	db = d
+	# Browsers pool and keep connections alive themselves (HTTP/2), and the
+	# web HTTPClient closes after every response: use plain requests there.
+	_fallback = OS.has_feature("web")
 
 
 func put(path: String, body: Variant) -> void:

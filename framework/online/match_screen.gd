@@ -479,7 +479,8 @@ func _show_result(r: Dictionary) -> void:
 	if not preview and not _recorded and reason != "host_left":
 		_recorded = true
 		Online.record_match(gid, players, winners, me)
-	var title := tr("You win!") if winners.has(me) else (tr("Host left") if reason == "host_left" else (tr("Draw") if winners.is_empty() or winners.size() == players.size() else tr("Good game!")))
+	var tie := winners.is_empty() or (winners.size() > 1 and winners.size() == players.size())
+	var title := tr("Host left") if reason == "host_left" else (tr("Draw") if tie else (tr("You win!") if winners.has(me) else tr("Good game!")))
 	status.text = tr("The host left, so this match has no winner.") if reason == "host_left" else ""
 	var m := Modal.new()
 	m.name = "ResultModal"
@@ -508,9 +509,11 @@ func _show_result(r: Dictionary) -> void:
 		dot.color = RaRoom.color(int(p["slot"]))
 		dot.custom_minimum_size = Vector2(12, 34)
 		h.add_child(dot)
-		var nm := UIKit.label(str(p["nick"]) + ("  ★" if winners.has(p["uid"]) else ""), "Heading" if winners.has(p["uid"]) else "", HORIZONTAL_ALIGNMENT_LEFT, true)
+		var nm := UIKit.label(str(p["nick"]), "Heading" if winners.has(p["uid"]) else "", HORIZONTAL_ALIGNMENT_LEFT, true)
 		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(nm)
+		if winners.has(p["uid"]) and not tie:
+			h.add_child(ArcadeIcon.make("trophy", 30, Tokens.ACCENT))
 		if sc.has(p["uid"]):
 			h.add_child(UIKit.label(str(sc[p["uid"]]), "Heading"))
 		list.add_child(h)

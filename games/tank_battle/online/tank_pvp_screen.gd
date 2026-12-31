@@ -28,7 +28,7 @@ func score_rows(view: Dictionary) -> Array:
 	var rows: Array = []
 	for t in view.get("tanks", []):
 		if not bool(t["gone"]):
-			rows.append({"uid": _uid_of_slot(int(t["slot"])), "score": "%d  ♥%d" % [int(t["kills"]), int(t["lives"])], "alive": int(t["lives"]) > 0 or bool(t["alive"])})
+			rows.append({"uid": _uid_of_slot(int(t["slot"])), "score": int(t["kills"]), "alive": int(t["lives"]) > 0 or bool(t["alive"])})
 	return rows
 
 
@@ -37,9 +37,13 @@ func status_text(view: Dictionary) -> String:
 		if _uid_of_slot(int(t["slot"])) == me:
 			if not bool(t["alive"]):
 				return tr("Hit! Back in a moment...") if int(t["lives"]) > 0 else tr("Out of lives. Cheer your team on!")
+	var lives := 0
+	for t in view.get("tanks", []):
+		if _uid_of_slot(int(t["slot"])) == me:
+			lives = int(t["lives"])
 	if sim.teams:
-		return tr("Team A (bottom) vs Team B (top). No friendly fire.")
-	return tr("3 lives each. Most hits after 3 minutes wins.")
+		return tr("Lives %d. Team A (bottom) vs Team B (top), no friendly fire.") % lives
+	return tr("Lives %d. Most hits after 3 minutes wins.") % lives
 
 
 func draw_view(ci: CanvasItem, r: Rect2, v: Dictionary) -> void:

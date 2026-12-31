@@ -62,8 +62,16 @@ func _ready() -> void:
 		# local testing of the web build against the emulators: http://localhost:PORT/?emu=1
 		var host: Variant = JavaScriptBridge.eval("(location.hostname === 'localhost' || location.hostname === '127.0.0.1') && new URLSearchParams(location.search).has('emu') ? location.hostname : ''", true)
 		if host != null and str(host) != "":
-			configure(PackedStringArray(["online_db=%s:9000" % host, "online_auth=%s:9099" % host, "online_ns=" + EMU_NS,
+			var dbp: Variant = JavaScriptBridge.eval("new URLSearchParams(location.search).get('emu_db') || '9000'", true)
+			var aup: Variant = JavaScriptBridge.eval("new URLSearchParams(location.search).get('emu_auth') || '9099'", true)
+			configure(PackedStringArray(["online_db=%s:%s" % [host, dbp], "online_auth=%s:%s" % [host, aup], "online_ns=" + EMU_NS,
 					"online_guest=user://emu_guest.json", "online_state=user://emu_online.json"]))
+			# debug web builds only: ?emu=1&online_selftest=host|guest[&code=ABCDEF] plays a short
+			# snake match through the browser's network stack (checked by a Playwright script)
+			var st: Variant = JavaScriptBridge.eval("new URLSearchParams(location.search).get('online_selftest') || ''", true)
+			if OS.is_debug_build() and st != null and str(st) != "":
+				var cd: Variant = JavaScriptBridge.eval("new URLSearchParams(location.search).get('code') || ''", true)
+				_web_selftest.call_deferred(str(st), str(cd))
 
 
 ## Applies emulator / file settings from user args (see the header).
@@ -513,3 +521,41 @@ func crew_open(game_id: String) -> Array:
 			out.append({"id": str(cid), "name": crew_name(c.get("nm")), "n": n, "max": int(c.get("max", 8))})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["n"] > b["n"] or (a["n"] == b["n"] and a["id"] < b["id"]))
 	return out
+
+
+# ---------------------------------------------------------------- web self test (debug builds)
+
+func _js_set(k: String, v: Variant) -> void:
+	JavaScriptBridge.eval("window.raOnline = window.raOnline || {}; window.raOnline[%s] = %s;" % [JSON.stringify(k), JSON.stringify(v)], true)
+
+
+func _web_selftest(role: String, code: String) -> void:
+	auth.forget()
+	await get_tree().create_timer(4.0).timeout
+	var game := "snake_evolution"
+	if role == "host":
+		var r: Dictionary = await room.create(game, 2, nick(), false)
+		_js_set("code", str(r.get("code", "")))
+		_js_set("error", str(r.get("error", "")))
+		while room.room == null or RaRoom.present(room.room).size() < 2:
+			await get_tree().create_timer(0.2).timeout
+		await get_tree().create_timer(0.5).timeout
+		await room.start()
+	else:
+		var j: Dictionary = await room.join(code, nick(), game)
+		_js_set("joined", str(j))
+	while room.room == null or RaRoom.phase(room.room) != "play":
+		await get_tree().create_timer(0.1).timeout
+	Router.goto(str(RaRoom.cfg(game)["screen"]), {"game_id": game, "code": room.code, "round_ticks": 160})
+	await get_tree().create_timer(1.0).timeout
+	var scr = get_tree().current_scene
+	_js_set("playing", true)
+	while scr and not scr.ended:
+		await get_tree().create_timer(0.3).timeout
+		if scr.pad:
+			scr.pad.press_dir(randi_range(1, 4))
+			scr.pad.release_dir()
+		_js_set("mode", room.db.mode())
+	_js_set("result", {"reason": str(scr.result.get("reason", "")), "winners": scr.result.get("winners", []), "mode": room.db.mode(),
+			"snaps": scr.rt.snaps_out if role == "host" else scr.rt.snaps_in, "bytes_in": room.db.bytes_in, "bytes_out": room.db.bytes_out,
+			"writer_sent": room.writer.sent, "writer_failed": room.writer.failed})

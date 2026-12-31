@@ -61,11 +61,11 @@ func view_aspect() -> float:
 
 
 func score_rows(v: Dictionary) -> Array:
-	var rows: Array = [{"uid": me, "score": "%d ▮" % int(v.get("bricks", 0)), "alive": not bool(v.get("out", false))}]
+	var rows: Array = [{"uid": me, "score": int(v.get("bricks", 0)), "alive": not bool(v.get("out", false))}]
 	for p in roster:
 		if p["uid"] != me:
 			var o: Dictionary = sim.others.get(p["uid"], {})
-			rows.append({"uid": p["uid"], "score": "%d ▮" % int(o.get("left", sim.bricks_left())), "alive": not bool(o.get("out", false))})
+			rows.append({"uid": p["uid"], "score": int(o.get("left", sim.bricks_left())), "alive": not bool(o.get("out", false))})
 	return rows
 
 
@@ -76,7 +76,7 @@ func status_text(v: Dictionary) -> String:
 		return tr("Out! Your wall reached the line or the balls ran out.")
 	if bool(v.get("finished", false)):
 		return tr("Wall cleared!")
-	return tr("Clear whole rows to send them to the other wall. Balls left: %d") % int(v.get("lives", 0))
+	return tr("Bricks left: %d. Clear whole rows to send them to the other wall. Balls: %d") % [int(v.get("bricks", 0)), int(v.get("lives", 0))]
 
 
 func draw_view(ci: CanvasItem, r: Rect2, v: Dictionary) -> void:
