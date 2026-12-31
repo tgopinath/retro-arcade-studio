@@ -25,7 +25,7 @@ The process exit code is the number of failed checks. A 45-minute watchdog stops
 
 ## Latest result
 
-**3041 checks passed, 0 failed** (headless, Godot 4.7.2, macOS, 35 min, after Retro Highway's text-fit pass: cards that grow with their text and the highway_text_fit suite over every Highway screen in 19 languages). `--only=highway` alone: 1331 passed, 0 failed (11 min).
+**3431 checks passed, 0 failed** (headless, Godot 4.7.2, macOS, 31 Dec 2026, with online multiplayer: 366 online checks in `--only=online`, 20 rules tests + 5 splicer tests on the Database emulator, two-client e2e for 5 games + host leaving + crews, and a web check in headless Chrome).
 
 Headless runs use a wide landscape viewport, while windowed runs use the portrait 405×720 phone
 window. Every game is therefore exercised at two very different aspect ratios.
@@ -113,6 +113,38 @@ checks the new shell types).
 | highway_text_fit | Every Retro Highway screen (hub, career, language picker, garage, awards, high scores, upgrades, leaderboards, how to play, the run's HUD, pause, restart confirm, game over) in all 19 languages at a 360 px phone: no visible text is still English (checked against the same screen in English; vehicle names, the game's name, language names, numbers and deliberately identical words such as French "Missions" allowed). Menu screens also at a portrait tablet (768×1024) and a landscape tablet (1024×768, two columns): no Label is wider than its rect without wrapping, has hidden wrapped lines, or spills out of the card or button it sits on (the old mode cards pushed titles above the card and cut descriptions). `-- --langs=ml,ta` limits it while working on a language |
 
 The test runner now also fails a run when an extra suite doesn't load (a parse error used to skip it silently).
+
+### Online multiplayer (`tests/extra/online_*.gd`, `--only=online`; rules and two-client e2e)
+
+| Suite | What it verifies |
+|---|---|
+| online_core (159) | Snapshot codec (u8/u16/s16/u32/bit sets, bad and non-base64 input refused, never past the end); room codes (no I/O, cleaning, share links), generated nicknames only; room state machine (`RaRoom`: seats, join errors for unknown / closed / other game / started / full, members coming back, who may start, 2v2 even teams and seat teams, players leaving, host gone by leaving or 6 s without snapshots, race finish order, result pack/unpack, quick-match list filtering); input gate (same / older sequence numbers dropped, per player); interpolation buffer (refuses old frames, half-way frames, stays behind the newest, snaps after a stall); online save sanitizing, New name, friends from matches with per-friend wins/losses, crew points kept per week and offline, crew board, crew names and seats; online hub for all 5 games at 360×780 and 1024×768 (quick match, make a room, join, practice, clans only where they exist, every button wired, 60 px targets, nothing off-screen), each game's lobby, 2v2 lobby Start rules, team screen, hub cards |
+| online_snake (43) | Arena rules on the host (moving, queued double turns, no reversing, eating and golden food, wall and body crashes, +5 for the snake bumped into, head-on, respawn as a ghost, passing through as a ghost, leaving, 2-minute end and tied winners, deterministic), snapshots (every decoded keyframe/delta equals the host's arena, 2 of 5 lost still rebuilt exactly, damaged ones ignored, ~150 chars for 6 snakes), host + 5 guests over a lossy jittery fake network ending on the host's exact arena, the match screen vs 5 bots at 360 px |
+| online_tank (36) | 60 seeds: half-turn-symmetric arenas with every spawn reachable, same map from the seed; driving, steel, half-tile turn snap, one shell at a time, hits/lives/kills, respawn shield blocking shells, bricks breaking, no friendly fire in 2v2, shells cancelling, team out / time / draw / 2v2 on time / leaving; snapshots; a 2v2 bot match over a lossy network; 2v2 practice screen |
+| online_bomb (46) | Seeded maze (stone grid, clear corners, crates), lane walking with corner sliding, crates block, speed power-up, bombs (placed where you stood, one at a time, walk off but not back), fuse and range, crates stop blasts and score, power-ups, chain reactions, +5 knock-outs, start shield, last standing / time up / leaving; snapshots; 4-bot match over a lossy network; match screen, clan screen (with and without a clan) and clan points from matches |
+| online_highway (38) | Same seeded road for both, always a free lane; countdown, speed, one lane per press, road edge, crashes slow you down (never out), nitro strips, finish and progress strings; winner by server finish order, distance, crashes, draw; ghost gliding; a whole bot race under 2 minutes, deterministic drives; all 69 online strings in all 18 translations; race screen at 360 px and the online hub in Tamil |
+| online_brick (34) | Same seeded wall, 2-hit bricks; countdown, paddle, auto launch, brick hits, 3 lost balls out, clearing the wall; full rows send garbage rows (one gap), the other wall moves down, no double counting, the red line; winner by first clear / other out / fewer bricks / draw, clamped progress; two bots play a whole match with garbage both ways; the versus screen |
+| online_team (10) | Block Master lines from Classic (and Time / Cup) go to the team week and show on the game-over card, puzzles don't, nothing without a team; the team screen offline and with a team (goal bar, members, board, cheers, share, leave) |
+
+Rules: `sh tools/rules/test-rules.sh` runs 5 splicer tests and **20 rules tests** on the Database emulator
+(stand-in shared rules + `firebase/ra.rules.jsonc`): signed-out visitors, room creation and refused bad rooms
+(per-game caps, teams only for tanks, expiry window, no pre-filled seats / started rooms / snapshots), no
+overwriting live rooms, member-only reads, seats, six snakes but not seven, no joining a started match, host-only
+state transitions and one result, snapshots (host only, while playing, growing tick, 40 ms, size, server time),
+inputs (own slot, growing sequence, 30 ms, size, not after leaving), emotes, race finishes, rematch pointer,
+quick-match entries, invites, the clock, crews (creation, seats, leaving cleanly, names fixed) and crew points
+(own, members only, steps, never down, week keys), other apps untouched.
+
+End-to-end (`sh tests/e2e/run_online_e2e.sh <game> [full|host_leaves|crew]`): two headless Godot processes
+sign in on the Auth emulator, the host makes a public room, the guest finds it in the quick-match list, a wrong
+code is refused, the guest joins by code, the host starts, both play the real match screen with finger-like
+presses, emotes arrive, and the script compares what both saw: **snake_evolution, tank_battle, bomb_maze**
+(guest's last snapshot equals the host's final state, same winners; 160–200 snapshots at 8–10/s, all used),
+**retro_highway, brick_breaker** (same winners and scores), **tank_battle host_leaves** (the guest ends with no
+winner), **block_master crew / bomb_maze crew** (create, join by code, points in rule-sized steps, both read the
+same weekly total, cheers, leaving). All passed on 31 Dec 2026. A debug web export was also played by two
+headless Chrome pages against the emulators (`?emu=1&online_selftest=host|guest`): streams worked in the
+browser, 159/160 snapshots arrived, both pages agreed on the result.
 
 ### Global boards suite (`tests/extra/boards_global.gd`, `--only=boards`)
 

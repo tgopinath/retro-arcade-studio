@@ -479,6 +479,13 @@ func _show_result(r: Dictionary) -> void:
 	if not preview and not _recorded and reason != "host_left":
 		_recorded = true
 		Online.record_match(gid, players, winners, me)
+	if not preview:
+		# the match is over: close the live stream (it only reopens for a rematch room)
+		Online.room.set_realtime(false)
+		if not is_host or kind != "realtime":
+			Online.room.disconnect_room()
+		else:
+			get_tree().create_timer(1.5).timeout.connect(Online.room.disconnect_room) # let the result go out first
 	var tie := winners.is_empty() or (winners.size() > 1 and winners.size() == players.size())
 	var title := tr("Host left") if reason == "host_left" else (tr("Draw") if tie else (tr("You win!") if winners.has(me) else tr("Good game!")))
 	status.text = tr("The host left, so this match has no winner.") if reason == "host_left" else ""
