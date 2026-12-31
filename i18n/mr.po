@@ -866,3 +866,210 @@ msgstr "मिशन पूर्ण: %s"
 
 msgid "Translations were machine-written and still need review by native speakers."
 msgstr "भाषांतरे मशीनने केलेली आहेत आणि त्यांचे मूळ भाषकांकडून पुनरावलोकन होणे बाकी आहे."
+
+msgid "Play online"
+msgstr "ऑनलाइन खेळा"
+
+msgid "YOUR NAME"
+msgstr "तुमचे नाव"
+
+msgid "New name"
+msgstr "नवीन नाव"
+
+msgid "Names are made up for you. There is no chat: only the fixed faces."
+msgstr "नावे तुमच्यासाठी बनवली जातात. चॅट नाही: फक्त ठरलेले चेहरे."
+
+msgid "Rejoin room %s"
+msgstr "खोली %s मध्ये पुन्हा सामील व्हा"
+
+msgid "Quick match"
+msgstr "झटपट सामना"
+
+msgid "Practice with bots"
+msgstr "बॉट्ससोबत सराव"
+
+msgid "OPEN ROOMS"
+msgstr "उघड्या खोल्या"
+
+msgid "Refresh"
+msgstr "रीफ्रेश"
+
+msgid "Looking for rooms..."
+msgstr "खोल्या शोधत आहे..."
+
+msgid "No open rooms right now. Quick match makes one."
+msgstr "आत्ता उघडी खोली नाही. झटपट सामना एक बनवेल."
+
+msgid "PLAY WITH FRIENDS"
+msgstr "मित्रांसोबत खेळा"
+
+msgid "Make a room"
+msgstr "खोली बनवा"
+
+msgid "You get a code and a link to send. Friends join with either."
+msgstr "पाठवण्यासाठी एक कोड आणि एक लिंक मिळते. मित्र कोणत्याही एकाने सामील होऊ शकतात."
+
+msgid "Room code"
+msgstr "खोली कोड"
+
+msgid "Paste"
+msgstr "पेस्ट"
+
+msgid "Join"
+msgstr "सामील व्हा"
+
+msgid "PLAYED WITH"
+msgstr "यांच्यासोबत खेळलात"
+
+msgid "People you play with show up here. Invite them from a room."
+msgstr "तुमच्यासोबत खेळणारे इथे दिसतात. खोलीतून त्यांना बोलवा."
+
+msgid "%s invites you"
+msgstr "%s तुम्हाला बोलावत आहेत"
+
+msgid "Looking for a room..."
+msgstr "खोली शोधत आहे..."
+
+msgid "Making a room..."
+msgstr "खोली बनवत आहे..."
+
+msgid "Joining..."
+msgstr "सामील होत आहे..."
+
+msgid "Codes have 6 letters"
+msgstr "कोडमध्ये 6 अक्षरे असतात"
+
+msgid "You're offline"
+msgstr "तुम्ही ऑफलाइन आहात"
+
+msgid "No room with that code"
+msgstr "या कोडची खोली नाही"
+
+msgid "That room has closed"
+msgstr "ती खोली बंद झाली"
+
+msgid "That code is for another game"
+msgstr "तो कोड दुसऱ्या गेमचा आहे"
+
+msgid "That game has already started"
+msgstr "तो गेम आधीच सुरू झाला आहे"
+
+msgid "That room is full"
+msgstr "ती खोली भरली आहे"
+
+msgid "Couldn't make a room, try again"
+msgstr "खोली बनवता आली नाही, पुन्हा प्रयत्न करा"
+
+msgid "Couldn't connect"
+msgstr "जोडता आले नाही"
+
+msgid "Room"
+msgstr "खोली"
+
+msgid "ROOM CODE"
+msgstr "खोली कोड"
+
+msgid "Share link"
+msgstr "लिंक शेअर करा"
+
+msgid "Play %s with me! Room %s: %s"
+msgstr "माझ्यासोबत %s खेळा! खोली %s: %s"
+
+msgid "Link copied"
+msgstr "लिंक कॉपी झाली"
+
+msgid "PLAYERS"
+msgstr "खेळाडू"
+
+msgid "Waiting..."
+msgstr "वाट पाहत आहे..."
+
+msgid "Host"
+msgstr "होस्ट"
+
+msgid "You"
+msgstr "तुम्ही"
+
+msgid "Start"
+msgstr "सुरू करा"
+
+msgid "Start when everyone is in (%d/%d)."
+msgstr "सगळे आले की सुरू करा (%d/%d)."
+
+msgid "Waiting for players (%d/%d)..."
+msgstr "खेळाडूंची वाट (%d/%d)..."
+
+msgid "Waiting for the host to start..."
+msgstr "होस्ट सुरू करण्याची वाट..."
+
+msgid "SAY HI"
+msgstr "हाय म्हणा"
+
+msgid "INVITE"
+msgstr "बोलवा"
+
+msgid "Invite %s"
+msgstr "%s यांना बोलवा"
+
+msgid "Invite sent"
+msgstr "आमंत्रण पाठवले"
+
+msgid "Couldn't send"
+msgstr "पाठवता आले नाही"
+
+msgid "Leave room"
+msgstr "खोली सोडा"
+
+msgid "Connecting..."
+msgstr "जोडत आहे..."
+
+msgid "The host closed the room"
+msgstr "होस्टने खोली बंद केली"
+
+msgid "Couldn't start, try again"
+msgstr "सुरू करता आले नाही, पुन्हा प्रयत्न करा"
+
+msgid "Say something"
+msgstr "काहीतरी म्हणा"
+
+msgid "Leave the match?"
+msgstr "सामना सोडायचा?"
+
+msgid "You'll be out of this match."
+msgstr "तुम्ही या सामन्यातून बाहेर पडाल."
+
+msgid "You're the host: leaving ends the match for everyone."
+msgstr "तुम्ही होस्ट आहात: सोडल्यास सर्वांसाठी सामना संपेल."
+
+msgid "Leave"
+msgstr "सोडा"
+
+msgid "You win!"
+msgstr "तुम्ही जिंकलात!"
+
+msgid "Host left"
+msgstr "होस्ट निघून गेले"
+
+msgid "Draw"
+msgstr "बरोबरी"
+
+msgid "Good game!"
+msgstr "छान खेळ!"
+
+msgid "The host left, so this match has no winner."
+msgstr "होस्ट निघून गेल्याने या सामन्याला विजेता नाही."
+
+msgid "Get ready..."
+msgstr "तयार व्हा..."
+
+msgid "Finished! Waiting for the other driver..."
+msgstr "पूर्ण! दुसऱ्या चालकाची वाट..."
+
+msgid "Crash! Back up to speed..."
+msgstr "धडक! पुन्हा वेग वाढतोय..."
+
+msgid "First to 2,000 m wins. Tap left or right to change lanes."
+msgstr "आधी 2,000 मी गाठणारा जिंकतो. लेन बदलण्यासाठी डावीकडे किंवा उजवीकडे टॅप करा."
+
+msgid "Race a friend on the same road, live. First to 2,000 m wins."
+msgstr "त्याच रस्त्यावर मित्रासोबत थेट शर्यत. आधी 2,000 मी गाठणारा जिंकतो."

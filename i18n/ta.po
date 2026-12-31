@@ -866,3 +866,210 @@ msgstr "பணி முடிந்தது: %s"
 
 msgid "Translations were machine-written and still need review by native speakers."
 msgstr "மொழிபெயர்ப்புகள் இயந்திரத்தால் எழுதப்பட்டவை; தாய்மொழியாளர்களின் சரிபார்ப்பு இன்னும் தேவை."
+
+msgid "Play online"
+msgstr "ஆன்லைனில் விளையாடு"
+
+msgid "YOUR NAME"
+msgstr "உங்கள் பெயர்"
+
+msgid "New name"
+msgstr "புதிய பெயர்"
+
+msgid "Names are made up for you. There is no chat: only the fixed faces."
+msgstr "பெயர்கள் உங்களுக்காக உருவாக்கப்படுகின்றன. அரட்டை இல்லை: நிலையான முகங்கள் மட்டுமே."
+
+msgid "Rejoin room %s"
+msgstr "அறை %s-இல் மீண்டும் சேர்"
+
+msgid "Quick match"
+msgstr "விரைவு போட்டி"
+
+msgid "Practice with bots"
+msgstr "பாட்களுடன் பயிற்சி"
+
+msgid "OPEN ROOMS"
+msgstr "திறந்த அறைகள்"
+
+msgid "Refresh"
+msgstr "புதுப்பி"
+
+msgid "Looking for rooms..."
+msgstr "அறைகளைத் தேடுகிறது..."
+
+msgid "No open rooms right now. Quick match makes one."
+msgstr "இப்போது திறந்த அறைகள் இல்லை. விரைவு போட்டி ஒன்றை உருவாக்கும்."
+
+msgid "PLAY WITH FRIENDS"
+msgstr "நண்பர்களுடன் விளையாடு"
+
+msgid "Make a room"
+msgstr "அறையை உருவாக்கு"
+
+msgid "You get a code and a link to send. Friends join with either."
+msgstr "அனுப்ப ஒரு குறியீடும் இணைப்பும் கிடைக்கும். நண்பர்கள் எதனாலும் சேரலாம்."
+
+msgid "Room code"
+msgstr "அறைக் குறியீடு"
+
+msgid "Paste"
+msgstr "ஒட்டு"
+
+msgid "Join"
+msgstr "சேர்"
+
+msgid "PLAYED WITH"
+msgstr "உடன் விளையாடியவர்கள்"
+
+msgid "People you play with show up here. Invite them from a room."
+msgstr "நீங்கள் விளையாடுபவர்கள் இங்கே தெரிவார்கள். அறையிலிருந்து அவர்களை அழைக்கவும்."
+
+msgid "%s invites you"
+msgstr "%s உங்களை அழைக்கிறார்"
+
+msgid "Looking for a room..."
+msgstr "அறையைத் தேடுகிறது..."
+
+msgid "Making a room..."
+msgstr "அறையை உருவாக்குகிறது..."
+
+msgid "Joining..."
+msgstr "சேர்கிறது..."
+
+msgid "Codes have 6 letters"
+msgstr "குறியீட்டில் 6 எழுத்துகள்"
+
+msgid "You're offline"
+msgstr "நீங்கள் இணையத்தில் இல்லை"
+
+msgid "No room with that code"
+msgstr "அந்தக் குறியீட்டில் அறை இல்லை"
+
+msgid "That room has closed"
+msgstr "அந்த அறை மூடப்பட்டது"
+
+msgid "That code is for another game"
+msgstr "அந்தக் குறியீடு வேறு விளையாட்டுக்கானது"
+
+msgid "That game has already started"
+msgstr "அந்த விளையாட்டு ஏற்கனவே தொடங்கிவிட்டது"
+
+msgid "That room is full"
+msgstr "அந்த அறை நிரம்பிவிட்டது"
+
+msgid "Couldn't make a room, try again"
+msgstr "அறையை உருவாக்க முடியவில்லை, மீண்டும் முயலவும்"
+
+msgid "Couldn't connect"
+msgstr "இணைக்க முடியவில்லை"
+
+msgid "Room"
+msgstr "அறை"
+
+msgid "ROOM CODE"
+msgstr "அறைக் குறியீடு"
+
+msgid "Share link"
+msgstr "இணைப்பைப் பகிர்"
+
+msgid "Play %s with me! Room %s: %s"
+msgstr "என்னுடன் %s விளையாடு! அறை %s: %s"
+
+msgid "Link copied"
+msgstr "இணைப்பு நகலெடுக்கப்பட்டது"
+
+msgid "PLAYERS"
+msgstr "வீரர்கள்"
+
+msgid "Waiting..."
+msgstr "காத்திருக்கிறது..."
+
+msgid "Host"
+msgstr "நடத்துநர்"
+
+msgid "You"
+msgstr "நீங்கள்"
+
+msgid "Start"
+msgstr "தொடங்கு"
+
+msgid "Start when everyone is in (%d/%d)."
+msgstr "அனைவரும் வந்ததும் தொடங்கவும் (%d/%d)."
+
+msgid "Waiting for players (%d/%d)..."
+msgstr "வீரர்களுக்காகக் காத்திருக்கிறது (%d/%d)..."
+
+msgid "Waiting for the host to start..."
+msgstr "நடத்துநர் தொடங்கக் காத்திருக்கிறது..."
+
+msgid "SAY HI"
+msgstr "வணக்கம் சொல்"
+
+msgid "INVITE"
+msgstr "அழை"
+
+msgid "Invite %s"
+msgstr "%s-ஐ அழை"
+
+msgid "Invite sent"
+msgstr "அழைப்பு அனுப்பப்பட்டது"
+
+msgid "Couldn't send"
+msgstr "அனுப்ப முடியவில்லை"
+
+msgid "Leave room"
+msgstr "அறையை விட்டு வெளியேறு"
+
+msgid "Connecting..."
+msgstr "இணைக்கிறது..."
+
+msgid "The host closed the room"
+msgstr "நடத்துநர் அறையை மூடினார்"
+
+msgid "Couldn't start, try again"
+msgstr "தொடங்க முடியவில்லை, மீண்டும் முயலவும்"
+
+msgid "Say something"
+msgstr "ஏதாவது சொல்"
+
+msgid "Leave the match?"
+msgstr "போட்டியை விட்டு வெளியேறவா?"
+
+msgid "You'll be out of this match."
+msgstr "இந்தப் போட்டியிலிருந்து நீங்கள் வெளியேறுவீர்கள்."
+
+msgid "You're the host: leaving ends the match for everyone."
+msgstr "நீங்கள் நடத்துநர்: வெளியேறினால் அனைவருக்கும் போட்டி முடியும்."
+
+msgid "Leave"
+msgstr "வெளியேறு"
+
+msgid "You win!"
+msgstr "நீங்கள் வென்றீர்கள்!"
+
+msgid "Host left"
+msgstr "நடத்துநர் வெளியேறினார்"
+
+msgid "Draw"
+msgstr "சமநிலை"
+
+msgid "Good game!"
+msgstr "நல்ல ஆட்டம்!"
+
+msgid "The host left, so this match has no winner."
+msgstr "நடத்துநர் வெளியேறியதால் இந்தப் போட்டிக்கு வெற்றியாளர் இல்லை."
+
+msgid "Get ready..."
+msgstr "தயாராகுங்கள்..."
+
+msgid "Finished! Waiting for the other driver..."
+msgstr "முடித்தீர்கள்! மற்ற ஓட்டுநருக்காகக் காத்திருக்கிறது..."
+
+msgid "Crash! Back up to speed..."
+msgstr "மோதல்! மீண்டும் வேகம் பிடிக்கிறது..."
+
+msgid "First to 2,000 m wins. Tap left or right to change lanes."
+msgstr "முதலில் 2,000 மீ சென்றவர் வெல்வார். பாதை மாற இடது அல்லது வலது தட்டவும்."
+
+msgid "Race a friend on the same road, live. First to 2,000 m wins."
+msgstr "அதே சாலையில் நண்பருடன் நேரடியாகப் பந்தயம். முதலில் 2,000 மீ சென்றவர் வெல்வார்."

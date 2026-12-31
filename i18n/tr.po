@@ -866,3 +866,210 @@ msgstr "Görev tamam: %s"
 
 msgid "Translations were machine-written and still need review by native speakers."
 msgstr "Çeviriler makine tarafından yapıldı ve hâlâ ana dili konuşanlarca gözden geçirilmeli."
+
+msgid "Play online"
+msgstr "Çevrimiçi oyna"
+
+msgid "YOUR NAME"
+msgstr "ADIN"
+
+msgid "New name"
+msgstr "Yeni ad"
+
+msgid "Names are made up for you. There is no chat: only the fixed faces."
+msgstr "Adlar senin için üretilir. Sohbet yok: yalnızca hazır yüzler."
+
+msgid "Rejoin room %s"
+msgstr "%s odasına geri dön"
+
+msgid "Quick match"
+msgstr "Hızlı maç"
+
+msgid "Practice with bots"
+msgstr "Botlarla antrenman"
+
+msgid "OPEN ROOMS"
+msgstr "AÇIK ODALAR"
+
+msgid "Refresh"
+msgstr "Yenile"
+
+msgid "Looking for rooms..."
+msgstr "Odalar aranıyor..."
+
+msgid "No open rooms right now. Quick match makes one."
+msgstr "Şu an açık oda yok. Hızlı maç bir tane açar."
+
+msgid "PLAY WITH FRIENDS"
+msgstr "ARKADAŞLARLA OYNA"
+
+msgid "Make a room"
+msgstr "Oda kur"
+
+msgid "You get a code and a link to send. Friends join with either."
+msgstr "Göndermek için bir kod ve bir bağlantı alırsın. Arkadaşların ikisinden biriyle katılır."
+
+msgid "Room code"
+msgstr "Oda kodu"
+
+msgid "Paste"
+msgstr "Yapıştır"
+
+msgid "Join"
+msgstr "Katıl"
+
+msgid "PLAYED WITH"
+msgstr "BİRLİKTE OYNADIKLARIN"
+
+msgid "People you play with show up here. Invite them from a room."
+msgstr "Birlikte oynadığın kişiler burada görünür. Onları bir odadan davet et."
+
+msgid "%s invites you"
+msgstr "%s seni davet ediyor"
+
+msgid "Looking for a room..."
+msgstr "Oda aranıyor..."
+
+msgid "Making a room..."
+msgstr "Oda kuruluyor..."
+
+msgid "Joining..."
+msgstr "Katılınıyor..."
+
+msgid "Codes have 6 letters"
+msgstr "Kodlar 6 harflidir"
+
+msgid "You're offline"
+msgstr "Çevrimdışısın"
+
+msgid "No room with that code"
+msgstr "Bu kodla oda yok"
+
+msgid "That room has closed"
+msgstr "O oda kapandı"
+
+msgid "That code is for another game"
+msgstr "Bu kod başka bir oyuna ait"
+
+msgid "That game has already started"
+msgstr "O oyun zaten başladı"
+
+msgid "That room is full"
+msgstr "O oda dolu"
+
+msgid "Couldn't make a room, try again"
+msgstr "Oda kurulamadı, tekrar dene"
+
+msgid "Couldn't connect"
+msgstr "Bağlanılamadı"
+
+msgid "Room"
+msgstr "Oda"
+
+msgid "ROOM CODE"
+msgstr "ODA KODU"
+
+msgid "Share link"
+msgstr "Bağlantıyı paylaş"
+
+msgid "Play %s with me! Room %s: %s"
+msgstr "Benimle %s oyna! Oda %s: %s"
+
+msgid "Link copied"
+msgstr "Bağlantı kopyalandı"
+
+msgid "PLAYERS"
+msgstr "OYUNCULAR"
+
+msgid "Waiting..."
+msgstr "Bekleniyor..."
+
+msgid "Host"
+msgstr "Ev sahibi"
+
+msgid "You"
+msgstr "Sen"
+
+msgid "Start"
+msgstr "Başlat"
+
+msgid "Start when everyone is in (%d/%d)."
+msgstr "Herkes gelince başlat (%d/%d)."
+
+msgid "Waiting for players (%d/%d)..."
+msgstr "Oyuncular bekleniyor (%d/%d)..."
+
+msgid "Waiting for the host to start..."
+msgstr "Ev sahibinin başlatması bekleniyor..."
+
+msgid "SAY HI"
+msgstr "SELAM VER"
+
+msgid "INVITE"
+msgstr "DAVET ET"
+
+msgid "Invite %s"
+msgstr "%s kişisini davet et"
+
+msgid "Invite sent"
+msgstr "Davet gönderildi"
+
+msgid "Couldn't send"
+msgstr "Gönderilemedi"
+
+msgid "Leave room"
+msgstr "Odadan çık"
+
+msgid "Connecting..."
+msgstr "Bağlanıyor..."
+
+msgid "The host closed the room"
+msgstr "Ev sahibi odayı kapattı"
+
+msgid "Couldn't start, try again"
+msgstr "Başlatılamadı, tekrar dene"
+
+msgid "Say something"
+msgstr "Bir şey söyle"
+
+msgid "Leave the match?"
+msgstr "Maçtan çıkılsın mı?"
+
+msgid "You'll be out of this match."
+msgstr "Bu maçın dışında kalacaksın."
+
+msgid "You're the host: leaving ends the match for everyone."
+msgstr "Ev sahibi sensin: çıkarsan maç herkes için biter."
+
+msgid "Leave"
+msgstr "Çık"
+
+msgid "You win!"
+msgstr "Kazandın!"
+
+msgid "Host left"
+msgstr "Ev sahibi çıktı"
+
+msgid "Draw"
+msgstr "Berabere"
+
+msgid "Good game!"
+msgstr "İyi oyundu!"
+
+msgid "The host left, so this match has no winner."
+msgstr "Ev sahibi çıktı, bu yüzden bu maçın kazananı yok."
+
+msgid "Get ready..."
+msgstr "Hazırlan..."
+
+msgid "Finished! Waiting for the other driver..."
+msgstr "Bitirdin! Diğer sürücü bekleniyor..."
+
+msgid "Crash! Back up to speed..."
+msgstr "Kaza! Yeniden hızlanıyor..."
+
+msgid "First to 2,000 m wins. Tap left or right to change lanes."
+msgstr "2.000 m'ye ilk ulaşan kazanır. Şerit değiştirmek için sola ya da sağa dokun."
+
+msgid "Race a friend on the same road, live. First to 2,000 m wins."
+msgstr "Aynı yolda bir arkadaşınla canlı yarış. 2.000 m'ye ilk ulaşan kazanır."
