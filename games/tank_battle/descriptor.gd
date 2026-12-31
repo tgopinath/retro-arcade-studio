@@ -16,6 +16,7 @@ static func make() -> Dictionary:
 		"hub_extras": "res://games/tank_battle/tank_cup.gd",
 		"coins_per_points": 100,
 		"level_count": 250,
+		"online": {"desc": "1v1 or 2v2 against other players. 3 lives each, 3 minutes."},
 		"modes": [
 			{"id": "levels", "title": "Continue", "icon": "play", "desc": "Resume at your highest unlocked stage."},
 			{"id": "coop", "title": "Co-op (2 players)", "icon": "heart", "players": 2, "desc": "Two tanks on one phone. Defend the core together, stage after stage. Shared lives."},
