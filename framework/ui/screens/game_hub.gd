@@ -68,6 +68,17 @@ func _build() -> void:
 	if game.hub_extras != "":
 		for c in load(game.hub_extras).build(game, th):
 			left.add_child(c)
+	# Online play (framework/online): rooms, quick match, friends; crews (clans / teams).
+	if Online.supports(game.id):
+		var on := _mode_card({"id": "online", "title": "Play online", "icon": "bolt",
+			"desc": str(game.online.get("desc", "Play friends and other players on other phones."))}, th, func(): Router.goto(Online.HUB, {"game_id": game.id}))
+		on.name = "OnlineButton"
+		modes.add_child(on)
+	if Online.CREWS.has(game.id) and not Online.supports(game.id):
+		var cw := _mode_card({"id": "crew", "title": str(game.online.get("crew_title", "Team")), "icon": "medal",
+			"desc": str(game.online.get("crew_desc", ""))}, th, func(): Router.goto(Online.CREW, {"game_id": game.id}))
+		cw.name = "CrewButton"
+		modes.add_child(cw)
 	if game.level_count > 0:
 		var lv := _mode_card({"id": "levels_btn", "title": "Level select", "icon": "grid",
 			"desc": "%d / %d stars collected" % [Progression.total_stars(game.id), game.level_count * 3]}, th, func(): Router.goto(game.level_screen if game.level_screen != "" else LEVELS, {"game_id": game.id}))

@@ -12,6 +12,8 @@ extends RefCounted
 ## Reading past the end returns zeros and sets `bad` (a damaged snapshot is
 ## then ignored by the caller, never crashes).
 
+static var _B64 := RegEx.create_from_string("^[A-Za-z0-9+/]+={0,2}$")
+
 var buf := PackedByteArray()
 var pos := 0
 var bad := false
@@ -19,7 +21,7 @@ var bad := false
 
 static func reader(text: String) -> RaCodec:
 	var r := RaCodec.new()
-	if text == "":
+	if text == "" or text.length() % 4 != 0 or not _B64.search(text):
 		r.bad = true
 		return r
 	r.buf = Marshalls.base64_to_raw(text)

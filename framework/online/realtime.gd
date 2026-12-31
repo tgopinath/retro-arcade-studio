@@ -26,6 +26,7 @@ var latest := {}          # uid -> input string the host uses
 var snaps_out := 0
 var snaps_in := 0
 var _acc := 0.0
+var _final_sent := false
 var _dt := 0.05
 
 
@@ -61,8 +62,10 @@ func host_update(dt: float, my_input: String, remote: Dictionary) -> Array:
 		if tick % int(sim.SNAP_EVERY) == 0 or sim.over:
 			out.append([tick, sim.encode()])
 			snaps_out += 1
-	if sim.over and (out.is_empty() or int(out[-1][0]) != tick):
-		out.append([tick, sim.encode()])
+	if sim.over and not _final_sent:
+		_final_sent = true
+		if out.is_empty() or int(out[-1][0]) != tick:
+			out.append([tick, sim.encode()])
 	interp.advance(dt)
 	return out
 
@@ -134,6 +137,7 @@ class Interp:
 			play_t = target # far off (a stall, a jump): snap
 		else:
 			play_t += err * minf(1.0, dt * 2.5) # ease toward the target
+		play_t = minf(play_t, float(frames[-1][0])) # never run past the newest snapshot
 
 	func current() -> Dictionary:
 		if frames.is_empty():

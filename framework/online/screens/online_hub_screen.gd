@@ -71,6 +71,10 @@ func _build() -> void:
 	(qm as ArcadeButton).pulse = true
 	body.add_child(qm)
 	body.add_child(_status)
+	var pr := UIKit.button("Practice with bots", "SecondaryButton", "play", func():
+		Router.goto(str(c["screen"]), {"game_id": gid, "preview": true, "bots": maxi(1, mini(3, int(sizes[-1]) - 1)) if gid != "tank_battle" else 1}), Tokens.BUTTON_H_SM)
+	pr.name = "PracticeBots"
+	body.add_child(pr)
 
 	# Open rooms
 	body.add_child(section_title(tr("OPEN ROOMS")))
