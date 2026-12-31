@@ -25,7 +25,7 @@ The process exit code is the number of failed checks. A 45-minute watchdog stops
 
 ## Latest result
 
-**2218 checks passed, 0 failed** (headless, Godot 4.7.2, macOS, 28.5 min, after the Mini Tank Battle Tank Cup, Brick Breaker's 1,500 levels in 30 worlds and Retro Highway's 19 languages).
+**3041 checks passed, 0 failed** (headless, Godot 4.7.2, macOS, 35 min, after Retro Highway's text-fit pass: cards that grow with their text and the highway_text_fit suite over every Highway screen in 19 languages). `--only=highway` alone: 1331 passed, 0 failed (11 min).
 
 Headless runs use a wide landscape viewport, while windowed runs use the portrait 405×720 phone
 window. Every game is therefore exercised at two very different aspect ratios.
