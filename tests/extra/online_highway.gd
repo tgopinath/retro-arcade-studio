@@ -181,17 +181,22 @@ const STRINGS := ["Play online", "YOUR NAME", "New name", "Names are made up for
 
 
 func _strings(t) -> void:
-	t.section("Highway race: online strings in 19 languages")
+	t.section("Highway race: online strings in %d languages" % Lang.CODES.size())
 	var missing: Array = []
 	for code in Lang.CODES:
 		if code == "en":
 			continue
-		var tr_res := load("res://i18n/%s.po" % code) as Translation
+		# Chinese and Korean have no .po: the game reads them from lang/<code>.json
+		var po := "res://i18n/%s.po" % code
+		var tr_res: Translation = load(po) if ResourceLoader.exists(po) else null
+		if tr_res == null:
+			Lang._load_dict(code)
+			tr_res = Lang._dicts.get(code)
 		for s in STRINGS:
 			var m: String = str(tr_res.get_message(s)) if tr_res else ""
 			if m == "":
 				missing.append("%s: %s" % [code, s])
-	t.check(missing.is_empty(), "%d online strings x 18 languages all translated %s" % [STRINGS.size(), "" if missing.is_empty() else str(missing.slice(0, 4))])
+	t.check(missing.is_empty(), "%d online strings x %d languages all translated %s" % [STRINGS.size(), Lang.CODES.size() - 1, "" if missing.is_empty() else str(missing.slice(0, 4))])
 
 
 func _screen(t) -> void:
