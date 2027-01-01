@@ -866,3 +866,210 @@ msgstr "Mission erfüllt: %s"
 
 msgid "Translations were machine-written and still need review by native speakers."
 msgstr "Übersetzungen sind maschinell erstellt und müssen noch von Muttersprachlern geprüft werden."
+
+msgid "Play online"
+msgstr "Online spielen"
+
+msgid "YOUR NAME"
+msgstr "DEIN NAME"
+
+msgid "New name"
+msgstr "Neuer Name"
+
+msgid "Names are made up for you. There is no chat: only the fixed faces."
+msgstr "Namen werden für dich erfunden. Es gibt keinen Chat, nur feste Gesichter."
+
+msgid "Rejoin room %s"
+msgstr "Zurück in Raum %s"
+
+msgid "Quick match"
+msgstr "Schnelles Spiel"
+
+msgid "Practice with bots"
+msgstr "Mit Bots üben"
+
+msgid "OPEN ROOMS"
+msgstr "OFFENE RÄUME"
+
+msgid "Refresh"
+msgstr "Aktualisieren"
+
+msgid "Looking for rooms..."
+msgstr "Suche Räume..."
+
+msgid "No open rooms right now. Quick match makes one."
+msgstr "Gerade keine offenen Räume. Schnelles Spiel erstellt einen."
+
+msgid "PLAY WITH FRIENDS"
+msgstr "MIT FREUNDEN SPIELEN"
+
+msgid "Make a room"
+msgstr "Raum erstellen"
+
+msgid "You get a code and a link to send. Friends join with either."
+msgstr "Du bekommst einen Code und einen Link zum Senden. Freunde kommen mit beidem rein."
+
+msgid "Room code"
+msgstr "Raumcode"
+
+msgid "Paste"
+msgstr "Einfügen"
+
+msgid "Join"
+msgstr "Beitreten"
+
+msgid "PLAYED WITH"
+msgstr "GESPIELT MIT"
+
+msgid "People you play with show up here. Invite them from a room."
+msgstr "Hier erscheinen Leute, mit denen du spielst. Lade sie aus einem Raum ein."
+
+msgid "%s invites you"
+msgstr "%s lädt dich ein"
+
+msgid "Looking for a room..."
+msgstr "Suche einen Raum..."
+
+msgid "Making a room..."
+msgstr "Erstelle einen Raum..."
+
+msgid "Joining..."
+msgstr "Trete bei..."
+
+msgid "Codes have 6 letters"
+msgstr "Codes haben 6 Buchstaben"
+
+msgid "You're offline"
+msgstr "Du bist offline"
+
+msgid "No room with that code"
+msgstr "Kein Raum mit diesem Code"
+
+msgid "That room has closed"
+msgstr "Dieser Raum ist geschlossen"
+
+msgid "That code is for another game"
+msgstr "Dieser Code gehört zu einem anderen Spiel"
+
+msgid "That game has already started"
+msgstr "Dieses Spiel hat schon begonnen"
+
+msgid "That room is full"
+msgstr "Dieser Raum ist voll"
+
+msgid "Couldn't make a room, try again"
+msgstr "Raum konnte nicht erstellt werden, versuch es nochmal"
+
+msgid "Couldn't connect"
+msgstr "Keine Verbindung"
+
+msgid "Room"
+msgstr "Raum"
+
+msgid "ROOM CODE"
+msgstr "RAUMCODE"
+
+msgid "Share link"
+msgstr "Link teilen"
+
+msgid "Play %s with me! Room %s: %s"
+msgstr "Spiel %s mit mir! Raum %s: %s"
+
+msgid "Link copied"
+msgstr "Link kopiert"
+
+msgid "PLAYERS"
+msgstr "SPIELER"
+
+msgid "Waiting..."
+msgstr "Warte..."
+
+msgid "Host"
+msgstr "Gastgeber"
+
+msgid "You"
+msgstr "Du"
+
+msgid "Start"
+msgstr "Starten"
+
+msgid "Start when everyone is in (%d/%d)."
+msgstr "Starte, wenn alle da sind (%d/%d)."
+
+msgid "Waiting for players (%d/%d)..."
+msgstr "Warte auf Spieler (%d/%d)..."
+
+msgid "Waiting for the host to start..."
+msgstr "Warte, bis der Gastgeber startet..."
+
+msgid "SAY HI"
+msgstr "SAG HALLO"
+
+msgid "INVITE"
+msgstr "EINLADEN"
+
+msgid "Invite %s"
+msgstr "%s einladen"
+
+msgid "Invite sent"
+msgstr "Einladung gesendet"
+
+msgid "Couldn't send"
+msgstr "Senden fehlgeschlagen"
+
+msgid "Leave room"
+msgstr "Raum verlassen"
+
+msgid "Connecting..."
+msgstr "Verbinde..."
+
+msgid "The host closed the room"
+msgstr "Der Gastgeber hat den Raum geschlossen"
+
+msgid "Couldn't start, try again"
+msgstr "Start fehlgeschlagen, versuch es nochmal"
+
+msgid "Say something"
+msgstr "Sag etwas"
+
+msgid "Leave the match?"
+msgstr "Spiel verlassen?"
+
+msgid "You'll be out of this match."
+msgstr "Du bist dann aus diesem Spiel raus."
+
+msgid "You're the host: leaving ends the match for everyone."
+msgstr "Du bist Gastgeber: Wenn du gehst, endet das Spiel für alle."
+
+msgid "Leave"
+msgstr "Verlassen"
+
+msgid "You win!"
+msgstr "Du gewinnst!"
+
+msgid "Host left"
+msgstr "Gastgeber weg"
+
+msgid "Draw"
+msgstr "Unentschieden"
+
+msgid "Good game!"
+msgstr "Gutes Spiel!"
+
+msgid "The host left, so this match has no winner."
+msgstr "Der Gastgeber ist gegangen, daher hat dieses Spiel keinen Sieger."
+
+msgid "Get ready..."
+msgstr "Mach dich bereit..."
+
+msgid "Finished! Waiting for the other driver..."
+msgstr "Im Ziel! Warte auf den anderen Fahrer..."
+
+msgid "Crash! Back up to speed..."
+msgstr "Unfall! Wieder auf Tempo..."
+
+msgid "First to 2,000 m wins. Tap left or right to change lanes."
+msgstr "Wer zuerst 2.000 m schafft, gewinnt. Tippe links oder rechts, um die Spur zu wechseln."
+
+msgid "Race a friend on the same road, live. First to 2,000 m wins."
+msgstr "Fahr live gegen einen Freund auf derselben Straße. Wer zuerst 2.000 m schafft, gewinnt."

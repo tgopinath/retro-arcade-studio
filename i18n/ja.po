@@ -866,3 +866,210 @@ msgstr "ミッション達成: %s"
 
 msgid "Translations were machine-written and still need review by native speakers."
 msgstr "翻訳は機械によるもので、ネイティブスピーカーによる確認がまだ必要です。"
+
+msgid "Play online"
+msgstr "オンラインであそぶ"
+
+msgid "YOUR NAME"
+msgstr "あなたのなまえ"
+
+msgid "New name"
+msgstr "あたらしいなまえ"
+
+msgid "Names are made up for you. There is no chat: only the fixed faces."
+msgstr "なまえは自動でつくられます。チャットはなく、きまった顔だけです。"
+
+msgid "Rejoin room %s"
+msgstr "ルーム%sにもどる"
+
+msgid "Quick match"
+msgstr "クイックマッチ"
+
+msgid "Practice with bots"
+msgstr "ボットとれんしゅう"
+
+msgid "OPEN ROOMS"
+msgstr "ひらいているルーム"
+
+msgid "Refresh"
+msgstr "こうしん"
+
+msgid "Looking for rooms..."
+msgstr "ルームをさがしています..."
+
+msgid "No open rooms right now. Quick match makes one."
+msgstr "いまはひらいているルームがありません。クイックマッチでつくれます。"
+
+msgid "PLAY WITH FRIENDS"
+msgstr "ともだちとあそぶ"
+
+msgid "Make a room"
+msgstr "ルームをつくる"
+
+msgid "You get a code and a link to send. Friends join with either."
+msgstr "おくるためのコードとリンクがもらえます。ともだちはどちらでも入れます。"
+
+msgid "Room code"
+msgstr "ルームコード"
+
+msgid "Paste"
+msgstr "はりつけ"
+
+msgid "Join"
+msgstr "さんか"
+
+msgid "PLAYED WITH"
+msgstr "いっしょにあそんだ人"
+
+msgid "People you play with show up here. Invite them from a room."
+msgstr "いっしょにあそんだ人がここにでます。ルームからさそいましょう。"
+
+msgid "%s invites you"
+msgstr "%sがさそっています"
+
+msgid "Looking for a room..."
+msgstr "ルームをさがしています..."
+
+msgid "Making a room..."
+msgstr "ルームをつくっています..."
+
+msgid "Joining..."
+msgstr "さんかしています..."
+
+msgid "Codes have 6 letters"
+msgstr "コードは6文字です"
+
+msgid "You're offline"
+msgstr "オフラインです"
+
+msgid "No room with that code"
+msgstr "そのコードのルームはありません"
+
+msgid "That room has closed"
+msgstr "そのルームはしまりました"
+
+msgid "That code is for another game"
+msgstr "そのコードはべつのゲームのものです"
+
+msgid "That game has already started"
+msgstr "そのゲームはもうはじまっています"
+
+msgid "That room is full"
+msgstr "そのルームはいっぱいです"
+
+msgid "Couldn't make a room, try again"
+msgstr "ルームをつくれませんでした。もういちどためしてください"
+
+msgid "Couldn't connect"
+msgstr "つながりませんでした"
+
+msgid "Room"
+msgstr "ルーム"
+
+msgid "ROOM CODE"
+msgstr "ルームコード"
+
+msgid "Share link"
+msgstr "リンクをシェア"
+
+msgid "Play %s with me! Room %s: %s"
+msgstr "いっしょに%sであそぼう！ルーム%s: %s"
+
+msgid "Link copied"
+msgstr "リンクをコピーしました"
+
+msgid "PLAYERS"
+msgstr "プレイヤー"
+
+msgid "Waiting..."
+msgstr "まっています..."
+
+msgid "Host"
+msgstr "ホスト"
+
+msgid "You"
+msgstr "あなた"
+
+msgid "Start"
+msgstr "スタート"
+
+msgid "Start when everyone is in (%d/%d)."
+msgstr "みんながそろったらスタート (%d/%d)。"
+
+msgid "Waiting for players (%d/%d)..."
+msgstr "プレイヤーをまっています (%d/%d)..."
+
+msgid "Waiting for the host to start..."
+msgstr "ホストのスタートをまっています..."
+
+msgid "SAY HI"
+msgstr "あいさつ"
+
+msgid "INVITE"
+msgstr "さそう"
+
+msgid "Invite %s"
+msgstr "%sをさそう"
+
+msgid "Invite sent"
+msgstr "さそいをおくりました"
+
+msgid "Couldn't send"
+msgstr "おくれませんでした"
+
+msgid "Leave room"
+msgstr "ルームを出る"
+
+msgid "Connecting..."
+msgstr "つないでいます..."
+
+msgid "The host closed the room"
+msgstr "ホストがルームをしめました"
+
+msgid "Couldn't start, try again"
+msgstr "スタートできませんでした。もういちどためしてください"
+
+msgid "Say something"
+msgstr "なにかいう"
+
+msgid "Leave the match?"
+msgstr "マッチをぬけますか？"
+
+msgid "You'll be out of this match."
+msgstr "このマッチからぬけます。"
+
+msgid "You're the host: leaving ends the match for everyone."
+msgstr "あなたはホストです。ぬけるとみんなのマッチがおわります。"
+
+msgid "Leave"
+msgstr "ぬける"
+
+msgid "You win!"
+msgstr "あなたのかち！"
+
+msgid "Host left"
+msgstr "ホストがぬけました"
+
+msgid "Draw"
+msgstr "ひきわけ"
+
+msgid "Good game!"
+msgstr "いいしあい！"
+
+msgid "The host left, so this match has no winner."
+msgstr "ホストがぬけたので、このマッチにかちはありません。"
+
+msgid "Get ready..."
+msgstr "じゅんびして..."
+
+msgid "Finished! Waiting for the other driver..."
+msgstr "ゴール！もうひとりのドライバーをまっています..."
+
+msgid "Crash! Back up to speed..."
+msgstr "ぶつかった！またスピードアップ..."
+
+msgid "First to 2,000 m wins. Tap left or right to change lanes."
+msgstr "さきに2,000 mについた人のかち。左か右をタップしてレーンをかえよう。"
+
+msgid "Race a friend on the same road, live. First to 2,000 m wins."
+msgstr "おなじ道でともだちとライブでレース。さきに2,000 mについた人のかち。"

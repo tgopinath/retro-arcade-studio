@@ -866,3 +866,210 @@ msgstr "Misi selesai: %s"
 
 msgid "Translations were machine-written and still need review by native speakers."
 msgstr "Terjemahan ditulis oleh mesin dan masih perlu ditinjau penutur asli."
+
+msgid "Play online"
+msgstr "Main online"
+
+msgid "YOUR NAME"
+msgstr "NAMAMU"
+
+msgid "New name"
+msgstr "Nama baru"
+
+msgid "Names are made up for you. There is no chat: only the fixed faces."
+msgstr "Nama dibuat untukmu. Tidak ada obrolan: hanya wajah-wajah tetap."
+
+msgid "Rejoin room %s"
+msgstr "Masuk lagi ke ruang %s"
+
+msgid "Quick match"
+msgstr "Main cepat"
+
+msgid "Practice with bots"
+msgstr "Latihan dengan bot"
+
+msgid "OPEN ROOMS"
+msgstr "RUANG TERBUKA"
+
+msgid "Refresh"
+msgstr "Muat ulang"
+
+msgid "Looking for rooms..."
+msgstr "Mencari ruang..."
+
+msgid "No open rooms right now. Quick match makes one."
+msgstr "Belum ada ruang terbuka. Main cepat akan membuatnya."
+
+msgid "PLAY WITH FRIENDS"
+msgstr "MAIN DENGAN TEMAN"
+
+msgid "Make a room"
+msgstr "Buat ruang"
+
+msgid "You get a code and a link to send. Friends join with either."
+msgstr "Kamu dapat kode dan tautan untuk dikirim. Teman bisa masuk dengan salah satunya."
+
+msgid "Room code"
+msgstr "Kode ruang"
+
+msgid "Paste"
+msgstr "Tempel"
+
+msgid "Join"
+msgstr "Gabung"
+
+msgid "PLAYED WITH"
+msgstr "PERNAH MAIN BERSAMA"
+
+msgid "People you play with show up here. Invite them from a room."
+msgstr "Orang yang main denganmu muncul di sini. Undang mereka dari ruang."
+
+msgid "%s invites you"
+msgstr "%s mengundangmu"
+
+msgid "Looking for a room..."
+msgstr "Mencari ruang..."
+
+msgid "Making a room..."
+msgstr "Membuat ruang..."
+
+msgid "Joining..."
+msgstr "Bergabung..."
+
+msgid "Codes have 6 letters"
+msgstr "Kode berisi 6 huruf"
+
+msgid "You're offline"
+msgstr "Kamu sedang offline"
+
+msgid "No room with that code"
+msgstr "Tidak ada ruang dengan kode itu"
+
+msgid "That room has closed"
+msgstr "Ruang itu sudah ditutup"
+
+msgid "That code is for another game"
+msgstr "Kode itu untuk game lain"
+
+msgid "That game has already started"
+msgstr "Game itu sudah dimulai"
+
+msgid "That room is full"
+msgstr "Ruang itu penuh"
+
+msgid "Couldn't make a room, try again"
+msgstr "Tidak bisa membuat ruang, coba lagi"
+
+msgid "Couldn't connect"
+msgstr "Tidak bisa terhubung"
+
+msgid "Room"
+msgstr "Ruang"
+
+msgid "ROOM CODE"
+msgstr "KODE RUANG"
+
+msgid "Share link"
+msgstr "Bagikan tautan"
+
+msgid "Play %s with me! Room %s: %s"
+msgstr "Main %s bersamaku! Ruang %s: %s"
+
+msgid "Link copied"
+msgstr "Tautan disalin"
+
+msgid "PLAYERS"
+msgstr "PEMAIN"
+
+msgid "Waiting..."
+msgstr "Menunggu..."
+
+msgid "Host"
+msgstr "Tuan rumah"
+
+msgid "You"
+msgstr "Kamu"
+
+msgid "Start"
+msgstr "Mulai"
+
+msgid "Start when everyone is in (%d/%d)."
+msgstr "Mulai saat semua sudah masuk (%d/%d)."
+
+msgid "Waiting for players (%d/%d)..."
+msgstr "Menunggu pemain (%d/%d)..."
+
+msgid "Waiting for the host to start..."
+msgstr "Menunggu tuan rumah memulai..."
+
+msgid "SAY HI"
+msgstr "SAPA"
+
+msgid "INVITE"
+msgstr "UNDANG"
+
+msgid "Invite %s"
+msgstr "Undang %s"
+
+msgid "Invite sent"
+msgstr "Undangan terkirim"
+
+msgid "Couldn't send"
+msgstr "Tidak bisa mengirim"
+
+msgid "Leave room"
+msgstr "Keluar ruang"
+
+msgid "Connecting..."
+msgstr "Menghubungkan..."
+
+msgid "The host closed the room"
+msgstr "Tuan rumah menutup ruang"
+
+msgid "Couldn't start, try again"
+msgstr "Tidak bisa mulai, coba lagi"
+
+msgid "Say something"
+msgstr "Katakan sesuatu"
+
+msgid "Leave the match?"
+msgstr "Keluar dari pertandingan?"
+
+msgid "You'll be out of this match."
+msgstr "Kamu akan keluar dari pertandingan ini."
+
+msgid "You're the host: leaving ends the match for everyone."
+msgstr "Kamu tuan rumah: jika keluar, pertandingan berakhir untuk semua."
+
+msgid "Leave"
+msgstr "Keluar"
+
+msgid "You win!"
+msgstr "Kamu menang!"
+
+msgid "Host left"
+msgstr "Tuan rumah keluar"
+
+msgid "Draw"
+msgstr "Seri"
+
+msgid "Good game!"
+msgstr "Permainan bagus!"
+
+msgid "The host left, so this match has no winner."
+msgstr "Tuan rumah keluar, jadi pertandingan ini tanpa pemenang."
+
+msgid "Get ready..."
+msgstr "Bersiaplah..."
+
+msgid "Finished! Waiting for the other driver..."
+msgstr "Selesai! Menunggu pembalap lain..."
+
+msgid "Crash! Back up to speed..."
+msgstr "Tabrakan! Mengebut lagi..."
+
+msgid "First to 2,000 m wins. Tap left or right to change lanes."
+msgstr "Yang pertama mencapai 2.000 m menang. Ketuk kiri atau kanan untuk pindah lajur."
+
+msgid "Race a friend on the same road, live. First to 2,000 m wins."
+msgstr "Balapan langsung dengan teman di jalan yang sama. Yang pertama mencapai 2.000 m menang."

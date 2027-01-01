@@ -866,3 +866,210 @@ msgstr "Задание выполнено: %s"
 
 msgid "Translations were machine-written and still need review by native speakers."
 msgstr "Переводы сделаны машиной и ещё требуют проверки носителями языка."
+
+msgid "Play online"
+msgstr "Играть онлайн"
+
+msgid "YOUR NAME"
+msgstr "ТВОЁ ИМЯ"
+
+msgid "New name"
+msgstr "Новое имя"
+
+msgid "Names are made up for you. There is no chat: only the fixed faces."
+msgstr "Имена придумываются за тебя. Чата нет: только готовые смайлики."
+
+msgid "Rejoin room %s"
+msgstr "Вернуться в комнату %s"
+
+msgid "Quick match"
+msgstr "Быстрая игра"
+
+msgid "Practice with bots"
+msgstr "Тренировка с ботами"
+
+msgid "OPEN ROOMS"
+msgstr "ОТКРЫТЫЕ КОМНАТЫ"
+
+msgid "Refresh"
+msgstr "Обновить"
+
+msgid "Looking for rooms..."
+msgstr "Ищем комнаты..."
+
+msgid "No open rooms right now. Quick match makes one."
+msgstr "Открытых комнат пока нет. Быстрая игра создаст новую."
+
+msgid "PLAY WITH FRIENDS"
+msgstr "ИГРАТЬ С ДРУЗЬЯМИ"
+
+msgid "Make a room"
+msgstr "Создать комнату"
+
+msgid "You get a code and a link to send. Friends join with either."
+msgstr "Ты получишь код и ссылку. Друзья войдут по любой из них."
+
+msgid "Room code"
+msgstr "Код комнаты"
+
+msgid "Paste"
+msgstr "Вставить"
+
+msgid "Join"
+msgstr "Войти"
+
+msgid "PLAYED WITH"
+msgstr "ТЫ ИГРАЛ С"
+
+msgid "People you play with show up here. Invite them from a room."
+msgstr "Здесь будут те, с кем ты играешь. Приглашай их из комнаты."
+
+msgid "%s invites you"
+msgstr "%s приглашает тебя"
+
+msgid "Looking for a room..."
+msgstr "Ищем комнату..."
+
+msgid "Making a room..."
+msgstr "Создаём комнату..."
+
+msgid "Joining..."
+msgstr "Входим..."
+
+msgid "Codes have 6 letters"
+msgstr "В коде 6 букв"
+
+msgid "You're offline"
+msgstr "Нет подключения"
+
+msgid "No room with that code"
+msgstr "Комнаты с таким кодом нет"
+
+msgid "That room has closed"
+msgstr "Эта комната закрыта"
+
+msgid "That code is for another game"
+msgstr "Этот код от другой игры"
+
+msgid "That game has already started"
+msgstr "Эта игра уже началась"
+
+msgid "That room is full"
+msgstr "Эта комната заполнена"
+
+msgid "Couldn't make a room, try again"
+msgstr "Не удалось создать комнату, попробуй ещё раз"
+
+msgid "Couldn't connect"
+msgstr "Не удалось подключиться"
+
+msgid "Room"
+msgstr "Комната"
+
+msgid "ROOM CODE"
+msgstr "КОД КОМНАТЫ"
+
+msgid "Share link"
+msgstr "Поделиться ссылкой"
+
+msgid "Play %s with me! Room %s: %s"
+msgstr "Сыграй со мной в %s! Комната %s: %s"
+
+msgid "Link copied"
+msgstr "Ссылка скопирована"
+
+msgid "PLAYERS"
+msgstr "ИГРОКИ"
+
+msgid "Waiting..."
+msgstr "Ждём..."
+
+msgid "Host"
+msgstr "Хозяин"
+
+msgid "You"
+msgstr "Ты"
+
+msgid "Start"
+msgstr "Начать"
+
+msgid "Start when everyone is in (%d/%d)."
+msgstr "Начинай, когда все соберутся (%d/%d)."
+
+msgid "Waiting for players (%d/%d)..."
+msgstr "Ждём игроков (%d/%d)..."
+
+msgid "Waiting for the host to start..."
+msgstr "Ждём, пока хозяин начнёт..."
+
+msgid "SAY HI"
+msgstr "ПОПРИВЕТСТВУЙ"
+
+msgid "INVITE"
+msgstr "ПРИГЛАСИТЬ"
+
+msgid "Invite %s"
+msgstr "Пригласить %s"
+
+msgid "Invite sent"
+msgstr "Приглашение отправлено"
+
+msgid "Couldn't send"
+msgstr "Не удалось отправить"
+
+msgid "Leave room"
+msgstr "Выйти из комнаты"
+
+msgid "Connecting..."
+msgstr "Подключение..."
+
+msgid "The host closed the room"
+msgstr "Хозяин закрыл комнату"
+
+msgid "Couldn't start, try again"
+msgstr "Не удалось начать, попробуй ещё раз"
+
+msgid "Say something"
+msgstr "Скажи что-нибудь"
+
+msgid "Leave the match?"
+msgstr "Выйти из матча?"
+
+msgid "You'll be out of this match."
+msgstr "Ты выбываешь из этого матча."
+
+msgid "You're the host: leaving ends the match for everyone."
+msgstr "Ты хозяин: если выйдешь, матч закончится для всех."
+
+msgid "Leave"
+msgstr "Выйти"
+
+msgid "You win!"
+msgstr "Ты победил!"
+
+msgid "Host left"
+msgstr "Хозяин вышел"
+
+msgid "Draw"
+msgstr "Ничья"
+
+msgid "Good game!"
+msgstr "Хорошая игра!"
+
+msgid "The host left, so this match has no winner."
+msgstr "Хозяин вышел, поэтому в этом матче нет победителя."
+
+msgid "Get ready..."
+msgstr "Приготовься..."
+
+msgid "Finished! Waiting for the other driver..."
+msgstr "Финиш! Ждём другого гонщика..."
+
+msgid "Crash! Back up to speed..."
+msgstr "Авария! Снова набираем скорость..."
+
+msgid "First to 2,000 m wins. Tap left or right to change lanes."
+msgstr "Побеждает первый на 2 000 м. Нажимай слева или справа, чтобы сменить полосу."
+
+msgid "Race a friend on the same road, live. First to 2,000 m wins."
+msgstr "Гонка с другом в прямом эфире по той же дороге. Побеждает первый на 2 000 м."

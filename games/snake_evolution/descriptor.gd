@@ -15,6 +15,7 @@ static func make() -> Dictionary:
 		"scene": "res://games/snake_evolution/snake_game.gd",
 		"coins_per_points": 10,
 		"level_count": 30,
+		"online": {"desc": "Up to 6 snakes in one arena. 2 minutes, most points wins."},
 		"modes": [
 			{"id": "classic", "title": "Classic", "icon": "play", "desc": "Walls are deadly. Speed rises as you eat."},
 			{"id": "endless", "title": "Endless", "icon": "restart", "desc": "Wrap through the walls. Only your tail can stop you."},

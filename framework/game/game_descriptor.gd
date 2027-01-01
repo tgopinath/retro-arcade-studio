@@ -30,6 +30,7 @@ var difficulty_modes := true        # hub offers Easy / Normal / Hard (see Diffi
 var profile: Dictionary = {}        # optional player profile card: avatars, frames, titles (see Profile)
 var hub_extras := ""                # optional res:// script with static build(game, theme) -> Array[Control] for the hub
 var level_screen := ""              # optional screen the hub's Level select opens instead of the plain grid (e.g. a world picker)
+var online: Dictionary = {}         # optional online texts: {desc, crew_title, crew_desc} (see framework/online)
 var level_extras := ""              # optional script with static level_note(game_id, level) -> String and
                                     # summary(game_id) -> String, shown on the level select (e.g. collectibles)
 ## Mode entries may also carry "players": 2 (local two-player on one phone,

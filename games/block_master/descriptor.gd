@@ -16,6 +16,7 @@ static func make() -> Dictionary:
 		"hub_extras": "res://games/block_master/block_cup.gd",
 		"coins_per_points": 150,
 		"level_count": 32,
+		"online": {"crew_title": "Team goals", "crew_desc": "Join a team of up to 10. Clear lines together toward a weekly goal."},
 		"modes": [
 			{"id": "classic", "title": "Classic", "icon": "play", "desc": "Endless. Every 10 lines the drop speed rises."},
 			{"id": "time", "title": "Time challenge", "icon": "bolt", "desc": "Score as much as you can in 2 minutes."},

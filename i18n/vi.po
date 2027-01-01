@@ -866,3 +866,210 @@ msgstr "Hoàn thành nhiệm vụ: %s"
 
 msgid "Translations were machine-written and still need review by native speakers."
 msgstr "Bản dịch do máy tạo và vẫn cần người bản ngữ kiểm tra."
+
+msgid "Play online"
+msgstr "Chơi trực tuyến"
+
+msgid "YOUR NAME"
+msgstr "TÊN CỦA BẠN"
+
+msgid "New name"
+msgstr "Tên mới"
+
+msgid "Names are made up for you. There is no chat: only the fixed faces."
+msgstr "Tên được tạo sẵn cho bạn. Không có trò chuyện: chỉ có các khuôn mặt cố định."
+
+msgid "Rejoin room %s"
+msgstr "Vào lại phòng %s"
+
+msgid "Quick match"
+msgstr "Trận nhanh"
+
+msgid "Practice with bots"
+msgstr "Luyện tập với máy"
+
+msgid "OPEN ROOMS"
+msgstr "PHÒNG ĐANG MỞ"
+
+msgid "Refresh"
+msgstr "Làm mới"
+
+msgid "Looking for rooms..."
+msgstr "Đang tìm phòng..."
+
+msgid "No open rooms right now. Quick match makes one."
+msgstr "Hiện chưa có phòng mở. Trận nhanh sẽ tạo một phòng."
+
+msgid "PLAY WITH FRIENDS"
+msgstr "CHƠI VỚI BẠN BÈ"
+
+msgid "Make a room"
+msgstr "Tạo phòng"
+
+msgid "You get a code and a link to send. Friends join with either."
+msgstr "Bạn nhận một mã và một liên kết để gửi. Bạn bè vào bằng cách nào cũng được."
+
+msgid "Room code"
+msgstr "Mã phòng"
+
+msgid "Paste"
+msgstr "Dán"
+
+msgid "Join"
+msgstr "Vào"
+
+msgid "PLAYED WITH"
+msgstr "ĐÃ CHƠI CÙNG"
+
+msgid "People you play with show up here. Invite them from a room."
+msgstr "Những người chơi cùng bạn sẽ hiện ở đây. Mời họ từ một phòng."
+
+msgid "%s invites you"
+msgstr "%s mời bạn"
+
+msgid "Looking for a room..."
+msgstr "Đang tìm phòng..."
+
+msgid "Making a room..."
+msgstr "Đang tạo phòng..."
+
+msgid "Joining..."
+msgstr "Đang vào..."
+
+msgid "Codes have 6 letters"
+msgstr "Mã có 6 chữ cái"
+
+msgid "You're offline"
+msgstr "Bạn đang ngoại tuyến"
+
+msgid "No room with that code"
+msgstr "Không có phòng với mã đó"
+
+msgid "That room has closed"
+msgstr "Phòng đó đã đóng"
+
+msgid "That code is for another game"
+msgstr "Mã đó thuộc trò chơi khác"
+
+msgid "That game has already started"
+msgstr "Trận đó đã bắt đầu"
+
+msgid "That room is full"
+msgstr "Phòng đó đã đầy"
+
+msgid "Couldn't make a room, try again"
+msgstr "Không tạo được phòng, hãy thử lại"
+
+msgid "Couldn't connect"
+msgstr "Không kết nối được"
+
+msgid "Room"
+msgstr "Phòng"
+
+msgid "ROOM CODE"
+msgstr "MÃ PHÒNG"
+
+msgid "Share link"
+msgstr "Chia sẻ liên kết"
+
+msgid "Play %s with me! Room %s: %s"
+msgstr "Chơi %s với mình nhé! Phòng %s: %s"
+
+msgid "Link copied"
+msgstr "Đã sao chép liên kết"
+
+msgid "PLAYERS"
+msgstr "NGƯỜI CHƠI"
+
+msgid "Waiting..."
+msgstr "Đang chờ..."
+
+msgid "Host"
+msgstr "Chủ phòng"
+
+msgid "You"
+msgstr "Bạn"
+
+msgid "Start"
+msgstr "Bắt đầu"
+
+msgid "Start when everyone is in (%d/%d)."
+msgstr "Bắt đầu khi mọi người đã vào (%d/%d)."
+
+msgid "Waiting for players (%d/%d)..."
+msgstr "Đang chờ người chơi (%d/%d)..."
+
+msgid "Waiting for the host to start..."
+msgstr "Đang chờ chủ phòng bắt đầu..."
+
+msgid "SAY HI"
+msgstr "CHÀO NHAU"
+
+msgid "INVITE"
+msgstr "MỜI"
+
+msgid "Invite %s"
+msgstr "Mời %s"
+
+msgid "Invite sent"
+msgstr "Đã gửi lời mời"
+
+msgid "Couldn't send"
+msgstr "Không gửi được"
+
+msgid "Leave room"
+msgstr "Rời phòng"
+
+msgid "Connecting..."
+msgstr "Đang kết nối..."
+
+msgid "The host closed the room"
+msgstr "Chủ phòng đã đóng phòng"
+
+msgid "Couldn't start, try again"
+msgstr "Không bắt đầu được, hãy thử lại"
+
+msgid "Say something"
+msgstr "Nói gì đó"
+
+msgid "Leave the match?"
+msgstr "Rời trận đấu?"
+
+msgid "You'll be out of this match."
+msgstr "Bạn sẽ ra khỏi trận này."
+
+msgid "You're the host: leaving ends the match for everyone."
+msgstr "Bạn là chủ phòng: nếu rời đi, trận đấu kết thúc với mọi người."
+
+msgid "Leave"
+msgstr "Rời đi"
+
+msgid "You win!"
+msgstr "Bạn thắng!"
+
+msgid "Host left"
+msgstr "Chủ phòng đã rời"
+
+msgid "Draw"
+msgstr "Hòa"
+
+msgid "Good game!"
+msgstr "Chơi hay lắm!"
+
+msgid "The host left, so this match has no winner."
+msgstr "Chủ phòng đã rời đi nên trận này không có người thắng."
+
+msgid "Get ready..."
+msgstr "Chuẩn bị..."
+
+msgid "Finished! Waiting for the other driver..."
+msgstr "Về đích! Đang chờ tay đua kia..."
+
+msgid "Crash! Back up to speed..."
+msgstr "Va chạm! Đang lấy lại tốc độ..."
+
+msgid "First to 2,000 m wins. Tap left or right to change lanes."
+msgstr "Ai đến 2.000 m trước sẽ thắng. Chạm bên trái hoặc phải để đổi làn."
+
+msgid "Race a friend on the same road, live. First to 2,000 m wins."
+msgstr "Đua trực tiếp với bạn trên cùng một con đường. Ai đến 2.000 m trước sẽ thắng."

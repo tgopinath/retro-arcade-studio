@@ -866,3 +866,210 @@ msgstr "اكتملت المهمة: %s"
 
 msgid "Translations were machine-written and still need review by native speakers."
 msgstr "الترجمات آلية وما زالت بحاجة إلى مراجعة من متحدثين أصليين."
+
+msgid "Play online"
+msgstr "العب عبر الإنترنت"
+
+msgid "YOUR NAME"
+msgstr "اسمك"
+
+msgid "New name"
+msgstr "اسم جديد"
+
+msgid "Names are made up for you. There is no chat: only the fixed faces."
+msgstr "تُصنع الأسماء لك. لا توجد دردشة: الوجوه الثابتة فقط."
+
+msgid "Rejoin room %s"
+msgstr "عُد إلى الغرفة %s"
+
+msgid "Quick match"
+msgstr "مباراة سريعة"
+
+msgid "Practice with bots"
+msgstr "تدرّب مع الروبوتات"
+
+msgid "OPEN ROOMS"
+msgstr "غرف مفتوحة"
+
+msgid "Refresh"
+msgstr "تحديث"
+
+msgid "Looking for rooms..."
+msgstr "جارٍ البحث عن غرف..."
+
+msgid "No open rooms right now. Quick match makes one."
+msgstr "لا توجد غرف مفتوحة الآن. المباراة السريعة تنشئ واحدة."
+
+msgid "PLAY WITH FRIENDS"
+msgstr "العب مع الأصدقاء"
+
+msgid "Make a room"
+msgstr "أنشئ غرفة"
+
+msgid "You get a code and a link to send. Friends join with either."
+msgstr "تحصل على رمز ورابط لإرسالهما. ينضم الأصدقاء بأي منهما."
+
+msgid "Room code"
+msgstr "رمز الغرفة"
+
+msgid "Paste"
+msgstr "لصق"
+
+msgid "Join"
+msgstr "انضم"
+
+msgid "PLAYED WITH"
+msgstr "لعبت مع"
+
+msgid "People you play with show up here. Invite them from a room."
+msgstr "يظهر هنا من تلعب معهم. ادعهم من غرفة."
+
+msgid "%s invites you"
+msgstr "%s يدعوك"
+
+msgid "Looking for a room..."
+msgstr "جارٍ البحث عن غرفة..."
+
+msgid "Making a room..."
+msgstr "جارٍ إنشاء غرفة..."
+
+msgid "Joining..."
+msgstr "جارٍ الانضمام..."
+
+msgid "Codes have 6 letters"
+msgstr "الرموز من 6 أحرف"
+
+msgid "You're offline"
+msgstr "أنت غير متصل"
+
+msgid "No room with that code"
+msgstr "لا توجد غرفة بهذا الرمز"
+
+msgid "That room has closed"
+msgstr "أُغلقت تلك الغرفة"
+
+msgid "That code is for another game"
+msgstr "هذا الرمز للعبة أخرى"
+
+msgid "That game has already started"
+msgstr "بدأت تلك اللعبة بالفعل"
+
+msgid "That room is full"
+msgstr "تلك الغرفة ممتلئة"
+
+msgid "Couldn't make a room, try again"
+msgstr "تعذّر إنشاء الغرفة، حاول مجددًا"
+
+msgid "Couldn't connect"
+msgstr "تعذّر الاتصال"
+
+msgid "Room"
+msgstr "الغرفة"
+
+msgid "ROOM CODE"
+msgstr "رمز الغرفة"
+
+msgid "Share link"
+msgstr "شارك الرابط"
+
+msgid "Play %s with me! Room %s: %s"
+msgstr "العب %s معي! الغرفة %s: %s"
+
+msgid "Link copied"
+msgstr "تم نسخ الرابط"
+
+msgid "PLAYERS"
+msgstr "اللاعبون"
+
+msgid "Waiting..."
+msgstr "في الانتظار..."
+
+msgid "Host"
+msgstr "المضيف"
+
+msgid "You"
+msgstr "أنت"
+
+msgid "Start"
+msgstr "ابدأ"
+
+msgid "Start when everyone is in (%d/%d)."
+msgstr "ابدأ عندما يحضر الجميع (%d/%d)."
+
+msgid "Waiting for players (%d/%d)..."
+msgstr "في انتظار اللاعبين (%d/%d)..."
+
+msgid "Waiting for the host to start..."
+msgstr "في انتظار أن يبدأ المضيف..."
+
+msgid "SAY HI"
+msgstr "قل مرحبًا"
+
+msgid "INVITE"
+msgstr "ادعُ"
+
+msgid "Invite %s"
+msgstr "ادعُ %s"
+
+msgid "Invite sent"
+msgstr "أُرسلت الدعوة"
+
+msgid "Couldn't send"
+msgstr "تعذّر الإرسال"
+
+msgid "Leave room"
+msgstr "اترك الغرفة"
+
+msgid "Connecting..."
+msgstr "جارٍ الاتصال..."
+
+msgid "The host closed the room"
+msgstr "أغلق المضيف الغرفة"
+
+msgid "Couldn't start, try again"
+msgstr "تعذّر البدء، حاول مجددًا"
+
+msgid "Say something"
+msgstr "قل شيئًا"
+
+msgid "Leave the match?"
+msgstr "هل تغادر المباراة؟"
+
+msgid "You'll be out of this match."
+msgstr "ستخرج من هذه المباراة."
+
+msgid "You're the host: leaving ends the match for everyone."
+msgstr "أنت المضيف: مغادرتك تنهي المباراة للجميع."
+
+msgid "Leave"
+msgstr "غادر"
+
+msgid "You win!"
+msgstr "لقد فزت!"
+
+msgid "Host left"
+msgstr "غادر المضيف"
+
+msgid "Draw"
+msgstr "تعادل"
+
+msgid "Good game!"
+msgstr "لعبة جميلة!"
+
+msgid "The host left, so this match has no winner."
+msgstr "غادر المضيف، لذا لا فائز في هذه المباراة."
+
+msgid "Get ready..."
+msgstr "استعد..."
+
+msgid "Finished! Waiting for the other driver..."
+msgstr "أنهيت! في انتظار السائق الآخر..."
+
+msgid "Crash! Back up to speed..."
+msgstr "اصطدام! تستعيد السرعة..."
+
+msgid "First to 2,000 m wins. Tap left or right to change lanes."
+msgstr "أول من يصل إلى 2,000 م يفوز. اضغط يسارًا أو يمينًا لتغيير المسار."
+
+msgid "Race a friend on the same road, live. First to 2,000 m wins."
+msgstr "سابق صديقًا مباشرةً على الطريق نفسه. أول من يصل إلى 2,000 م يفوز."

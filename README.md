@@ -228,7 +228,7 @@ $G --headless --path . res://tests/test_runner.tscn -- --only=maze     # unit te
 $G --path . res://tests/test_runner.tscn -- --screens                  # windowed + screenshots
 ```
 
-`--only=` accepts `snake, blocks, bricks, highway, balloon, maze, tank, circus, bomb, gold`.
+`--only=` accepts `snake, blocks, bricks, highway, balloon, maze, tank, circus, bomb, gold`, and the extra-suite keys such as `online`, `boards`.
 Full details and results are in **[TESTING.md](TESTING.md)**.
 
 ## 4. Project structure
@@ -421,8 +421,101 @@ load, posts are queued in the save and sent later.
    (`bt_sdk`/`bt_emulator` only work on localhost). In the console: `raBoardsDebug.run('submit','ra-snake-classic',4321,null)`,
    then open Snake → Leaderboards.
 
+## 10c. Online multiplayer
+
+Friends on different phones (or the web version) play together through rooms in the shared Firebase
+project **gopinath-apps** (Realtime Database over REST, anonymous sign-in over REST, no plugin, no game
+server), the same way [bubble-pop](https://github.com/tgopinath/bubble-pop) plays online. Everything lives
+under its own `ra_*` keys and one rules block (`firebase/ra.rules.jsonc`). Code: `framework/online/`
+(autoload `Online`) and `games/*/online/`.
+
+| Game | Online mode | How it runs | Players |
+|---|---|---|---|
+| Snake Evolution | **Arena**: 2 minutes in one 28×28 arena, eat to grow, others bumping into you give +5, crashed snakes drop food and come back as a ghost after 2 s; most points wins | real time, host-authoritative, 8 ticks/s, snapshot every tick | 2–6 |
+| Mini Tank Battle | **PvP**: seeded half-turn-symmetric arena, 3 lives each, respawn shield, bricks break; a team with no lives left loses, else most hits after 3 minutes | real time, host-authoritative, 20 ticks/s, snapshot every 2nd | 1v1, 2v2 |
+| Bomb Maze | **Online battle**: seeded 13×11 maze, bombs, chains, power-ups, last bomber standing (2 minutes, survivors share) | real time, host-authoritative, 20 ticks/s, snapshot every 2nd | 2–4 |
+| Bomb Maze | **Clans** (up to 8): weekly points from online matches (1 a match, +3 a win), clan board, cheers | async (crews) | – |
+| Retro Highway | **1v1 race**: the same seeded road (traffic and nitro strips fixed in distance), first to 2,000 m by the server clock, else further after 2 minutes; crashes slow you down, never out | each phone drives, the other car is a ghost from its progress (5 updates/s) | 2 |
+| Brick Breaker | **Versus**: the same seeded wall; a cleared row sends a grey garbage row (one gap) to the other wall; out at the red line or after 3 lost balls; first clear wins, else fewer bricks after 3 minutes | each phone plays its own wall, progress 5/s | 2 |
+| Block Master | **Team goals**: teams of up to 10; lines from Classic, Time challenge and the Weekly Cup count toward a weekly goal of 1,000 lines; team board | async (crews) | – |
+
+**Rooms.** *Play online* on a game's hub: a generated nickname (adjective + animal, never typed, *New name*
+re-rolls it), **Quick match** (joins the newest open public room or opens one), **open rooms** list,
+**Make a room** (private, 6-letter code without I/O, share link `retro-arcade-studio.vercel.app/?room=CODE`
+which opens the right game on the web), **Join** by code or pasted link, invites to people you played with,
+**Practice with bots** (the same match screen offline). Lobby: seats with colours, host/you badges, teams in
+2v2, fixed emotes, Start for the host. No chat anywhere: only six drawn faces. Rooms expire after 2 hours.
+
+**Real time without a server.** The host's phone runs the match (`RaRealtime`): it steps the game's sim at
+its tick rate with everyone's latest input and publishes a compact snapshot (`RaCodec`, base64 bytes) about
+10 times a second through a "latest value wins" writer (`RaFastWriter`, one kept-alive connection, `print=silent`).
+Guests send their input only when it changes (≤ 20/s, sequence numbers, `RaRoom.InputGate` drops stale ones;
+fire/bomb presses are counters so none is lost) and draw the snapshots through a jitter buffer ~2 snapshots
+behind with interpolation. Snake snapshots carry full bodies in a keyframe every 2 s and otherwise the last
+3 heads per snake, so up to 2 lost snapshots in a row are rebuilt exactly. Every phone builds the map from
+the room seed, so maps are never sent. **Host leaves** (or no snapshot for 6 s): the match ends with no winner
+for anyone. A guest who leaves (or stops heart-beating for 30 s) is taken out by the host.
+
+**Transport and bandwidth.** One event stream per player, open only while in a room (polling 1/s as a
+fallback, 0.15 s during a real-time match if a proxy buffers streams); streams work in the web export too
+(checked in headless Chrome). Measured on the emulators (2 players, payload + HTTP/SSE overhead):
+
+| Match | Host up | Host down | Guest up | Guest down |
+|---|---|---|---|---|
+| Snake arena, 20 s | 2.4 KB/s | 2.7 KB/s (incl. echo of its own snapshots) | 0.8 KB/s | 1.8 KB/s |
+| Tank 1v1, 20 s | 3.1 KB/s | 3.3 KB/s | 0.7 KB/s | 2.1 KB/s |
+
+A 6-snake snapshot averages ~150 characters (~1.2 KB/s at 8/s per listener). Rough budget against the
+free tier (10 GB/month download, 100 simultaneous connections shared by every app of the project): a
+2-minute 2-player snake match ≈ 0.55 MB, a 6-player arena ≈ 1.5 MB, a 3-minute tank 1v1 ≈ 1 MB, a race
+≈ 0.1 MB, so roughly 7,000–20,000 real-time matches a month; ~1 counted connection per player in a room.
+
+**Data** (all under `ra_*`):
+
+```
+ra_rooms/{CODE}   meta {game, host, max, seed, opt (2v2), pub, created, expires}
+                  slots {"0": uid ...}  players {uid: {slot, nk {a,b}, seen, left}}
+                  state {phase lobby|play|done, startAt, res {w, r, s}}     host only
+                  snap {t, s, at}      host only        in {uid: {q, i, at}}   own slot only
+                  emo {uid: {e, at}}   fin {uid: server time} (races)       next "CODE" (rematch)
+ra_open/{game}/{CODE}        quick-match entry {n, max, nk, at}, written by the room's host
+ra_inbox/{uid}/{fromUid}     invite {code, game, nk, at}
+ra_clock/{uid}               server time read-back
+ra_crews/{game}/{ID}         {nm {a,b}, owner, max, created, seats {"0": uid}, members {uid: {nk, seat}}, emo}
+ra_crewpts/{game}/{week}/{ID}/{uid}   {p, at}   weekly points (2026-W53)
+```
+
+**Rules** (`firebase/ra.rules.jsonc`, between `RETRO ARCADE (begin)` / `(end)` markers): signed-in guests only;
+room reads for members only (meta/slots/state readable to check a code); create only as host with one seat;
+seats write-once below the per-game cap (snake 2–6, tank 2 or 4, bomb 2–4, highway/brick 2); only the host
+writes `state` (lobby→play→done, never back, result once) and `snap` (tick grows, ≥ 40 ms apart, ≤ 1,600
+chars); players write only their own `in` slot (sequence grows, ≥ 30 ms apart, ≤ 64 chars, not after leaving),
+emotes from the fixed 6 (≥ 1.5 s apart), race finishes once with server time; every name is two word
+indexes; quick-match entries only by the room's host (stale ones clearable by anyone); invites only from a
+lobby member; crews: owner creates with one seat, seats per game (8 / 10), members write only their own
+entry and points (never down, ≤ 5 / 400 a step, ≥ 5 s apart, capped). Tested on the Database emulator:
+`sh tools/rules/test-rules.sh` (stand-in shared rules + our block; the real shared rules never go into this
+public repo).
+
+**Deploying** (not done by these commits):
+1. Rules: `node tools/rules/merge-rules.mjs` (reads the live gopinath-apps rules with the signed-in Firebase
+   CLI, swaps in only the RETRO ARCADE block, checks no other app changed, writes the git-ignored
+   `firebase/.build/database.rules.merged.json` + a live backup), then the `database:set` command it prints.
+   Anonymous sign-in is already on in gopinath-apps (bubble-pop uses it).
+2. Web: export the Web preset and deploy with the Vercel CLI as usual (push does not deploy).
+3. Android: rebuild and release the APK (it already has the INTERNET permission).
+
+**Tests:** `--only=online` (offline: codec, room machine, input gate, interpolation, every sim, snapshots,
+host + guests over a lossy fake network, screens at 360 px and tablets, translations), rules on the emulator,
+and two headless Godot clients against the Auth + RTDB emulators:
+`sh tests/e2e/run_online_e2e.sh <game> [full|host_leaves|crew]`. See TESTING.md.
+
 ## 10. Known issues / limitations
 
+- **Online play is not deployed or phone-tested yet:** the ra_* rules block must be merged into the live
+  rules (10c), and matches were tested on the emulators (headless Godot clients and headless Chrome), not on
+  real phones over mobile networks. Race finishes are decided by the server clock, but each phone drives its
+  own car / wall, so a modified client could report false progress (it's a kids' game, not an e-sport).
 - **The ad and IAP providers are stubs.** Debug builds show a "simulated" sheet.
 - **Cloud sync** has hooks (`SaveManager.export_blob` / `import_blob`) but no backend.
 - **Global leaderboards are web-only.** The web build (retro-arcade-studio.vercel.app, and the same

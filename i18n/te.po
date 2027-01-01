@@ -866,3 +866,210 @@ msgstr "మిషన్ పూర్తి: %s"
 
 msgid "Translations were machine-written and still need review by native speakers."
 msgstr "అనువాదాలు యంత్రం ద్వారా రూపొందించబడ్డాయి, స్థానిక భాష మాట్లాడేవారు ఇంకా సమీక్షించాల్సి ఉంది."
+
+msgid "Play online"
+msgstr "ఆన్‌లైన్‌లో ఆడండి"
+
+msgid "YOUR NAME"
+msgstr "మీ పేరు"
+
+msgid "New name"
+msgstr "కొత్త పేరు"
+
+msgid "Names are made up for you. There is no chat: only the fixed faces."
+msgstr "పేర్లు మీ కోసం తయారవుతాయి. చాట్ లేదు: నిర్ణీత ముఖాలు మాత్రమే."
+
+msgid "Rejoin room %s"
+msgstr "గది %sలో మళ్లీ చేరండి"
+
+msgid "Quick match"
+msgstr "త్వరిత మ్యాచ్"
+
+msgid "Practice with bots"
+msgstr "బాట్‌లతో సాధన"
+
+msgid "OPEN ROOMS"
+msgstr "తెరిచిన గదులు"
+
+msgid "Refresh"
+msgstr "రిఫ్రెష్"
+
+msgid "Looking for rooms..."
+msgstr "గదుల కోసం వెతుకుతోంది..."
+
+msgid "No open rooms right now. Quick match makes one."
+msgstr "ఇప్పుడు తెరిచిన గదులు లేవు. త్వరిత మ్యాచ్ ఒకటి తయారు చేస్తుంది."
+
+msgid "PLAY WITH FRIENDS"
+msgstr "స్నేహితులతో ఆడండి"
+
+msgid "Make a room"
+msgstr "గది తయారు చేయండి"
+
+msgid "You get a code and a link to send. Friends join with either."
+msgstr "పంపడానికి ఒక కోడ్, ఒక లింక్ వస్తాయి. స్నేహితులు దేనితోనైనా చేరవచ్చు."
+
+msgid "Room code"
+msgstr "గది కోడ్"
+
+msgid "Paste"
+msgstr "అతికించు"
+
+msgid "Join"
+msgstr "చేరండి"
+
+msgid "PLAYED WITH"
+msgstr "కలిసి ఆడినవారు"
+
+msgid "People you play with show up here. Invite them from a room."
+msgstr "మీతో ఆడేవారు ఇక్కడ కనిపిస్తారు. గది నుండి వారిని ఆహ్వానించండి."
+
+msgid "%s invites you"
+msgstr "%s మిమ్మల్ని ఆహ్వానిస్తున్నారు"
+
+msgid "Looking for a room..."
+msgstr "గది కోసం వెతుకుతోంది..."
+
+msgid "Making a room..."
+msgstr "గది తయారవుతోంది..."
+
+msgid "Joining..."
+msgstr "చేరుతోంది..."
+
+msgid "Codes have 6 letters"
+msgstr "కోడ్‌లో 6 అక్షరాలు ఉంటాయి"
+
+msgid "You're offline"
+msgstr "మీరు ఆఫ్‌లైన్‌లో ఉన్నారు"
+
+msgid "No room with that code"
+msgstr "ఆ కోడ్‌తో గది లేదు"
+
+msgid "That room has closed"
+msgstr "ఆ గది మూసివేయబడింది"
+
+msgid "That code is for another game"
+msgstr "ఆ కోడ్ వేరే ఆటది"
+
+msgid "That game has already started"
+msgstr "ఆ ఆట ఇప్పటికే మొదలైంది"
+
+msgid "That room is full"
+msgstr "ఆ గది నిండిపోయింది"
+
+msgid "Couldn't make a room, try again"
+msgstr "గది తయారు చేయలేకపోయాం, మళ్లీ ప్రయత్నించండి"
+
+msgid "Couldn't connect"
+msgstr "కనెక్ట్ కాలేదు"
+
+msgid "Room"
+msgstr "గది"
+
+msgid "ROOM CODE"
+msgstr "గది కోడ్"
+
+msgid "Share link"
+msgstr "లింక్ పంచుకోండి"
+
+msgid "Play %s with me! Room %s: %s"
+msgstr "నాతో %s ఆడండి! గది %s: %s"
+
+msgid "Link copied"
+msgstr "లింక్ కాపీ అయింది"
+
+msgid "PLAYERS"
+msgstr "ఆటగాళ్లు"
+
+msgid "Waiting..."
+msgstr "వేచి ఉంది..."
+
+msgid "Host"
+msgstr "హోస్ట్"
+
+msgid "You"
+msgstr "మీరు"
+
+msgid "Start"
+msgstr "మొదలుపెట్టండి"
+
+msgid "Start when everyone is in (%d/%d)."
+msgstr "అందరూ వచ్చాక మొదలుపెట్టండి (%d/%d)."
+
+msgid "Waiting for players (%d/%d)..."
+msgstr "ఆటగాళ్ల కోసం వేచి ఉంది (%d/%d)..."
+
+msgid "Waiting for the host to start..."
+msgstr "హోస్ట్ మొదలుపెట్టే వరకు వేచి ఉంది..."
+
+msgid "SAY HI"
+msgstr "హాయ్ చెప్పండి"
+
+msgid "INVITE"
+msgstr "ఆహ్వానించండి"
+
+msgid "Invite %s"
+msgstr "%sని ఆహ్వానించండి"
+
+msgid "Invite sent"
+msgstr "ఆహ్వానం పంపబడింది"
+
+msgid "Couldn't send"
+msgstr "పంపలేకపోయాం"
+
+msgid "Leave room"
+msgstr "గది వదలండి"
+
+msgid "Connecting..."
+msgstr "కనెక్ట్ అవుతోంది..."
+
+msgid "The host closed the room"
+msgstr "హోస్ట్ గదిని మూసివేశారు"
+
+msgid "Couldn't start, try again"
+msgstr "మొదలుపెట్టలేకపోయాం, మళ్లీ ప్రయత్నించండి"
+
+msgid "Say something"
+msgstr "ఏదైనా చెప్పండి"
+
+msgid "Leave the match?"
+msgstr "మ్యాచ్ వదలాలా?"
+
+msgid "You'll be out of this match."
+msgstr "మీరు ఈ మ్యాచ్ నుండి బయటకు వెళ్తారు."
+
+msgid "You're the host: leaving ends the match for everyone."
+msgstr "మీరు హోస్ట్: వదిలితే అందరికీ మ్యాచ్ ముగుస్తుంది."
+
+msgid "Leave"
+msgstr "వదలండి"
+
+msgid "You win!"
+msgstr "మీరు గెలిచారు!"
+
+msgid "Host left"
+msgstr "హోస్ట్ వెళ్లిపోయారు"
+
+msgid "Draw"
+msgstr "సమం"
+
+msgid "Good game!"
+msgstr "మంచి ఆట!"
+
+msgid "The host left, so this match has no winner."
+msgstr "హోస్ట్ వెళ్లిపోయారు, కాబట్టి ఈ మ్యాచ్‌కు విజేత లేరు."
+
+msgid "Get ready..."
+msgstr "సిద్ధంగా ఉండండి..."
+
+msgid "Finished! Waiting for the other driver..."
+msgstr "పూర్తయింది! మరో డ్రైవర్ కోసం వేచి ఉంది..."
+
+msgid "Crash! Back up to speed..."
+msgstr "ఢీ! మళ్లీ వేగం పెరుగుతోంది..."
+
+msgid "First to 2,000 m wins. Tap left or right to change lanes."
+msgstr "ముందుగా 2,000 మీ చేరినవారు గెలుస్తారు. లేన్ మార్చడానికి ఎడమ లేదా కుడి తట్టండి."
+
+msgid "Race a friend on the same road, live. First to 2,000 m wins."
+msgstr "అదే రోడ్డుపై స్నేహితుడితో లైవ్ రేస్. ముందుగా 2,000 మీ చేరినవారు గెలుస్తారు."

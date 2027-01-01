@@ -25,3 +25,8 @@ keystore.properties
 
 # OS
 .DS_Store
+
+# Firebase rules build output (merged live rules never go into git)
+firebase/.build/
+database-debug.log
+firebase-debug.log
