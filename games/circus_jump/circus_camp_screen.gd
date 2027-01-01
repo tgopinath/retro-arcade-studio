@@ -152,7 +152,7 @@ class CampView:
 		_stalls(Rect2(Vector2(w * 0.73, ground - h * 0.2), Vector2(w * 0.25, h * 0.2)), _lv("stalls"))
 		_pens(Rect2(Vector2(w * 0.05, ground + 8), Vector2(w * 0.36, h - ground - 14)), _lv("pens"))
 		var font := ThemeDB.fallback_font
-		draw_string(font, Vector2(0, h - 8), "CIRCUS CAMP", HORIZONTAL_ALIGNMENT_RIGHT, w - 12, 18, Color(1, 1, 1, 0.35))
+		draw_string(font, Vector2(0, h - 8), tr("CIRCUS CAMP"), HORIZONTAL_ALIGNMENT_RIGHT, w - 12, 18, Color(1, 1, 1, 0.35))
 
 	func _glow(id: String, r: Rect2) -> void:
 		if _flash_id == id and _flash_t > 0.0:
@@ -170,7 +170,7 @@ class CampView:
 			draw_line(Vector2(r.position.x, y), Vector2(r.position.x, minf(y + 8, r.end.y)), c, 2)
 			draw_line(Vector2(r.end.x, y), Vector2(r.end.x, minf(y + 8, r.end.y)), c, 2)
 			y += 16
-		draw_string(ThemeDB.fallback_font, Vector2(r.position.x, r.get_center().y + 7), "+ " + label, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 18, c)
+		draw_string(ThemeDB.fallback_font, Vector2(r.position.x, r.get_center().y + 7), "+ " + tr(label), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 18, c)
 
 	func _big_top(base: Vector2, rad: float, lv: int) -> void:
 		var r := Rect2(base - Vector2(rad, rad * 1.4), Vector2(rad * 2.0, rad * 1.4))
@@ -269,7 +269,7 @@ class CampView:
 		var plot := Rect2(Vector2(spots[0] - 20, r.end.y - r.size.y * 0.75), Vector2(40, r.size.y * 0.75))
 		_glow("lights", plot)
 		if lv == 0:
-			draw_string(ThemeDB.fallback_font, Vector2(spots[0] - 70, r.position.y + 26), "+ SPOTLIGHTS", HORIZONTAL_ALIGNMENT_CENTER, 140, 18, Color(1, 1, 1, 0.35))
+			draw_string(ThemeDB.fallback_font, Vector2(spots[0] - 70, r.position.y + 26), tr("+ SPOTLIGHTS"), HORIZONTAL_ALIGNMENT_CENTER, 140, 18, Color(1, 1, 1, 0.35))
 			return
 		for k in lv:
 			var x: float = spots[k]

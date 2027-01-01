@@ -1225,18 +1225,18 @@ func _draw() -> void:
 			if grid[y][x] == TankLevels.BUSH:
 				_draw_tile(TankLevels.BUSH, Rect2(origin + Vector2(x, y) * cell, Vector2(cell, cell)))
 	var font := ThemeDB.fallback_font
-	draw_string(font, Vector2(arena.position.x, arena.end.y + 32), "Lives %d   ·   %s" % [lives, ("Wave %d" % wave) if _waves() else ("Stage %d" % stage)],
+	draw_string(font, Vector2(arena.position.x, arena.end.y + 32), tr("Lives %d   ·   %s" % [lives, ("Wave %d" % wave) if _waves() else ("Stage %d" % stage)]),
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Tokens.TEXT_MUTED)
 	# Current weapon + ammo for each player.
 	var wy := arena.end.y + 32
 	if two_player:
-		draw_string(font, Vector2(arena.position.x, wy + 30), "P1 " + weapon_text(player), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(_colors[0]).lightened(0.2))
-		draw_string(font, Vector2(arena.end.x - 260, wy + 30), "P2 " + weapon_text(player2), HORIZONTAL_ALIGNMENT_RIGHT, 260, 24, Color(P2_COLORS[0]).lightened(0.2))
+		draw_string(font, Vector2(arena.position.x, wy + 30), "P1 " + tr(weapon_text(player)), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(_colors[0]).lightened(0.2))
+		draw_string(font, Vector2(arena.end.x - 260, wy + 30), "P2 " + tr(weapon_text(player2)), HORIZONTAL_ALIGNMENT_RIGHT, 260, 24, Color(P2_COLORS[0]).lightened(0.2))
 	elif not player.is_empty():
 		var wd: Dictionary = WEAPONS[player.get("weapon", "cannon")]
-		draw_string(font, Vector2(arena.end.x - 300, wy), weapon_text(player), HORIZONTAL_ALIGNMENT_RIGHT, 300, 24, Color(wd.color))
+		draw_string(font, Vector2(arena.end.x - 300, wy), tr(weapon_text(player)), HORIZONTAL_ALIGNMENT_RIGHT, 300, 24, Color(wd.color))
 		if float(player.get("boat", 0.0)) > 0.0:
-			draw_string(font, Vector2(arena.end.x - 300, wy + 30), "Boat %ds" % ceili(player.boat), HORIZONTAL_ALIGNMENT_RIGHT, 300, 24, Color(POWER_COLORS.boat))
+			draw_string(font, Vector2(arena.end.x - 300, wy + 30), tr("Boat %ds" % ceili(player.boat)), HORIZONTAL_ALIGNMENT_RIGHT, 300, 24, Color(POWER_COLORS.boat))
 	if freeze_t > 0.0:
 		draw_rect(arena, Color(0.7, 0.9, 1.0, 0.12))
 

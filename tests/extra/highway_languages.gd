@@ -27,12 +27,12 @@ func _locales(t) -> void:
 	var cases := {"ta_IN": "ta", "hi_IN": "hi", "es_MX": "es", "es": "es", "pt_PT": "pt_BR", "pt-BR": "pt_BR",
 		"in_ID": "id", "id": "id", "fr_CA": "fr", "en_US": "en", "": "en", "te_IN": "te", "kn_IN": "kn",
 		"ml_IN": "ml", "bn_BD": "bn", "mr_IN": "mr", "gu_IN": "gu", "ar_EG": "ar", "de_DE": "de", "ja_JP": "ja",
-		"ru_RU": "ru", "tr_TR": "tr", "vi_VN": "vi", "ko_KR": "en", "zh_CN": "en"}
+		"ru_RU": "ru", "tr_TR": "tr", "vi_VN": "vi", "ko_KR": "ko", "zh_CN": "zh", "it_IT": "en"}
 	var ok := true
 	for k in cases:
 		ok = ok and Lang.match_locale(k) == cases[k]
 	t.check(ok, "device locales map to the supported languages (anything else is English)")
-	t.check(Lang.available().size() == 19 and LANGS.all(func(l): return l in Lang.available()), "all 18 translations load, 19 languages with English (%s)" % str(Lang.available()))
+	t.check(Lang.available().size() == 21 and LANGS.all(func(l): return l in Lang.available()), "all translations load, 21 languages with English (%s)" % str(Lang.available()))
 	t.check(Lang.CODES.all(func(c): return Lang.NAMES.has(c)), "every language has its own name for the picker")
 	Settings.set_value("language", "auto")
 	t.check(Lang.chosen() == "auto" and Lang.current() == Lang.match_locale(OS.get_locale()), "by default the language follows the device (%s -> %s)" % [OS.get_locale(), Lang.current()])
@@ -169,9 +169,16 @@ func _screens(t) -> void:
 	var cs = await t.goto_and_wait("res://games/retro_highway/highway_career_screen.gd", {"game_id": ID})
 	var cnt = t.find(cs, "CareerCount")
 	t.check(cnt != null and "பணிகள்" in cnt.text, "the career screen's counts are translated: %s" % (cnt.text if cnt else "?"))
-	# Other games stay English.
+	# The app's languages work in every game; Highway-only languages leave the others English.
+	var other = await t.goto_and_wait(HUB, {"game_id": "circus_jump"})
+	t.check(TranslationServer.get_locale() == "ta" and other.tr("Settings") != "Settings", "other games are translated too")
+	Settings.set_value("language", "ml")
 	await t.goto_and_wait(HUB, {"game_id": "circus_jump"})
-	t.check(TranslationServer.get_locale() == "en", "other games stay in English")
+	t.check(TranslationServer.get_locale() == "en", "a language only Highway has leaves other games in English")
+	Settings.set_value("language", "ar")
+	other = await t.goto_and_wait(HUB, {"game_id": "circus_jump"})
+	t.check(TranslationServer.get_locale() == "ar" and not other.is_layout_rtl(), "Arabic keeps the layout of other games")
+	Settings.set_value("language", "ta")
 	# A run, and its game-over lines.
 	var g = await t.start_game(ID, "endless")
 	t.check(TranslationServer.get_locale() == "ta", "a Highway run plays in the chosen language")

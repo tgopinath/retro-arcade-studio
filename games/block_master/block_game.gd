@@ -611,7 +611,7 @@ func _draw_next() -> void:
 	var safe := Router.safe_margins()
 	var y := 150.0 + safe.y
 	var font := ThemeDB.fallback_font
-	draw_string(font, Vector2(origin.x, y + 28), "NEXT", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Tokens.TEXT_MUTED)
+	draw_string(font, Vector2(origin.x, y + 28), tr("NEXT"), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Tokens.TEXT_MUTED)
 	var x := origin.x + 80.0
 	var s := 22.0
 	for i in mini(preview_n, next_queue.size()):
@@ -625,4 +625,4 @@ func _draw_next() -> void:
 		info = "#%d  %s" % [level, BP.goal_text(puzzle)]
 	if combo > 0:
 		info += "   Combo x%d" % combo
-	draw_string(font, Vector2(origin.x + W * cell - 260, y + 28), info, HORIZONTAL_ALIGNMENT_RIGHT, 260, 22, Tokens.TEXT)
+	draw_string(font, Vector2(origin.x + W * cell - 260, y + 28), tr(info), HORIZONTAL_ALIGNMENT_RIGHT, 260, 22, Tokens.TEXT)

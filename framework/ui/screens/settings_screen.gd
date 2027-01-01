@@ -18,6 +18,10 @@ func _render() -> void:
 	for c in body.get_children():
 		c.queue_free()
 
+	var lang := UIKit.button(Lang.label_of(Lang.chosen()), "Button", "info", func(): Router.goto("res://framework/ui/screens/language_screen.gd"), Tokens.BUTTON_H_SM)
+	lang.name = "LanguageButton"
+	lang.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED   # language names stay in their own script
+	body.add_child(_section("Language", [lang]))
 	body.add_child(_section("Sound", [
 		UIKit.toggle_row("Music", "music_on", "music"),
 		UIKit.volume_row("Volume", "music_volume"),

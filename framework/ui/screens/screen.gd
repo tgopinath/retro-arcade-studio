@@ -48,6 +48,10 @@ func _ready() -> void:
 	resized.connect(_layout)
 	_layout()
 	_build()
+	if TranslationServer.get_locale() != "en":
+		column.minimum_size_changed.connect(_queue_fit)
+		resized.connect(_queue_fit)
+		_queue_fit()
 	_enter()
 	if UI.has_gamepad():
 		UI.focus_first.call_deferred(self)
@@ -79,6 +83,49 @@ func _layout() -> void:
 	frame.add_theme_constant_override("margin_right", int(side + safe.z))
 	frame.add_theme_constant_override("margin_top", int(Tokens.PAD + safe.y))
 	frame.add_theme_constant_override("margin_bottom", int(Tokens.PAD + safe.w))
+
+
+var _fit_queued := false
+
+
+func _queue_fit() -> void:
+	if not _fit_queued:
+		_fit_queued = true
+		_fit_text.call_deferred()
+
+
+## Translated text can be longer than the English: where a row is too wide for the
+## column, its longest one-line labels get smaller until everything fits.
+func _fit_text() -> void:
+	_fit_queued = false
+	if not is_inside_tree() or size.x <= 0.0:
+		return
+	var room := size.x - frame.get_theme_constant("margin_left") - frame.get_theme_constant("margin_right")
+	for i in 400:
+		if column.get_combined_minimum_size().x <= room + 0.5:
+			return
+		var l := _widest_label(column)
+		if l == null:
+			return
+		l.add_theme_font_size_override("font_size", l.get_theme_font_size("font_size") - 1)
+		var p := l.get_parent()
+		while p and p != column:   # a button hugs its text, but only on the next frame
+			if p is ArcadeButton:
+				p._fit_height()
+			p = p.get_parent()
+
+
+## The label to shrink: one-line, still above 14 px, in the widest branch that has one.
+func _widest_label(n: Node) -> Label:
+	if n is Label:
+		return n if n.autowrap_mode == TextServer.AUTOWRAP_OFF and not n.clip_text and n.get_theme_font_size("font_size") > 14 else null
+	var kids := n.get_children().filter(func(c): return c is Control and c.visible and not c.top_level and not c.is_queued_for_deletion())
+	kids.sort_custom(func(a, b): return a.get_combined_minimum_size().x > b.get_combined_minimum_size().x)
+	for c in kids:
+		var l := _widest_label(c)
+		if l:
+			return l
+	return null
 
 
 ## Standard header: [back] Title ........ [coins] [extra]

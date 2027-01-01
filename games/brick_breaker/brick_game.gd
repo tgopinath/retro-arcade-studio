@@ -623,7 +623,7 @@ func _draw() -> void:
 		draw_circle(b.p, BALL_R + 5, Color(_ball_col, 0.2))
 		draw_circle(b.p, BALL_R, _ball_col)
 	if stuck and is_playing():
-		draw_string(font, Vector2(field.position.x, _paddle_y() - 90), "Tap to launch", HORIZONTAL_ALIGNMENT_CENTER, field.size.x, 28, Color(1, 1, 1, 0.5 + 0.3 * sin(_t * 4.0)))
+		draw_string(font, Vector2(field.position.x, _paddle_y() - 90), tr("Tap to launch"), HORIZONTAL_ALIGNMENT_CENTER, field.size.x, 28, Color(1, 1, 1, 0.5 + 0.3 * sin(_t * 4.0)))
 
 
 func _draw_boss() -> void:

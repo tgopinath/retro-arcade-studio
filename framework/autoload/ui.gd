@@ -111,9 +111,9 @@ func rebuild_theme() -> void:
 
 ## Bundled SIL-OFL fonts (framework/ui/fonts). Variable fonts are pinned to a
 ## weight with FontVariation. Nunito covers Latin, Cyrillic and Vietnamese;
-## every other script Retro Highway's translations use falls back to a bundled
+## every other script the translations use falls back to a bundled
 ## Noto font, subset by tools/subset_fonts.py (Bold, whole script block; Japanese:
-## kana plus the kanji in ja.po), so web builds draw them without system fonts.
+## kana plus the kanji our texts use; Chinese and Korean: the characters our texts use), so web builds draw them without system fonts.
 ## The phone's own fonts stay in the chain after them for anything else.
 const SCRIPT_FONTS := [
 	{"file": "res://framework/ui/fonts/NotoSansTamil.ttf", "system": ["Noto Sans Tamil", "Noto Sans Tamil UI", "Tamil Sangam MN", "Tamil MN", "Latha", "Nirmala UI"]},
@@ -125,10 +125,13 @@ const SCRIPT_FONTS := [
 	{"file": "res://framework/ui/fonts/NotoSansGujarati.ttf", "system": ["Noto Sans Gujarati", "Noto Sans Gujarati UI", "Gujarati Sangam MN", "Shruti", "Nirmala UI"]},
 	{"file": "res://framework/ui/fonts/NotoSansArabic.ttf", "system": ["Noto Sans Arabic", "Noto Naskh Arabic", "Geeza Pro", "Segoe UI"]},
 	{"file": "res://framework/ui/fonts/NotoSansJP.ttf", "system": ["Noto Sans CJK JP", "Noto Sans JP", "Hiragino Sans", "Yu Gothic", "Meiryo"]},
+	{"file": "res://framework/ui/fonts/NotoSansSC.ttf", "system": ["Noto Sans CJK SC", "Noto Sans SC", "PingFang SC", "Microsoft YaHei"]},
+	{"file": "res://framework/ui/fonts/NotoSansKR.ttf", "system": ["Noto Sans CJK KR", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic"]},
 ]
 
 var _nunito: FontFile
 var _fredoka: FontFile
+var _zh_first := false
 
 
 func _load_fonts() -> void:
@@ -159,11 +162,34 @@ func _load_fonts() -> void:
 func use_display_for(locale: String) -> void:
 	if display_font == null or _nunito == null:
 		return
+	_order_fonts(locale)
 	var want: FontFile = _nunito if locale in Lang.NUNITO_DISPLAY else _fredoka
 	if display_font.base_font != want:
 		display_font.base_font = want
 		var ts := TextServerManager.get_primary_interface()
 		display_font.variation_opentype = {ts.name_to_tag("wght"): 800 if want == _nunito else 600}
+
+
+## Chinese and Japanese draw some characters differently: Chinese text asks its own font first.
+func _order_fonts(locale: String) -> void:
+	var zh := locale == "zh"
+	if zh == _zh_first:
+		return
+	_zh_first = zh
+	for f: Font in [ui_font, ui_font_heavy, display_font]:
+		var list := f.fallbacks
+		var jp := -1
+		var sc := -1
+		for i in list.size():
+			if list[i].resource_path.ends_with("NotoSansJP.ttf"):
+				jp = i
+			elif list[i].resource_path.ends_with("NotoSansSC.ttf"):
+				sc = i
+		if jp >= 0 and sc >= 0:
+			var t := list[jp]
+			list[jp] = list[sc]
+			list[sc] = t
+			f.fallbacks = list
 
 
 static func _weight(base: FontFile, w: int, fallbacks: Array[Font]) -> FontVariation:

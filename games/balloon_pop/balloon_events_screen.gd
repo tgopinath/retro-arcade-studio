@@ -135,7 +135,7 @@ func _build() -> void:
 	body.add_child(section_title("EVENT BADGES  ·  %d / %d" % [Events.badge_count(), Events.EVENTS.size()]))
 	var grid := GridContainer.new()
 	grid.name = "EventBadges"
-	grid.columns = 5 if size.x >= 900.0 else 3
+	grid.columns = 3   # the column is never wider than MAX_CONTENT_W
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 12)
 	for ev in Events.EVENTS:

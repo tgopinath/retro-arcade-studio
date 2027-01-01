@@ -711,7 +711,7 @@ func _draw_gate(at_m: float, finish: bool) -> void:
 	for sx in [road.position.x - 14, road.end.x + 6]:
 		draw_rect(Rect2(Vector2(sx, y - 70), Vector2(8, 80)), Color("#f4f6ff"))
 	var font := ThemeDB.fallback_font
-	draw_string(font, Vector2(road.position.x, y - 14), ("FINISH" if finish else "CHECKPOINT"), HORIZONTAL_ALIGNMENT_CENTER, road.size.x, 26, Color.WHITE)
+	draw_string(font, Vector2(road.position.x, y - 14), (tr("FINISH") if finish else tr("CHECKPOINT")), HORIZONTAL_ALIGNMENT_CENTER, road.size.x, 26, Color.WHITE)
 
 
 func _draw_police() -> void:

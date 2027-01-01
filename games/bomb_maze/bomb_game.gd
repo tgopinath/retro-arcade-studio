@@ -706,7 +706,7 @@ func _draw_bomber(mv: GridKit.Mover, cols: Array, shield: float, tag: String) ->
 		draw_circle(p + Vector2(s * r * 0.35, r * 0.25 + bob) + look, r * 0.14, Color("#1b1b2b"))
 	draw_circle(p + Vector2(0, -r * 1.05 + bob), r * 0.22, Color(cols[1]))
 	if tag != "":
-		draw_string(ThemeDB.fallback_font, p + Vector2(-cell * 0.5, -r * 1.5), tag, HORIZONTAL_ALIGNMENT_CENTER, cell, int(cell * 0.38), Color(cols[1]).lightened(0.3))
+		draw_string(ThemeDB.fallback_font, p + Vector2(-cell * 0.5, -r * 1.5), tr(tag), HORIZONTAL_ALIGNMENT_CENTER, cell, int(cell * 0.38), Color(cols[1]).lightened(0.3))
 
 
 func _draw_enemy(e: Dictionary) -> void:

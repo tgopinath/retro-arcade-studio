@@ -1341,7 +1341,7 @@ func _draw() -> void:
 		var hint := "Tilt or hold left / right to balance" if Settings.get_value("tilt_controls") else "Hold left / right to balance"
 		if one_touch:
 			hint = "Auto-balance on: tap to hop"
-		draw_string(font, Vector2(0, by + 60), hint, HORIZONTAL_ALIGNMENT_CENTER, view_size.x, 22, Color(1, 1, 1, 0.6))
+		draw_string(font, Vector2(0, by + 60), tr(hint), HORIZONTAL_ALIGNMENT_CENTER, view_size.x, 22, Color(1, 1, 1, 0.6))
 	_draw_active_powerups()
 	if race:
 		_draw_race_hud()
@@ -1488,7 +1488,7 @@ func _draw_ghost() -> void:
 	var tilt: float = rp.bal[i] * 0.5 if act == 1 else 0.0
 	var look := {"hat": "cap", "colors": ["#dfe8ff", "#9fb4ff", "#6c7ab8"]}
 	_paint_performer(feet, f & 2 != 0, f & 1 != 0, tilt, look, Color("#9fb4ff"), 0.45, i * Race.STEP * run_speed / 40.0)
-	draw_string(ThemeDB.fallback_font, feet + Vector2(-60, -150), "RIVAL", HORIZONTAL_ALIGNMENT_CENTER, 120, 20, Color(1, 1, 1, 0.55))
+	draw_string(ThemeDB.fallback_font, feet + Vector2(-60, -150), tr("RIVAL"), HORIZONTAL_ALIGNMENT_CENTER, 120, 20, Color(1, 1, 1, 0.55))
 
 
 ## Race panel under the HUD: the live lead / lag and both scores.
@@ -1500,12 +1500,12 @@ func _draw_race_hud() -> void:
 	var r := Rect2(Vector2((view_size.x - w) * 0.5, y), Vector2(w, 64 if not ghost.is_empty() else 40))
 	draw_rect(r, Color(0, 0, 0, 0.45))
 	if ghost.is_empty():
-		draw_string(font, r.position + Vector2(0, 28), "● REC  %.1fs" % (race_tick * Race.STEP), HORIZONTAL_ALIGNMENT_CENTER, w, 22, Color("#ff6b5a"))
+		draw_string(font, r.position + Vector2(0, 28), tr("● REC  %.1fs") % (race_tick * Race.STEP), HORIZONTAL_ALIGNMENT_CENTER, w, 22, Color("#ff6b5a"))
 		return
 	var lead := race_lead()
 	var col := Tokens.SUCCESS if lead.you else (Tokens.DANGER if lead.rival else Color.WHITE)
 	draw_string(font, r.position + Vector2(0, 28), str(lead.text), HORIZONTAL_ALIGNMENT_CENTER, w, 24, col)
-	draw_string(font, r.position + Vector2(0, 54), "You %d  ·  Rival %d" % [score, int(lead.rival_score)], HORIZONTAL_ALIGNMENT_CENTER, w, 18, Color(1, 1, 1, 0.7))
+	draw_string(font, r.position + Vector2(0, 54), tr("You %d  ·  Rival %d") % [score, int(lead.rival_score)], HORIZONTAL_ALIGNMENT_CENTER, w, 18, Color(1, 1, 1, 0.7))
 
 
 ## The live race standing: {text, you (ahead), rival (ahead), rival_score}.

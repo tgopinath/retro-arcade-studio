@@ -116,6 +116,9 @@ func _featured(g: GameDescriptor) -> Control:
 	cta.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tag := UIKit.label(g.tagline, "Small", HORIZONTAL_ALIGNMENT_LEFT, true)
 	tag.add_theme_color_override("font_color", Color(1, 1, 1, 0.9))
+	if TranslationServer.get_locale() != "en":   # longer texts stay inside the card
+		tag.max_lines_visible = 2
+		tag.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	cta.add_child(tag)
 	var play := PanelContainer.new()
 	var psb := StyleBoxFlat.new()
